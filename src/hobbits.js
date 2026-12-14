@@ -313,9 +313,35 @@ function hair(head, p, id) {
         0.332 +
         (end - 0.332) * t +
         (0.02 * Math.sin(i * 2.4) + 0.019 * Math.sin(curl)) * t
-      points.push([rad * Math.sin(a), y, rad * 0.92 * Math.cos(a) - 0.022])
+      const scalp =
+        0.267 * Math.sqrt(Math.max(0, 1 - ((y - 0.118) / 0.233) ** 2))
+      const radius = long ? Math.max(rad, scalp) : rad
+      points.push([
+        radius * Math.sin(a),
+        y,
+        radius * 0.92 * Math.cos(a) - 0.022,
+      ])
     }
     lock(head, p, points, (long ? 0.047 : 0.054) * p.curls, i)
+  }
+  if (long) {
+    // Twisted side sections meet at the back above the loose waves.
+    for (const side of sides)
+      for (let strand = 0; strand < 2; strand++) {
+        const path = []
+        for (let j = 0; j <= 10; j++) {
+          const t = j / 10,
+            a = side * (1.28 + 1.85 * t),
+            twist = t * 13 + strand * Math.PI
+          const r = 0.293 + 0.012 * Math.sin(twist)
+          path.push([
+            r * Math.sin(a),
+            0.12 - 0.23 * t + 0.019 * Math.cos(twist),
+            r * 0.95 * Math.cos(a) - 0.026,
+          ])
+        }
+        lock(head, p, path, 0.033, 5 + strand)
+      }
   }
   // Short ringlets overlap the ends of the crown around the ears and nape.
   if (!long)
