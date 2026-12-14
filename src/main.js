@@ -97,10 +97,11 @@ async function start() {
           (1 - Math.exp(-16 * dt))
         const dx = Math.sin(angle) * speed * dt,
           dz = Math.cos(angle) * speed * dt
-        if (game.canMove(p.x + dx, p.z + dz)) obstacles.move(p, dx, dz)
+        if (game.room) game.room.move(p, dx, dz)
+        else if (game.canMove(p.x + dx, p.z + dz)) obstacles.move(p, dx, dz)
         else if (game.canMove(p.x + dx, p.z)) obstacles.move(p, dx, 0)
         else if (game.canMove(p.x, p.z + dz)) obstacles.move(p, 0, dz)
-        p.y = height(p.x, p.z)
+        if (!game.room) p.y = height(p.x, p.z)
       }
       hero.animate(dt, speed, game.seated)
       rig.update(p, dt, game.seated)
@@ -114,20 +115,22 @@ async function start() {
       ) {
         clock.value = time / 1000
         drawn = time
-        for (const mesh of plants) {
-          const { leaves, count, core, reach } = mesh.userData.plants
-          // Keep the silhouette stable. Only skip a patch after every blade has faded.
-          reach.value = quality.range
-          mesh.visible =
-            leaves ||
-            mesh.boundingSphere.distanceToPoint(camera.position) < quality.range
-          mesh.count = leaves
-            ? quality.low
-              ? core
-              : count
-            : Math.ceil(count * quality.density)
-        }
-        renderer.render(scene, camera)
+        if (!game.room)
+          for (const mesh of plants) {
+            const { leaves, count, core, reach } = mesh.userData.plants
+            // Keep the silhouette stable. Only skip a patch after every blade has faded.
+            reach.value = quality.range
+            mesh.visible =
+              leaves ||
+              mesh.boundingSphere.distanceToPoint(camera.position) <
+                quality.range
+            mesh.count = leaves
+              ? quality.low
+                ? core
+                : count
+              : Math.ceil(count * quality.density)
+          }
+        renderer.render(game.room?.scene || scene, camera)
         if (diag.checked) {
           frames++
           if (time - from >= 1000) {

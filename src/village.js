@@ -1,3 +1,4 @@
+import { Room, entrances } from './rooms.js'
 import { Vector3 } from 'three'
 import { icon } from './icons.js'
 import { figure } from './figures.js'
@@ -33,6 +34,7 @@ export function village(
   const actors = cast()
   const poses = actors.map((a) => figure(scene, a))
   const targets = [
+    ...entrances,
     ...harvest,
     ...obstacles.benches,
     ...actors.filter((a) => a.kind !== 'hen'),
@@ -40,6 +42,31 @@ export function village(
   let seated = null,
     time = 0,
     speaker
+  const rooms = new Map()
+  let room, doorstep
+  function crossDoor(obj) {
+    input.reset()
+    if (obj.enter) {
+      if (!rooms.has(obj.id)) rooms.set(obj.id, new Room(obj))
+      room = rooms.get(obj.id)
+      doorstep = player.clone()
+      room.scene.add(hero.root)
+      player.copy(room.spawn)
+      hero.root.rotation.y = Math.PI
+      rig.transition(room, 0, player)
+      notify(obj.pub ? 'Зелёный дракон' : 'Дом Бильбо Бэггинса')
+    } else {
+      const angle = room.door.a
+      room = null
+      scene.add(hero.root)
+      player.copy(doorstep)
+      hero.root.rotation.y = angle
+      rig.transition(null, angle, player)
+      toastEnd = 0
+    }
+    el('aside').hidden = true
+    el('focus').hidden = true
+  }
   const chat = el('chat')
   function talk() {
     el('speaker').textContent = speaker.name
@@ -85,7 +112,7 @@ export function village(
       seated = player.clone()
       player.set(
         obj.x + 0.095 * Math.sin(obj.a),
-        height(obj.x, obj.z),
+        room ? 0 : height(obj.x, obj.z),
         obj.z + 0.095 * Math.cos(obj.a),
       )
       hero.root.rotation.y = obj.a
@@ -153,13 +180,22 @@ export function village(
   }
   function available() {
     if (seated) return [{ label: 'Встать', key: 'stand' }]
+    if (room)
+      return nearby(
+        player,
+        rig.yaw,
+        room.targets,
+        room.circles,
+        save,
+        Date.now(),
+      )
     return nearby(player, rig.yaw, targets, obstacles.circles, save, Date.now())
   }
   function update() {
     const list = available()
     if (!list.some((a) => a.key === choice)) choice = null
     const current = list.find((a) => a.key === choice) || list[0]
-    if (current?.key !== selected?.key) {
+    if (current?.key !== selected?.key || current?.label !== selected?.label) {
       act.textContent = current?.label || ''
       selected = current
     }
@@ -182,7 +218,12 @@ export function village(
     if (!entry || selected?.key !== key) return
     const { obj } = entry
     if (key === 'stand' || obj.bench) sit(obj)
-    else if (obj.lines) converse(obj)
+    else if (obj.enter || obj.exit) crossDoor(obj)
+    else if (room) {
+      hero.root.rotation.y = bearing(player, obj)
+      hero.reach()
+      notify(obj.use())
+    } else if (obj.lines) converse(obj)
     else if (obj.actions) {
       const now = Date.now(),
         before = obj.ready
@@ -233,7 +274,9 @@ export function village(
   function project(node, obj, offset) {
     node.hidden = !obj
     if (!obj) return
-    tip.set(obj.x, height(obj.x, obj.z) + offset, obj.z).project(camera)
+    tip
+      .set(obj.x, (room ? 0 : height(obj.x, obj.z)) + offset, obj.z)
+      .project(camera)
     node.hidden =
       tip.z > 1 ||
       tip.z < -1 ||
@@ -244,6 +287,14 @@ export function village(
   }
   function tick(dt) {
     const now = Date.now()
+    if (room) {
+      room.tick(dt, camera.position)
+      update()
+      el('toast').hidden = now > toastEnd
+      camera.updateMatrixWorld()
+      project(el('focus'), selected?.obj, selected?.obj?.marker ?? 1.32)
+      return
+    }
     time += dt
     for (const a of actors) step(a, player, dt)
     const [talker, text] = moments(actors, time)
@@ -291,6 +342,9 @@ export function village(
     paused,
     tick,
     canMove,
+    get room() {
+      return room
+    },
     get seated() {
       return !!seated
     },

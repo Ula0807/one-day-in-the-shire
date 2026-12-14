@@ -75,7 +75,7 @@ export function clearView(a, b, circles, pad = 0) {
   const dx = b.x - a.x,
     dz = b.z - a.z
   for (const c of circles) {
-    if (b.bench && b.parts.includes(c)) continue
+    if (b.parts?.includes(c)) continue
     const t = Math.max(
       0,
       Math.min(
