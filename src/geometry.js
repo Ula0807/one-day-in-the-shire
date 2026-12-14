@@ -111,8 +111,7 @@ export function builder(scene) {
       ),
     )
   }
-  function finish() {
-    const mat = new T.MeshLambertMaterial()
+  function outdoorPalette() {
     const { bark, wood, wall, stone, metal, roof, brick } = surfaces()
     const apple = new T.MeshPhongMaterial({
       vertexColors: true,
@@ -124,7 +123,7 @@ export function builder(scene) {
       emissive: 0x5c300e,
       shininess: 9,
     })
-    const assigned = {
+    return {
       masonry: stone,
       pane,
       apple,
@@ -148,10 +147,13 @@ export function builder(scene) {
       cask: wood,
       hoop: wood,
     }
-
+  }
+  function finish(palette, forms) {
+    const assigned = palette || outdoorPalette()
+    const mat = new T.MeshLambertMaterial()
     for (const [key, items] of batches) {
       const [shape, cx, cz] = key.split(':')
-      const geo = shapes[shape],
+      const geo = forms?.[shape] || shapes[shape],
         detail = ['bud', 'apple'].includes(key)
       const mesh = new T.InstancedMesh(
         geo,

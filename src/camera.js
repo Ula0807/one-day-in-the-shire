@@ -3,10 +3,18 @@ import { height } from './terrain.js'
 export function follow(camera, obstacles) {
   const target = new T.Vector3(),
     desired = new T.Vector3()
+  let room, outsidePitch
   let yaw = 0,
     pitch = 0.146,
     dist = 0
   return {
+    transition(next, angle, p) {
+      if (next) outsidePitch = pitch
+      room = next
+      pitch = room ? 0.158 : outsidePitch
+      yaw = angle
+      this.update(p, 0)
+    },
     get yaw() {
       return yaw
     },
@@ -28,10 +36,28 @@ export function follow(camera, obstacles) {
           : camera.aspect < 1
             ? 5.25
             : 4.38) * Math.cos(pitch)
-      const free = obstacles.boom(target.x, target.z, sx, sz, length)
+      const reach = room
+        ? Math.min(length, (camera.aspect < 1 ? 4.1 : 3.65) * Math.cos(pitch))
+        : length
+      const free = (room || obstacles).boom(target.x, target.z, sx, sz, reach)
       dist = dt ? Math.min(free, dist + dt * 5) : free
       const x = target.x + sx * dist,
         z = target.z + sz * dist
+      if (room) {
+        const near = T.MathUtils.smoothstep(2.42 - dist, 0, 2.42)
+        const lift = Math.max(near * 2.35, (reach - dist) * 0.33)
+        const y = Math.min(
+          room.ceiling(x),
+          Math.max(1.69, target.y + Math.tan(pitch) * dist + lift),
+        )
+        camera.position.set(x, y, z)
+        camera.lookAt(
+          target.x - sx * near * 0.72,
+          target.y,
+          target.z - sz * near * 0.72,
+        )
+        return
+      }
       const y = Math.max(
         height(x, z) + 0.32,
         target.y + Math.tan(pitch) * dist + (length - dist) * 0.77,
