@@ -5,15 +5,16 @@ import {harvest} from './play.js'
 
 // Bake little sculpted parts into one coloured mesh per moving joint.
 const ball=new T.SphereGeometry(1,9,7)
+const tiny=new T.SphereGeometry(1,6,4)
 const box=new T.BoxGeometry(2,2,2)
 const pipe=new T.CylinderGeometry(.8,1,2,10)
 const cloth=new T.MeshLambertMaterial({vertexColors:true})
-export function sculpt(root,x=0,y=0,z=0){
+export function sculpt(root,x=0,y=0,z=0,base=ball){
  const joint=new T.Group()
  root.add(joint)
  joint.position.set(x,y,z)
  const parts=[]
- function add(c,x,y,z,w,h=w,d=w,rx=0,rz=0,shape=ball){
+ function add(c,x,y,z,w,h=w,d=w,rx=0,rz=0,shape=base){
    const geo=shape.clone().scale(w,h,d).rotateX(rx).rotateZ(rz).translate(x,y,z)
    const colors=new Float32Array(geo.attributes.position.count*3)
    const color=new T.Color(c)
@@ -29,7 +30,7 @@ export function sculpt(root,x=0,y=0,z=0){
  return add
 }
 function collectible(kind){
- const root=new T.Group(),m=sculpt(root)
+ const root=new T.Group(),m=sculpt(root,0,0,0,kind==='apple'||kind==='mushroom'?ball:tiny)
  if(kind==='apple'){
   m(0xd13316,0,.135,0,.153,.143,.148)
   m(0x773915,0,.277,0,.014,.074,.013,0,.24)
