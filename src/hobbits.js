@@ -123,8 +123,8 @@ function faceDepth(x, y, elder) {
   const bell = (cx, cy, w, h) =>
     Math.exp(-(((x - cx) / w) ** 2 + ((y - cy) / h) ** 2))
   return (
-    0.045 * bell(0, 0.01, 0.038, 0.1) +
-    (0.063 + 0.012 * elder) * bell(0, -0.031, 0.057, 0.036) +
+    0.014 * bell(0, 0.008, 0.048, 0.085) +
+    (0.025 + 0.005 * elder) * bell(0, -0.031, 0.061, 0.052) +
     0.025 * bell(0, -0.106, 0.094, 0.048) +
     0.026 * bell(0, -0.185, 0.104, 0.04) +
     0.028 * bell(Math.abs(x), -0.056, 0.15, 0.07) -
@@ -209,7 +209,7 @@ function face(head, eyes, p, id) {
       0xa36751,
       s * 0.028,
       -0.053,
-      front(0.028, -0.053, elder),
+      front(0.028, -0.053, elder) - 0.0035,
       0.009,
       0.004,
       0.004,
@@ -392,6 +392,51 @@ function garment(part, color, rows, opening = 0, fold = 0.025) {
   geo.computeVertexNormals()
   part.geometry(tile(geo, 1))
 }
+// One continuous foot. Sections run from the toes to the heel, in leg space.
+// The sole follows the contact heights used by stepLeg.
+function makeFoot() {
+  // Forward position, half-width, top and bottom depths below the hip.
+  const sections = [
+    [0.227, 0, 0.412, 0.412],
+    [0.215, 0.055, 0.394, 0.43],
+    [0.19, 0.091, 0.382, 0.44],
+    [0.16, 0.106, 0.373, 0.441],
+    [0.12, 0.108, 0.354, 0.443],
+    [0.065, 0.097, 0.326, 0.446],
+    [0.015, 0.088, 0.314, 0.443],
+    [-0.035, 0.08, 0.325, 0.433],
+    [-0.07, 0.061, 0.349, 0.419],
+    [-0.091, 0.033, 0.367, 0.403],
+    [-0.098, 0, 0.385, 0.385],
+  ]
+  const sides = 12
+  const geo = new T.SphereGeometry(1, sides, sections.length - 1)
+  const pos = geo.attributes.position
+  const colors = []
+  const toeColor = new T.Color(skin)
+  for (const [row, [z, width, top, bottom]] of sections.entries()) {
+    const color = new T.Color(palm).lerp(
+      toeColor,
+      T.MathUtils.smoothstep(z, 0.12, 0.19),
+    )
+    for (let j = 0; j <= sides; j++) {
+      const angle = (j * tau) / sides
+      const depth = (top + bottom + (bottom - top) * Math.cos(angle)) / 2
+      pos.setXYZ(row * (sides + 1) + j, width * Math.sin(angle), -depth, z)
+      colors.push(...color.toArray())
+    }
+  }
+  geo.computeVertexNormals()
+  // The sphere duplicates its poles for UVs. Keep each rounded end smoothly lit.
+  for (let j = 0; j <= sides; j++) {
+    geo.attributes.normal.setXYZ(j, 0, 0, 1)
+    geo.attributes.normal.setXYZ(pos.count - 1 - j, 0, 0, -1)
+  }
+  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  return tile(geo, 0)
+}
+const foot = makeFoot()
+
 export function hobbit(root, id) {
   const p = profiles[id],
     woman = id === 'hero',
@@ -421,17 +466,7 @@ export function hobbit(root, id) {
     leg(0x554331, 0, -0.1, 0.004, 0.119, 0.205, 0.117)
     leg(0x69543e, 0, -0.223, 0.01, 0.114, 0.044, 0.111)
     leg(skin, 0, -0.292, 0, 0.072, 0.118, 0.074)
-    leg(palm, 0, -0.385, 0.062, 0.107, 0.061, 0.16)
-    for (let j = 0; j < 5; j++)
-      leg(
-        skin,
-        s * (j - 2) * 0.035,
-        -0.412,
-        0.172 - 0.009 * j,
-        0.031 - 0.002 * j,
-        0.03,
-        0.055 - 0.004 * j,
-      )
+    leg.geometry(foot)
     const sleeve = apron || woman ? linen : p.coat
     arm(sleeve, s * 0.042, -0.13, 0, 0.106, 0.183, 0.105, 0, s * 0.18)
     arm(sleeve, s * 0.07, -0.256, 0.006, 0.083, 0.061, 0.09)
