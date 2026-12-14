@@ -86,14 +86,11 @@ async function start() {
         clock.value = time / 1000
         drawn = time
         for (const mesh of plants) {
-          const { leaves, count, core } = mesh.userData.plants
-          const d = mesh.boundingSphere.center.distanceTo(camera.position)
-          mesh.visible = leaves || d < quality.range
-          mesh.count = leaves
-            ? quality.low || d > 24
-              ? core
-              : count
-            : Math.ceil(count * quality.density * (d > 13 ? 0.52 : 1))
+          const { leaves, count, core, reach } = mesh.userData.plants
+          // Keep the silhouette stable. Only skip a patch after every blade has faded.
+          reach.value=quality.range
+          mesh.visible = leaves || mesh.boundingSphere.distanceToPoint(camera.position)<quality.range
+          mesh.count=leaves?(quality.low?core:count):Math.ceil(count*quality.density)
         }
         renderer.render(scene, camera)
         if (diag.checked) {

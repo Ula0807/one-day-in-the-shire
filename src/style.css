@@ -115,14 +115,15 @@ button,
 #run {
   right: calc(var(--r) + 12px);
   bottom: calc(var(--b) + 9px);
-  width: clamp(62px, 15vmin, 74px);
+  width: clamp(44px, 10.5vmin, 52px);
   aspect-ratio: 1;
   flex-direction: column;
-  gap: 3px;
-  font-size: 14px;
+  gap: 0;
+  padding: 3px;
+  font-size: 11px;
 }
 #run svg {
-  width: 44%;
+  width: 54%;
 }
 button:active,
 #run[aria-pressed='true'] {
@@ -198,7 +199,7 @@ p {
 #run::after {
   content: '';
   position: absolute;
-  inset: -6px;
+  inset: -7px;
   border-radius: 50%;
 }
 #metrics {
