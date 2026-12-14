@@ -9,15 +9,18 @@ export function flora(scene, b) {
     dummy = new T.Object3D()
   const mat = new T.MeshLambertMaterial({
     map: maps.plants,
-    alphaTest: 0.37,
+    alphaTest: 0.31,
+    alphaToCoverage: true,
     side: T.DoubleSide,
   })
+  const reach = { value: 18 }
   // Only the leafy outline writes to the depth buffer.
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.breeze = wind
+    shader.uniforms.reach = reach
     shader.uniforms.seconds = clock
     shader.vertexShader =
-      'uniform float breeze,seconds; attribute vec2 offsetUV;\n' +
+      'uniform float breeze,seconds,reach; attribute vec2 offsetUV;\n' +
       shader.vertexShader
         .replace(
           '#include <uv_vertex>',
@@ -27,9 +30,21 @@ export function flora(scene, b) {
           '#include <begin_vertex>',
           `#include <begin_vertex>
       vec3 origin=instanceMatrix[3].xyz;
-      transformed.x+=.048*breeze*uv.y*sin(seconds*1.6+origin.x*.83+origin.z*.42);
+      bool crown = offsetUV.x<.1 && offsetUV.y>.4;
+      if(!crown){
+        float dist=length(cameraPosition-origin);
+        transformed*=1.-smoothstep(reach-4.,reach,dist);
+      }
+      transformed.x+=(crown?.009:.04)*breeze*uv.y*sin(seconds*1.4+origin.x*.83+origin.z*.42);
     `,
         )
+    // Fade cutouts immediately in front of the lens when orbiting under a tree.
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      `#include <map_fragment>
+    diffuseColor.a*=smoothstep(.45,1.42,1./gl_FragCoord.w);
+    `,
+    )
     // Thin leaves transmit light on both sides.
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <normal_fragment_begin>',
@@ -216,7 +231,9 @@ export function flora(scene, b) {
       mesh.receiveShadow = true
       mesh.name = key
       mesh.computeBoundingSphere()
-      mesh.userData.plants = { count: items.length, core, leaves }
+      // Include wind displacement so an edge plant cannot be culled early.
+      mesh.boundingSphere.radius += 0.2
+      mesh.userData.plants = { count: items.length, core, leaves, reach }
       scene.add(mesh)
     }
     patches.clear()

@@ -52,7 +52,32 @@
       ><span>Шаг</span>
     </button>
     <output id="metrics" hidden></output>
-    <dialog>
+    <button id="bag" aria-label="Сумочка"></button>
+    <div id="actions" hidden>
+      <button id="change" aria-label="Следующее действие">↻</button>
+      <button id="act"></button>
+    </div>
+    <div id="toast" role="status" hidden></div>
+    <div id="aside" hidden></div>
+    <div id="focus" hidden>◆</div>
+    <dialog id="inventory" aria-labelledby="inv-title">
+      <form method="dialog">
+        <h2 id="inv-title">Моя сумочка</h2>
+        <button class="close" aria-label="Закрыть сумочку">×</button>
+        <div id="slots"></div>
+        <div id="detail"></div>
+        <small id="collected"></small>
+      </form>
+    </dialog>
+    <dialog id="chat" aria-labelledby="speaker">
+      <h2 id="speaker"></h2>
+      <p id="quote"></p>
+      <div>
+        <button id="leave">Попрощаться</button
+        ><button id="next">Дальше →</button>
+      </div>
+    </dialog>
+    <dialog id="options">
       <form method="dialog">
         <h2>Настройки</h2>
         <label for="quality">Качество графики</label>
@@ -72,7 +97,23 @@
         <label class="meter"
           ><input type="checkbox" id="diag" /> Показывать статистику</label
         >
+        <p>
+          Подойдите к жителю или золотой искре. Нажмите действие справа. ↻
+          меняет цель. На клавиатуре — E, Q и I.
+        </p>
         <button>Вернуться в игру</button>
+        <button id="reset" type="button">Сбросить прогресс</button>
+      </form>
+    </dialog>
+    <dialog id="confirm">
+      <form method="dialog">
+        <h2>Начать сначала?</h2>
+        <p>
+          Сумочка опустеет, находки вернутся на место, настройки и диалоги
+          сбросятся. Отменить это нельзя.
+        </p>
+        <button value="cancel">Отмена</button>
+        <button id="erase" value="erase">Сбросить</button>
       </form>
     </dialog>
     <div id="status">Загружаем деревню…</div>

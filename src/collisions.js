@@ -1,6 +1,7 @@
 export const limit = 25
 export class Obstacles {
   circles = []
+  benches = []
   add(x, z, r, tall = false) {
     this.circles.push({ x, z, r, tall })
   }

@@ -1,0 +1,298 @@
+import { Vector3 } from 'three'
+import { icon } from './icons.js'
+import { figure } from './figures.js'
+import { cast, step, line, moments, bearing } from './actors.js'
+import {
+  items,
+  harvest,
+  nearby,
+  take,
+  fresh,
+  tend,
+  distance,
+  clearView,
+} from './play.js'
+import { gatherings } from './models.js'
+import { height } from './terrain.js'
+import { persist } from './storage.js'
+
+const el = (id) => document.getElementById(id)
+export function village(
+  scene,
+  camera,
+  hero,
+  rig,
+  obstacles,
+  input,
+  save,
+  write,
+  redraw,
+) {
+  const player = hero.root.position
+  const drawFinds = gatherings(scene)
+  const actors = cast()
+  const poses = actors.map((a) => figure(scene, a))
+  const targets = [
+    ...harvest,
+    ...obstacles.benches,
+    ...actors.filter((a) => a.kind !== 'hen'),
+  ]
+  let seated = null,
+    time = 0,
+    speaker
+  const chat = el('chat')
+  function talk() {
+    el('speaker').textContent = speaker.name
+    el('quote').textContent = line(speaker, save)
+    write()
+  }
+  el('next').onclick = talk
+  el('leave').onclick = () => chat.close()
+  function converse(a) {
+    input.reset()
+    speaker = a
+    speaker.wait = 1.6
+    a.walking = false
+    a.yaw = bearing(a, player)
+    hero.root.rotation.y = bearing(player, a)
+    hero.animate(0, 0, false)
+    poses[actors.indexOf(a)](player, time, true)
+    // Let both faces clear the bottom sheet, preferring the less obstructed side.
+    const x = (a.x + player.x) / 2,
+      z = (a.z + player.z) / 2
+    const targetY = (height(a.x, a.z) + player.y) / 2
+    let reach = 0
+    for (const side of [1, -1]) {
+      const angle = a.yaw + side * 1.04,
+        s = Math.sin(angle),
+        c = Math.cos(angle)
+      const len = obstacles.boom(x, z, s, c, camera.aspect < 1 ? 3.5 : 2.03)
+      if (len <= reach) continue
+      reach = len
+      camera.position.set(x + s * len, targetY + 1.35, z + c * len)
+      camera.lookAt(x, targetY + (camera.aspect < 1 ? 0.89 : 0.8), z)
+    }
+    redraw()
+    talk()
+    chat.showModal()
+  }
+  function sit(obj) {
+    input.reset()
+    if (seated) {
+      player.copy(seated)
+      seated = null
+    } else {
+      seated = player.clone()
+      player.set(
+        obj.x + 0.095 * Math.sin(obj.a),
+        height(obj.x, obj.z),
+        obj.z + 0.095 * Math.cos(obj.a),
+      )
+      hero.root.rotation.y = obj.a
+    }
+  }
+  const tip = new Vector3()
+  let selected,
+    choice,
+    pressed,
+    toastEnd = 0
+  const inventory = el('inventory'),
+    actions = el('actions'),
+    act = el('act')
+  const paused = () => !!document.querySelector('dialog[open]')
+  function notify(text) {
+    el('toast').textContent = text
+    el('toast').hidden = false
+    toastEnd = Date.now() + 2100
+  }
+  function showItem(kind) {
+    const slots = el('slots')
+    for (const node of slots.children)
+      node.setAttribute('aria-pressed', String(node.dataset.kind === kind))
+    const [name, desc] = items[kind]
+    el('detail').innerHTML =
+      '<strong>' +
+      name +
+      ' · ' +
+      save.bag[kind] +
+      '</strong><p>' +
+      desc +
+      '</p>'
+  }
+  function bag() {
+    input.reset()
+    el('slots').replaceChildren()
+    for (const [kind, [name]] of Object.entries(items)) {
+      const slot = document.createElement('button')
+      slot.type = 'button'
+      slot.dataset.kind = kind
+      slot.setAttribute('aria-label', name + ' ' + save.bag[kind])
+      slot.innerHTML = icon(kind) + '<span>' + save.bag[kind] + '</span>'
+      slot.onclick = () => showItem(kind)
+      el('slots').append(slot)
+    }
+    showItem(Object.keys(items).find((k) => save.bag[k]) || 'apple')
+    el('collected').textContent = 'Всего собрано за прогулки · ' + save.total
+    inventory.showModal()
+  }
+  el('bag').innerHTML = icon('bag')
+  el('bag').onclick = bag
+  for (const d of document.querySelectorAll('dialog'))
+    d.addEventListener('close', () => {
+      input.reset()
+      pressed = null
+    })
+  el('reset').onclick = () => el('confirm').showModal()
+  el('erase').onclick = () => {
+    if (persist(fresh())) location.reload()
+    else {
+      el('confirm').close()
+      el('options').close()
+      notify('Хранилище браузера недоступно')
+    }
+  }
+  function available() {
+    if (seated) return [{ label: 'Встать', key: 'stand' }]
+    return nearby(player, rig.yaw, targets, obstacles.circles, save, Date.now())
+  }
+  function update() {
+    const list = available()
+    if (!list.some((a) => a.key === choice)) choice = null
+    const current = list.find((a) => a.key === choice) || list[0]
+    if (current?.key !== selected?.key) {
+      act.textContent = current?.label || ''
+      selected = current
+    }
+    actions.hidden = !current
+    el('change').hidden = list.length < 2
+    return list
+  }
+  function cycle() {
+    const list = update()
+    if (list.length > 1) {
+      choice =
+        list[(list.findIndex((a) => a.key === selected.key) + 1) % list.length]
+          .key
+      update()
+    }
+  }
+  function perform(key) {
+    if (paused() || !key) return
+    const entry = available().find((a) => a.key === key)
+    if (!entry || selected?.key !== key) return
+    const { obj } = entry
+    if (key === 'stand' || obj.bench) sit(obj)
+    else if (obj.lines) converse(obj)
+    else if (obj.actions) {
+      const now = Date.now(),
+        before = obj.ready
+      notify(tend(save, obj, entry.label === 'Покормить', now))
+      if (before !== obj.ready) {
+        hero.root.rotation.y = bearing(player, obj)
+        hero.reach()
+        write()
+      }
+    } else if (take(save, obj, Date.now())) {
+      hero.reach()
+      write()
+      notify(items[obj.kind][0] + ' +1')
+    }
+    choice = null
+    update()
+  }
+  act.onpointerdown = (e) => {
+    pressed = {
+      key: selected?.key,
+      x: e.clientX,
+      y: e.clientY,
+      id: e.pointerId,
+    }
+  }
+  act.onpointercancel = () => {
+    pressed = null
+  }
+  act.onpointerup = (e) => {
+    if (
+      pressed?.id === e.pointerId &&
+      Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < 12 &&
+      document.elementFromPoint(e.clientX, e.clientY) === act
+    )
+      perform(pressed.key)
+    pressed = null
+  }
+  act.onclick = (e) => {
+    if (!e.detail && !e.pointerType) perform(selected?.key)
+  }
+  el('change').onclick = cycle
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat || paused() || e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.code === 'KeyE') perform(selected?.key)
+    if (e.code === 'KeyQ') cycle()
+    if (e.code === 'KeyI') bag()
+  })
+  function project(node, obj, offset) {
+    node.hidden = !obj
+    if (!obj) return
+    tip.set(obj.x, height(obj.x, obj.z) + offset, obj.z).project(camera)
+    node.hidden =
+      tip.z > 1 ||
+      tip.z < -1 ||
+      Math.abs(tip.x) > 0.98 ||
+      Math.abs(tip.y) > 0.97
+    node.style.left = ((tip.x + 1) * innerWidth) / 2 + 'px'
+    node.style.top = ((1 - tip.y) * innerHeight) / 2 + 'px'
+  }
+  function tick(dt) {
+    const now = Date.now()
+    time += dt
+    for (const a of actors) step(a, player, dt)
+    const [talker, text] = moments(actors, time)
+    actors.forEach((a, i) => poses[i](player, time))
+    const happy = actors
+      .filter((a) => a.joy > 0)
+      .sort((a, b) => b.joy - a.joy)[0]
+    const subject = happy || talker
+    const aside = el('aside')
+    aside.hidden = true
+    camera.updateMatrixWorld()
+    if (
+      subject &&
+      distance(subject, player) < 6 &&
+      clearView(player, subject, obstacles.circles)
+    ) {
+      const message = happy ? '♥' : text
+      if (aside.textContent !== message) aside.textContent = message
+      aside.classList.toggle('heart', !!happy)
+      project(aside, subject, subject.kind === 'sheep' ? 1.24 : 2.03)
+    }
+    drawFinds(save, player, now)
+    update()
+    el('toast').hidden = now > toastEnd
+    const obj = selected?.obj
+    project(
+      el('focus'),
+      obj === subject && !aside.hidden ? null : obj,
+      obj?.lines || obj?.kind === 'pony' ? 1.93 : obj?.actions ? 1.18 : 0.82,
+    )
+  }
+  function canMove(x, z) {
+    for (const a of actors) {
+      if (a.kind === 'hen') continue
+      const next = (x - a.x) ** 2 + (z - a.z) ** 2
+      if (
+        next < (a.kind === 'pony' ? 0.97 : 0.62) ** 2 &&
+        next < distance(player, a) ** 2
+      )
+        return false
+    }
+    return true
+  }
+  return {
+    paused,
+    tick,
+    canMove,
+    get seated() {
+      return !!seated
+    },
+  }
+}

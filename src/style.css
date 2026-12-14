@@ -115,14 +115,15 @@ button,
 #run {
   right: calc(var(--r) + 12px);
   bottom: calc(var(--b) + 9px);
-  width: clamp(62px, 15vmin, 74px);
+  width: clamp(44px, 10.5vmin, 52px);
   aspect-ratio: 1;
   flex-direction: column;
-  gap: 3px;
-  font-size: 14px;
+  gap: 0;
+  padding: 3px;
+  font-size: 11px;
 }
 #run svg {
-  width: 44%;
+  width: 54%;
 }
 button:active,
 #run[aria-pressed='true'] {
@@ -198,7 +199,7 @@ p {
 #run::after {
   content: '';
   position: absolute;
-  inset: -6px;
+  inset: -7px;
   border-radius: 50%;
 }
 #metrics {
@@ -230,5 +231,263 @@ p {
   p {
     font-size: 13px;
     margin: 4px 0;
+  }
+}
+[hidden] {
+  display: none !important;
+}
+#bag {
+  top: var(--t);
+  right: calc(var(--r) + 56px);
+  width: 46px;
+  height: 46px;
+}
+#bag svg {
+  width: 28px;
+}
+#actions {
+  position: fixed;
+  bottom: calc(var(--b) + 79px);
+  right: var(--r);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 2;
+}
+#actions button {
+  position: static;
+  height: 46px;
+  background: #183c30eb;
+  border-color: #efcf89;
+  text-shadow: 0 1px 2px #122;
+  font-size: 16px;
+}
+#actions #act {
+  padding: 0 17px;
+  border-radius: 26px;
+}
+#actions #change {
+  width: 46px;
+  font-size: 24px;
+}
+#toast,
+#aside,
+#focus {
+  position: fixed;
+  pointer-events: none;
+  z-index: 2;
+}
+#toast,
+#aside {
+  background: #173629ed;
+  box-shadow: 0 3px 15px #101e1c44;
+  border: 1px solid #e6c68e;
+  border-radius: 14px;
+  padding: 8px 14px;
+  text-align: center;
+  max-width: 70vw;
+}
+#toast {
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(var(--t) + 54px);
+  color: #ffe7a7;
+  animation: rise 0.23s ease-out;
+}
+#aside {
+  max-width: min(310px, 66vw);
+  font: 14px/1.3 system-ui;
+  transform: translate(-50%, -100%);
+}
+#focus {
+  color: #ffdc76;
+  text-shadow: 0 1px 3px #44250f;
+  transform: translate(-50%, -100%);
+  font-size: 16px;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+dialog {
+  overscroll-behavior: contain;
+  overflow: auto;
+  max-height: calc(100dvh - var(--t) - var(--b));
+  background: linear-gradient(142deg, #244b39, #112e26);
+  box-shadow:
+    0 15px 48px #13282166,
+    inset 0 0 0 4px #1a332c,
+    inset 0 0 0 5px #b0925499;
+}
+dialog button {
+  position: static;
+  display: inline-flex;
+  min-height: 44px;
+  touch-action: manipulation;
+  border-radius: 12px;
+  padding: 8px 13px;
+}
+#reset,
+#erase {
+  background: #743c32;
+  color: #fff4da;
+}
+#inventory {
+  width: min(490px, 94vw);
+  padding: 21px 17px;
+}
+#inventory h2,
+#speaker {
+  color: #ffe1a0;
+  font-size: 24px;
+  letter-spacing: 0.02em;
+}
+#inventory .close {
+  position: absolute;
+  top: 7px;
+  right: 9px;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: 26px Georgia;
+  margin: 0;
+  width: 44px;
+}
+#slots {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 17px 0 11px;
+}
+#slots button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: #ffe8b6;
+  border: 1px solid #ac9259;
+  border-radius: 11px;
+  background: #172e24;
+  padding: 5px 0;
+  margin: 0;
+  font: 600 14px system-ui;
+}
+#slots button[aria-pressed='true'] {
+  background: linear-gradient(#ffecb9, #dfbc7d);
+  color: #563617;
+  border-color: #fff1b7;
+}
+#slots svg {
+  width: min(11vw, 49px);
+}
+#detail {
+  padding: 10px 12px;
+  border-block: 1px solid #dbbb7559;
+  margin-bottom: 10px;
+}
+#detail p {
+  margin: 4px auto 0;
+  text-align: center;
+  font-size: 14px;
+}
+#detail strong {
+  font: normal 20px Georgia;
+  color: #ffe7a6;
+}
+#collected {
+  font: 13px system-ui;
+  color: #cddacf;
+}
+#chat {
+  margin: auto auto var(--b);
+  padding: 17px 20px;
+  width: min(550px, 92vw);
+}
+#chat::backdrop {
+  background: linear-gradient(transparent 35%, #051b13a3);
+}
+#chat h2 {
+  text-align: left;
+  margin: 0;
+}
+#quote {
+  font: 17px/1.35 Georgia;
+  margin: 8px auto 12px;
+}
+#chat div {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+}
+#next {
+  background: #ffe5a8;
+  color: #2d3727;
+}
+body:has(dialog[open])
+  :is(#pad, #bag, #settings, #actions, #run, #focus, #aside, #toast, #metrics) {
+  visibility: hidden;
+}
+@media (max-width: 390px) {
+  header {
+    gap: 4px;
+  }
+  header svg {
+    display: none;
+  }
+  h1 {
+    font-size: 18px;
+  }
+  #actions #act {
+    font-size: 14px;
+    padding: 0 12px;
+  }
+  #chat button {
+    font-size: 14px;
+  }
+}
+@media (max-height: 400px) {
+  #inventory {
+    padding-block: 14px;
+  }
+  #slots {
+    margin: 10px 0;
+  }
+  #detail {
+    padding: 5px;
+  }
+  #chat {
+    padding: 11px 17px;
+  }
+  #speaker {
+    font-size: 20px;
+  }
+  #quote {
+    font-size: 16px;
+  }
+}
+#aside.heart {
+  font: 30px Georgia;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  color: #ff7665;
+  text-shadow: 0 2px 3px #70361e;
+  animation: rise 0.36s ease-out;
+}
+@media (orientation: portrait) {
+  #actions {
+    bottom: calc(var(--b) + 154px);
+  }
+}
+@media (max-height: 460px) {
+  #options {
+    width: min(590px, 90vw);
+  }
+  #options p {
+    margin: 4px 10px;
   }
 }

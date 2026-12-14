@@ -1,4 +1,4 @@
-export function controls(canvas, orbit) {
+export function controls(canvas, orbit, initial = false, changed = () => {}) {
   const pad = document.querySelector('#pad'),
     knob = pad.firstElementChild,
     run = document.querySelector('#run')
@@ -27,9 +27,11 @@ export function controls(canvas, orbit) {
   }
   function toggle() {
     running = !running
+    changed(running)
     run.setAttribute('aria-pressed', String(running))
     run.querySelector('span').textContent = running ? 'Бег' : 'Шаг'
   }
+  if (initial) toggle()
   // Secondary touches do not consistently synthesize click on iOS.
   let modePointer
   run.onpointerdown = (e) => {
