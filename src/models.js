@@ -9,7 +9,7 @@ const tiny = new T.SphereGeometry(1, 6, 4)
 const box = new T.BoxGeometry(2, 2, 2)
 const pipe = new T.CylinderGeometry(0.8, 1, 2, 10)
 const cloth = new T.MeshLambertMaterial({ vertexColors: true })
-export function sculpt(root, x = 0, y = 0, z = 0, base = ball) {
+export function sculpt(root, x = 0, y = 0, z = 0, base = ball, prepareUV) {
   const joint = new T.Bone()
   root.add(joint)
   joint.position.set(x, y, z)
@@ -25,8 +25,10 @@ export function sculpt(root, x = 0, y = 0, z = 0, base = ball) {
     const color = new T.Color(c)
     for (let i = 0; i < colors.length; i += 3) color.toArray(colors, i)
     geo.setAttribute('color', new T.BufferAttribute(colors, 3))
+    if (prepareUV) prepareUV(geo)
     parts.push(geo)
   }
+  add.geometry = (geometry) => parts.push(geometry)
   add.cylinder = (...args) => add(...args, pipe)
   add.block = (...args) => add(...args, box)
   add.done = () => {
@@ -36,7 +38,7 @@ export function sculpt(root, x = 0, y = 0, z = 0, base = ball) {
   return add
 }
 // Rigid weights let all the joints share a single draw without vertex blending.
-export function bindFigure(root) {
+export function bindFigure(root, material = cloth) {
   const joints = [...root.children]
   const parts = joints.map((joint, index) => {
     const part = joint.children[0]
@@ -54,7 +56,7 @@ export function bindFigure(root) {
     geo.setAttribute('skinWeight', new T.BufferAttribute(weights, 4))
     return geo
   })
-  const model = new T.SkinnedMesh(mergeGeometries(parts), cloth)
+  const model = new T.SkinnedMesh(mergeGeometries(parts), material)
   root.add(model)
   root.updateMatrixWorld(true)
   model.bind(new T.Skeleton(joints))
