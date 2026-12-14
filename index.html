@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#344638" />
+    <title>Один день в Шире</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas
+      aria-label="Деревня. Проведите пальцем, чтобы повернуть камеру."
+    ></canvas>
+    <header>
+      <svg viewBox="0 0 52 52" aria-hidden="true">
+        <circle cx="26" cy="26" r="24" />
+        <path
+          d="M4 35Q20 21 47 37M5 38Q21 27 41 44M16 46Q24 35 48 30M10 28l5-12 5 12zm5 0v3M38 27l3-7 3 7zm3 0v4"
+        />
+        <circle cx="28" cy="20" r="5" fill="#ffe5a0" />
+        <path d="M28 10v2m-7 1 1 2m13-2-1 2m-13 5h-2m18 0h-2" />
+      </svg>
+      <h1>Один день в Шире</h1>
+    </header>
+    <button id="settings" aria-label="Настройки">
+      <svg viewBox="0 0 24 24">
+        <path
+          d="m10 2-.6 2.4-2 .9-2.2-1.1-2.3 3.7L4.8 10v3.7l-2 2 2.4 4 2.3-1.1 2 .9.5 2.5h4l.6-2.5 2-.9 2.3 1.1 2.3-4-1.9-2V10l1.9-2-2.3-3.8-2.3 1.1-2-.9L14 2Z"
+        />
+        <circle cx="12" cy="12" r="3.5" />
+      </svg>
+    </button>
+    <div id="pad" aria-label="Джойстик"><div></div></div>
+    <button id="run" aria-label="Бег, удерживайте">
+      <svg viewBox="0 0 32 32">
+        <circle cx="21" cy="5" r="2.8" fill="currentColor" />
+        <path
+          d="m6 15 5-6 7 2 4 6 6-1m-10-5-5 9 7 2-1 8m-6-10-4 6-7-2"
+          stroke-width="2.9"
+        /></svg
+      >Бег
+    </button>
+    <dialog>
+      <form method="dialog">
+        <h2>Настройки</h2>
+        <label for="quality">Качество графики</label>
+        <select id="quality">
+          <option value="low">Низкое</option>
+          <option value="medium" selected>Среднее</option>
+          <option value="high">Высокое</option>
+        </select>
+        <p>
+          Двигайтесь джойстиком слева. Для бега удерживайте «Бег». Ведите
+          пальцем справа, чтобы осмотреться.
+        </p>
+        <p>
+          На телефоне удобнее играть горизонтально. На компьютере используйте
+          WASD или стрелки, Shift и перетаскивание мышью.
+        </p>
+        <button>Вернуться в игру</button>
+      </form>
+    </dialog>
+    <div id="status">Загружаем деревню…</div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
