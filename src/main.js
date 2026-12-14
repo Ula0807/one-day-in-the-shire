@@ -1,3 +1,4 @@
+import { loadMaterials, clock } from './materials.js'
 import * as T from 'three'
 import { height } from './terrain.js'
 import { world } from './world.js'
@@ -10,7 +11,8 @@ import { ui } from './ui.js'
 
 const canvas = document.querySelector('canvas'),
   status = document.querySelector('#status')
-function start() {
+async function start() {
+  await loadMaterials()
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -29,10 +31,23 @@ function start() {
     input = controls(canvas, rig.orbit)
   const dialog = ui(input, graphics(renderer, sun, scene, camera))
   rig.update(p, 0)
+  const metrics = document.querySelector('#metrics'),
+    diag = document.querySelector('#diag')
+  diag.onchange = () => {
+    metrics.hidden = !diag.checked
+    frames = 0
+    from = performance.now()
+  }
+  const plants = scene.children.filter((m) => m.userData.plants)
+  let frames = 0,
+    from = performance.now(),
+    drawn = -Infinity
   let last = performance.now(),
     settle = 0
   function invalidate() {
     settle = 0.65
+    frames = 0
+    from = performance.now()
   }
   window.addEventListener('resize', invalidate)
   dialog.addEventListener('close', invalidate)
@@ -42,7 +57,7 @@ function start() {
   function frame(time) {
     const dt = T.MathUtils.clamp((time - last) / 1000, 0, 0.06)
     last = time
-    if (!dialog.open) {
+    if (!dialog.open && !document.hidden) {
       const { x, z, fast } = input.read(),
         m = Math.hypot(x, z)
       const speed = m > 0.09 ? Math.min(m, 1) * (fast ? 4.7 : 2.24) : 0
@@ -61,10 +76,44 @@ function start() {
       }
       hero.animate(dt, speed)
       rig.update(p, dt)
-      // Stop submitting the static village to the GPU once the camera settles.
-      if (speed || previous.angleTo(camera.quaternion) > 0.0001) invalidate()
-      if (settle > 0) {
+      // Limit idle animation updates while keeping input responsive.
+      if (speed || previous.angleTo(camera.quaternion) > 0.0001) settle = 0.65
+      const quality = scene.userData.quality
+      if (
+        settle > 0 ||
+        time - drawn >= (diag.checked ? 0 : quality.low ? Infinity : 1000 / 12)
+      ) {
+        clock.value = time / 1000
+        drawn = time
+        for (const mesh of plants) {
+          const { leaves, count, core } = mesh.userData.plants
+          const d = mesh.boundingSphere.center.distanceTo(camera.position)
+          mesh.visible = leaves || d < quality.range
+          mesh.count = leaves
+            ? quality.low || d > 24
+              ? core
+              : count
+            : Math.ceil(count * quality.density * (d > 13 ? 0.52 : 1))
+        }
         renderer.render(scene, camera)
+        if (diag.checked) {
+          frames++
+          if (time - from >= 1000) {
+            const { triangles, calls } = renderer.info.render
+            metrics.textContent =
+              Math.round((1000 * frames) / (time - from)) +
+              ' FPS · ' +
+              triangles +
+              ' треуг. · ' +
+              calls +
+              ' выз.'
+            frames = 0
+            from = time
+          }
+        } else {
+          frames = 0
+          from = time
+        }
         previous.copy(camera.quaternion)
         settle -= dt
       }
@@ -79,10 +128,8 @@ function start() {
   })
   canvas.addEventListener('webglcontextrestored', () => location.reload())
 }
-try {
-  start()
-} catch (e) {
+start().catch((e) => {
   status.textContent =
-    'Не удалось открыть деревню. Проверьте поддержку WebGL 2 и обновите страницу.'
+    'Не удалось загрузить деревню. Проверьте подключение и поддержку WebGL 2.'
   console.error(e)
-}
+})

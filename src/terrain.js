@@ -1,3 +1,4 @@
+import { soil } from './materials.js'
 import * as T from 'three'
 export const pond = [10, 4]
 function meadowHeight(x, z) {
@@ -5,7 +6,9 @@ function meadowHeight(x, z) {
   const meadow =
     0.3 * Math.sin(0.28 * x + 0.13 * z) +
     0.27 * Math.cos(0.32 * z) +
-    0.16 * Math.sin(0.53 * x - 0.19 * z)
+    0.16 * Math.sin(0.53 * x - 0.19 * z) +
+    0.047 * Math.sin(x * 1.7 + z * 0.87) * Math.cos(1.47 * z) +
+    0.011 * Math.sin(x * 3.35 - z * 2.7)
   const radius = Math.hypot(x - 10, z - 4)
   const bank = T.MathUtils.smoothstep(radius, 3.8, 5.6)
   return (
@@ -82,16 +85,16 @@ const routes = [
 ]
 export function ground(scene, rand) {
   const map = document.createElement('canvas'),
-    size = 2048
+    size = 1024
   map.width = map.height = size
   const c = map.getContext('2d'),
     scale = size / 80
   c.translate(size / 2, size / 2)
   c.scale(scale, scale)
-  c.fillStyle = '#92b84c'
+  c.fillStyle = '#00ff92'
   c.fillRect(-40, -40, 80, 80)
   for (let i = 0; i < 3700; i++) {
-    c.fillStyle = i % 2 ? '#497f3920' : '#efe2591c'
+    c.fillStyle = i % 2 ? '#00ff0055' : '#00ffff55'
     c.beginPath()
     c.arc(rand() * 80 - 40, rand() * 80 - 40, 0.15 + rand() * 1.55, 0, 7)
     c.fill()
@@ -103,48 +106,39 @@ export function ground(scene, rand) {
     ).getPoints(128),
   )
   for (const [width, col] of [
-    [1.32, '#ae994c66'],
-    [1.16, '#b7955366'],
-    [1.04, '#d7ad71'],
-    [0.82, '#e1ba80'],
+    [1.32, '#28ff90'],
+    [1.16, '#77ff90'],
+    [1.04, '#ccff90'],
+    [0.82, '#ffff90'],
   ]) {
     paths.forEach((ps, i) => {
       c.beginPath()
-      for (const p of ps) c.lineTo(p.x, p.z)
+      for (const p of ps) c.lineTo(p.x + rand() * 0.16, p.z + rand() * 0.18)
       c.lineWidth = width * (i ? 1.32 : 2.35)
       c.strokeStyle = col
       c.stroke()
     })
   }
-  for (let i = 0; i < 95000; i++) {
-    c.fillStyle = i % 2 ? '#fff5b42b' : '#55331a21'
-    c.fillRect(
-      rand() * 60 - 30,
-      rand() * 60 - 30,
-      0.02 + rand() * 0.12,
-      0.02 + rand() * 0.06,
-    )
-  }
   const pixels = c.getImageData(0, 0, size, size).data
   const onPath = (x, z) =>
     pixels[
       4 * (Math.floor((z + 40) * scale) * size + Math.floor((x + 40) * scale))
-    ] > 178
+    ] > 144
   function shade(x, z, r) {
     const g = c.createRadialGradient(x, z, 0, x, z, r)
-    g.addColorStop(0, '#24320dcc')
-    g.addColorStop(1, '#34451100')
+    g.addColorStop(0, '#001908ba')
+    g.addColorStop(1, '#00000000')
     c.fillStyle = g
     c.fillRect(x - r, z - r, r * 2, r * 2)
   }
-  const geo = new T.PlaneGeometry(80, 80, 168, 168).rotateX(-Math.PI / 2)
+  const geo = new T.PlaneGeometry(80, 80, 144, 144).rotateX(-Math.PI / 2)
   const p = geo.attributes.position
   for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)))
   geo.computeVertexNormals()
   const texture = new T.CanvasTexture(map)
-  texture.colorSpace = T.SRGBColorSpace
+  texture.colorSpace = T.NoColorSpace
   texture.anisotropy = 4
-  const land = new T.Mesh(geo, new T.MeshLambertMaterial({ map: texture }))
+  const land = new T.Mesh(geo, soil(texture))
   land.receiveShadow = true
   scene.add(land)
   return { onPath, shade }

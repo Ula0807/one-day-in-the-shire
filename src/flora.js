@@ -1,0 +1,225 @@
+import * as T from 'three'
+import { maps, wind, clock } from './materials.js'
+import { height } from './terrain.js'
+
+// Six cutouts share one atlas. Each patch is instanced, with coarse distance culling.
+export function flora(scene, b) {
+  const { rand, pick, stick, put } = b
+  const patches = new Map(),
+    dummy = new T.Object3D()
+  const mat = new T.MeshLambertMaterial({
+    map: maps.plants,
+    alphaTest: 0.37,
+    side: T.DoubleSide,
+  })
+  // Only the leafy outline writes to the depth buffer.
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.breeze = wind
+    shader.uniforms.seconds = clock
+    shader.vertexShader =
+      'uniform float breeze,seconds; attribute vec2 offsetUV;\n' +
+      shader.vertexShader
+        .replace(
+          '#include <uv_vertex>',
+          '#include <uv_vertex>\n vMapUv=offsetUV+(uv*.984+.008)/vec2(3.,2.);',
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+      vec3 origin=instanceMatrix[3].xyz;
+      transformed.x+=.048*breeze*uv.y*sin(seconds*1.6+origin.x*.83+origin.z*.42);
+    `,
+        )
+    // Thin leaves transmit light on both sides.
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <normal_fragment_begin>',
+      `#include <normal_fragment_begin>
+   normal=normalize(normal*faceDirection);
+  `,
+    )
+  }
+  function spray(
+    tile,
+    x,
+    y,
+    z,
+    w,
+    h,
+    tint,
+    angle = rand() * 6.28,
+    tilt = 0,
+    extra = false,
+  ) {
+    const group = tile === 0 ? 'canopy' : 'meadow'
+    const key = group + ':' + Math.floor(x / 10) + ':' + Math.floor(z / 10)
+    if (!patches.has(key)) patches.set(key, [])
+    dummy.rotation.set(tilt, angle, 0, 'YXZ')
+    dummy.scale.set(w, h, 1)
+    dummy.position.set(x, y, z)
+    dummy.updateMatrix()
+    patches
+      .get(key)
+      .push([dummy.matrix.clone(), new T.Color(tint), tile, extra])
+  }
+  function tuft(tile, x, y, z, w, h, color = 0xffffff) {
+    const a = rand() * 3.14
+    for (let j = 0; j < 2; j++)
+      spray(tile, x, y, z, w, h, color, a + j * 1.57, 0.14)
+  }
+  function crown(x, y, z, w, h, color) {
+    const a = rand() * 3
+    // Keep two intersecting planes attached at the tip of each branch.
+    for (let j = 0; j < 3; j++) {
+      const angle = a + j * 1.047,
+        tilt = (j - 1) * 0.52
+      const offset = 0.5 * h * Math.sin(tilt)
+      spray(
+        0,
+        x - offset * Math.sin(angle),
+        y - 0.5 * h * Math.cos(tilt),
+        z - offset * Math.cos(angle),
+        w,
+        h,
+        color,
+        angle,
+        tilt,
+        j === 2,
+      )
+    }
+  }
+  function tree(x, z, s, apple = false) {
+    const y = height(x, z),
+      far = Math.hypot(x, z) > 25
+    const wood = 0xf5dfc2
+    const palette = pick([
+      [0x8cbe87, 0xb7d596, 0xd7e993],
+      [0x9ca16c, 0xc0c97c, 0xffed96],
+      [0x79a599, 0xacc896, 0xd8e3b1],
+    ])
+    const base = [x, y - 0.16, z],
+      fork = [x + 0.14 * s, y + s * 1.48, z + 0.03]
+    stick(wood, base, fork, 0.26 * s, 'trunk')
+    if (!far)
+      for (let i = 0; i < 5; i++) {
+        const a = 1.257 * i,
+          u = x + Math.sin(a) * s * 0.66,
+          v = z + Math.cos(a) * s * 0.66
+        stick(
+          wood,
+          [x, y + 0.6 * s, z],
+          [u, height(u, v) - 0.04, v],
+          0.136 * s,
+          'limb',
+        )
+      }
+    const top = apple ? 3.12 : 3.72 + rand() * 1.32
+    const n = far ? 6 : 11
+    for (let i = 0; i < n; i++) {
+      const t = i * 2.4 + x,
+        level = i / n,
+        d = s * (1.15 + rand() * 0.63) * (1 - level * 0.64)
+      const u = x + Math.sin(t) * d,
+        v = z + Math.cos(t) * d,
+        h = y + s * (2.25 + level * (top - 2) + 0.55 * rand())
+      const elbow = [
+        x + (u - x) * 0.49,
+        y + s * (1.7 + level * 0.92),
+        z + (v - z) * 0.64,
+      ]
+      if (!far) {
+        stick(wood, fork, elbow, s * 0.115, 'limb')
+        stick(wood, elbow, [u, h, v], s * 0.074, 'limb')
+      } else stick(wood, fork, [u, h, v], s * 0.1, 'limb')
+      const size = (1.74 + rand() * 0.84) * s
+      crown(
+        u,
+        h,
+        v,
+        size,
+        size * (apple ? 0.74 : 0.93),
+        palette[level < 0.26 ? 0 : level < 0.68 ? 1 : 2],
+      )
+      if (apple) {
+        for (let j = 0; j < 3; j++) {
+          const ax = u + Math.sin(t + j) * 0.5,
+            az = v + Math.cos(t + j) * 0.53,
+            ay = h - size * (0.23 + rand() * 0.12)
+          const radius = 0.068 + rand() * 0.04
+          put(
+            'apple',
+            pick([0xe24b2c, 0xb51b0c, 0xe57129]),
+            ax,
+            ay,
+            az,
+            radius,
+            radius,
+            radius,
+          )
+          stick(wood, [u, h, v], [ax + 0.04, ay + 0.18, az], 0.024, 'limb')
+          put(
+            'bud',
+            0x719233,
+            ax + 0.084,
+            ay + 0.156,
+            az,
+            0.114,
+            0.028,
+            0.052,
+            0,
+            t,
+            0.48,
+          )
+          stick(wood, [ax, ay + 0.04, az], [ax + 0.04, ay + 0.18, az], 0.011)
+        }
+      }
+    }
+  }
+  const depth = new T.MeshDepthMaterial({
+    depthPacking: T.RGBADepthPacking,
+    map: maps.plants,
+    alphaTest: 0.43,
+    side: T.DoubleSide,
+  })
+  depth.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'attribute vec2 offsetUV;\n' +
+      shader.vertexShader.replace(
+        '#include <uv_vertex>',
+        '#include <uv_vertex>\n vMapUv=offsetUV+(uv*.984+.008)/vec2(3.,2.);',
+      )
+  }
+  function finish() {
+    for (const [key, items] of patches) {
+      const leaves = key.startsWith('canopy')
+      const geo = new T.PlaneGeometry(1, 1).translate(0, 0.5, 0)
+      const uv = new T.InstancedBufferAttribute(
+        new Float32Array(items.length * 2),
+        2,
+      )
+      geo.setAttribute('offsetUV', uv)
+      for (let i = 0; i < 4; i++) geo.attributes.normal.setXYZ(i, 0, 0.98, 0.18)
+      const mesh = new T.InstancedMesh(geo, mat, items.length)
+      // Shuffle before thinning so every species survives on low.
+      for (let i = items.length - 1; i > 0; i--) {
+        const k = Math.floor(rand() * (i + 1))
+        ;[items[i], items[k]] = [items[k], items[i]]
+      }
+      if (leaves) items.sort((a, b) => Number(a[3]) - Number(b[3]))
+      const core = items.filter((item) => !item[3]).length
+      items.forEach(([matrix, col, tile], i) => {
+        mesh.setMatrixAt(i, matrix)
+        mesh.setColorAt(i, col)
+        uv.setXY(i, (tile % 3) / 3, tile < 3 ? 0.5 : 0)
+      })
+      mesh.customDepthMaterial = depth
+      mesh.castShadow = leaves
+      mesh.receiveShadow = true
+      mesh.name = key
+      mesh.computeBoundingSphere()
+      mesh.userData.plants = { count: items.length, core, leaves }
+      scene.add(mesh)
+    }
+    patches.clear()
+  }
+  return { tree, tuft, spray, crown, finish }
+}
