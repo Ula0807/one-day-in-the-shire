@@ -1,3 +1,4 @@
+import { restoreStory } from './story.js'
 import { fresh, harvest, items } from './play.js'
 export const slot = 'shire.walk'
 export function restore(raw, now = Date.now()) {
@@ -9,6 +10,7 @@ export function restore(raw, now = Date.now()) {
     return data
   }
   if (saved?.version !== data.version) return data
+  data.story = restoreStory(saved.story)
   const valid = (n) => Number.isSafeInteger(n) && n >= 0 && n < 1e9
   for (const kind of Object.keys(items))
     if (valid(saved.bag?.[kind])) data.bag[kind] = saved.bag[kind]

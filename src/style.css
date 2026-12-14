@@ -491,3 +491,311 @@ body:has(dialog[open])
     margin: 4px 10px;
   }
 }
+
+/* Quest journal and dialogue */
+#book {
+  top: var(--t);
+  right: calc(var(--r) + 112px);
+  width: 46px;
+  height: 46px;
+  background: #183829db;
+  border-color: #efcf89;
+}
+.art {
+  object-fit: contain;
+  width: 34px;
+  height: 34px;
+  pointer-events: none;
+}
+#slots .art {
+  width: min(11vw, 49px);
+  height: min(11vw, 49px);
+}
+#wallet,
+.summary,
+.summary span,
+.prize,
+.checks span,
+.chapter {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#wallet {
+  justify-content: center;
+  color: #f8d284;
+  margin-top: -8px;
+}
+#journal,
+#storyTalk,
+#final {
+  width: min(470px, 94vw);
+  padding: 22px;
+  background: radial-gradient(
+    ellipse at top left,
+    #385a40,
+    #19392f 58%,
+    #112c25
+  );
+}
+#journal {
+  text-align: left;
+}
+#journal h3,
+#storySpeaker,
+#final h2 {
+  margin: 0;
+  color: #ffdf91;
+  font-weight: normal;
+  font-size: 23px;
+}
+#journal .dismiss {
+  position: absolute;
+  right: 9px;
+  top: 6px;
+  min-width: 44px;
+  font-size: 26px;
+  background: none;
+  color: #f7d897;
+  box-shadow: none;
+}
+.summary {
+  justify-content: space-between;
+  border-bottom: 1px solid #d2b77f63;
+  padding-bottom: 5px;
+  color: #edce8f;
+}
+.chapter {
+  gap: 13px;
+  margin: 13px 0;
+}
+.chapter .art {
+  width: 64px;
+  height: 64px;
+  filter: drop-shadow(0 3px 4px #081c16);
+}
+.chapter h2 {
+  margin: 4px 0;
+  font-size: 23px;
+  line-height: 1.04;
+}
+#journal small {
+  color: #ecd399;
+  font: 13px system-ui;
+}
+#journal p {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.task {
+  padding: 12px 15px;
+  border: 1px solid #b6985b99;
+  border-radius: 12px;
+  background: #0d281fb3;
+}
+.task strong {
+  font: 17px/1.26 Georgia;
+}
+progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  margin: 6px 0 11px;
+  accent-color: #e7c370;
+}
+progress::-webkit-progress-bar {
+  background: #557057;
+  border-radius: 4px;
+}
+progress::-webkit-progress-value {
+  background: #e7c370;
+  border-radius: 4px;
+}
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font: 13px/1.4 system-ui;
+  color: #ffe4a6;
+}
+.checks:not(:empty) {
+  margin-top: 9px;
+}
+.checks span {
+  min-width: 44%;
+}
+.prize {
+  font-size: 14px;
+  color: #efcf89;
+  padding: 9px 0;
+  flex-wrap: wrap;
+}
+#journal summary {
+  padding: 10px 0;
+  cursor: pointer;
+  border-top: 1px solid #d2b77f63;
+}
+#storyTalk {
+  margin: auto auto var(--b);
+  text-align: left;
+  width: min(560px, 94vw);
+}
+#storyTalk::backdrop {
+  background: linear-gradient(transparent, #071f18ae);
+}
+#words,
+#ending {
+  font: 18px/1.35 Georgia;
+  white-space: pre-line;
+  margin: 11px 0;
+}
+#replies {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#replies button {
+  border-color: #d6b378;
+  color: #ffeab3;
+  text-align: left;
+  justify-content: start;
+  padding: 9px 14px;
+}
+#replies button:only-child,
+#replies button:active {
+  align-self: end;
+  background: linear-gradient(#ffebba, #e9bf73);
+  color: #1b3529;
+}
+#final p {
+  text-align: center;
+}
+#epilogue {
+  display: block;
+  color: #ffdb88;
+  margin: 16px auto;
+}
+.star {
+  color: #ffd179;
+  font-size: 34px;
+}
+#guide,
+#questPin {
+  position: fixed;
+  pointer-events: none;
+  z-index: 1;
+  color: #ffdf85;
+  text-shadow: 0 2px 3px #37170a;
+}
+#guide {
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(var(--t) + 6px);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  background: #122f26d9;
+  border: 1px solid #deb96a99;
+  border-radius: 30px;
+  font-size: 14px;
+}
+#needle {
+  rotate: -90deg;
+  font-size: 17px;
+}
+#questPin {
+  transform: translate(-50%, -100%);
+  font-size: 20px;
+  filter: drop-shadow(0 0 3px #341e0d);
+}
+#questPin.npc,
+#questPin.ready {
+  font: bold 30px Georgia;
+  color: #ffd249;
+  -webkit-text-stroke: 0.6px #70451f;
+}
+#questPin.ready {
+  color: #73ff91;
+  -webkit-text-stroke: 0.7px #164028;
+}
+body:has(dialog[open]) :is(#guide, #questPin, #book),
+body:has(#toast:not([hidden])) #guide {
+  visibility: hidden;
+}
+#toast {
+  max-width: min(78vw, 460px);
+  width: max-content;
+}
+@media (max-width: 800px) {
+  #guide {
+    top: calc(var(--t) + 52px);
+  }
+  header svg {
+    display: none;
+  }
+  h1 {
+    font-size: clamp(14px, 4.7vw, 20px);
+  }
+}
+@media (max-height: 460px) {
+  #journal,
+  #storyTalk,
+  #final {
+    padding: 14px 19px;
+  }
+  #words,
+  #ending {
+    font-size: 16px;
+    margin: 6px 0;
+  }
+  #replies button {
+    font-size: 14px;
+    min-height: 40px;
+    padding: 6px 10px;
+  }
+  #storySpeaker {
+    font-size: 19px;
+  }
+}
+@media (max-width: 460px) {
+  #actions #act {
+    max-width: calc(100vw - 106px);
+    line-height: 1.15;
+  }
+  #journal {
+    padding: 18px;
+  }
+  .chapter h2 {
+    font-size: 21px;
+  }
+  .chapter .art {
+    width: 53px;
+    height: 53px;
+  }
+  .checks span {
+    min-width: 42%;
+  }
+  .prize {
+    gap: 4px;
+  }
+}
+@media (max-height: 460px) {
+  #journal .chapter {
+    margin: 7px 0;
+  }
+  #journal .chapter .art {
+    width: 51px;
+    height: 51px;
+  }
+  #journal p {
+    margin: 6px 0;
+  }
+  #journal .summary {
+    padding: 0;
+  }
+  #journal .prize {
+    padding: 3px 0;
+  }
+}
