@@ -662,9 +662,11 @@ progress::-webkit-progress-value {
   justify-content: start;
   padding: 9px 14px;
 }
+#replies button:only-child {
+  align-self: end;
+}
 #replies button:only-child,
 #replies button:active {
-  align-self: end;
   background: linear-gradient(#ffebba, #e9bf73);
   color: #1b3529;
 }
