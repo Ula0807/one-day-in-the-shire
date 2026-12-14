@@ -1,4 +1,5 @@
-import * as T from 'three'
+import { flora } from './flora.js'
+import { pondWater } from './atmosphere.js'
 import { builder } from './geometry.js'
 import { height, ground, pond } from './terrain.js'
 import { house, homes } from './houses.js'
@@ -9,68 +10,51 @@ export function world(scene) {
     { put, stick, rand, pick, finish } = b
   const obstacles = new Obstacles()
   const { onPath, shade } = ground(scene, rand)
-  homes.forEach((data) => house(b, obstacles, shade, data))
-  const greens = [0x638d2c, 0x457c35, 0x84a937, 0x95ac33, 0x517d24]
-  const flowers = [0xfff7dc, 0xfab820, 0xee6654, 0xba8ced]
+  const plants = flora(scene, b)
+  homes.forEach((data) => house(b, obstacles, shade, data, plants, scene))
   function bush(x, z, r) {
-    const y = height(x, z)
-    put('leaf', pick(greens), x, y + 0.32 * r, z, r, 0.79 * r, r)
-    shade(x, z, r * 1.52)
+    plants.crown(
+      x,
+      height(x, z) + 0.4 * r,
+      z,
+      2 * r,
+      1.35 * r,
+      pick([0x95ac72, 0xacc095, 0xdfd997]),
+    )
+    shade(x, z, r * 1.55)
   }
   function tree(x, z, s, apple = false) {
-    const y = height(x, z)
-    const far = Math.hypot(x, z) > 25
-    const bark = 0x663e26
     obstacles.add(x, z, 0.26 * s, true)
-    shade(x, z, 2.1 * s)
-    stick(bark, [x, y - 0.25, z], [x + 0.12 * s, y + s * 2.7, z], 0.22 * s)
-    const palette = pick([
-      [0x356633, 0x598632, 0x83a533],
-      [0x597928, 0x91aa29, 0xb6c438],
-      [0x285e3e, 0x518537, 0x7ca636],
-    ])
-    for (let j = 0; j < 7; j++) {
-      const a = j * 2.4,
-        r = j === 6 ? 0 : s * (0.88 + rand() * 0.45)
-      const px = x + r * Math.sin(a),
-        pz = z + r * Math.cos(a),
-        py = y + s * (j === 6 ? 4.21 : 2.6 + rand())
-      stick(bark, [x, y + 1.24 * s, z], [px, py, pz], s * 0.127)
-      put(
-        far ? 'bud' : 'leaf',
-        palette[0],
-        px,
-        py,
-        pz,
-        1.22 * s,
-        0.94 * s,
-        1.11 * s,
-      )
-      for (let k = 0; k < 5; k++) {
-        const t = k * 1.257,
-          xx = px + 0.72 * s * Math.sin(t),
-          zz = pz + 0.72 * s * Math.cos(t)
-        const offset = 0.26 + rand() * 0.38
-        if (!far)
-          put(
-            'leaf',
-            palette[(k % 2) + 1],
-            xx,
-            py + s * offset,
-            zz,
-            0.77 * s,
-            0.79 * s,
-            0.79 * s,
-          )
-        if (apple)
-          put(
-            'ball',
-            0xc73419,
-            xx + 0.4 * Math.sin(t),
-            py - 0.31,
-            zz + 0.4 * Math.cos(t),
-            0.13,
-          )
+    shade(x, z, 2.52 * s)
+    plants.tree(x, z, s, apple)
+    if (Math.hypot(x, z) > 25) return
+    for (let i = 0; i < 9; i++) {
+      const u = x + Math.sin(i * 2.4) * (0.55 + rand()),
+        v = z + Math.cos(i * 2.4) * (0.55 + rand())
+      if (onPath(u, v)) continue
+      const h = height(u, v)
+      if (i < 6)
+        plants.tuft(
+          2,
+          u,
+          h - 0.04,
+          v,
+          0.49 + rand() * 0.6,
+          0.29 + rand() * 0.47,
+        )
+      else {
+        const r = 0.055 + rand() * 0.08
+        put('post', 0xffe6bc, u, h + r * 0.6, v, r * 0.34, r * 1.36, r * 0.34)
+        put(
+          'ball',
+          pick([0x9a4d25, 0xaa3e1a, 0xd68d55]),
+          u,
+          h + r * 1.26,
+          v,
+          r,
+          r * 0.65,
+          r,
+        )
       }
     }
   }
@@ -82,7 +66,7 @@ export function world(scene) {
         y = height(px, pz)
       put(
         'log',
-        0x94552c,
+        0xb7a182,
         px,
         y + 0.42,
         pz,
@@ -97,7 +81,7 @@ export function world(scene) {
       if (last) {
         const [a, h, c] = last
         for (const dy of [0.31, 0.71])
-          stick(0xad6d39, [a, h + dy, c], [px, y + dy, pz], 0.078)
+          stick(0xc8ad8e, [a, h + dy, c], [px, y + dy, pz], 0.068)
         for (let i = 0; i < 5; i++)
           obstacles.add(px + ((a - px) * i) / 4, pz + ((c - pz) * i) / 4, 0.125)
       }
@@ -136,51 +120,7 @@ export function world(scene) {
           -k * 0.68,
         )
     }
-  const water = new T.Mesh(
-    new T.CircleGeometry(3.84, 64),
-    new T.MeshPhongMaterial({ color: 0x47acb4, shininess: 28 }),
-  )
-  water.rotation.x = -Math.PI / 2
-  water.position.set(10, -0.04, 4)
-  scene.add(water)
-  obstacles.add(...pond, 3.84)
-  for (let i = 0; i < 69; i++) {
-    const a = rand() * 6.28,
-      r = 3.63 + rand() * 0.5,
-      x = 10 + r * Math.cos(a),
-      z = 4 + r * Math.sin(a)
-    put(
-      'leaf',
-      pick([0x8e876f, 0xa9a080, 0x797763]),
-      x,
-      height(x, z),
-      z,
-      0.14 + rand() * 0.28,
-      0.2,
-      0.29,
-    )
-    put(
-      'ball',
-      0xa2e1cc,
-      10 + Math.cos(a) * r * 0.77,
-      -0.032,
-      4 + Math.sin(a) * r * 0.8,
-      0.08 + rand() * 0.27,
-      0.009,
-      0.027,
-    )
-    if (i % 3 === 0)
-      put(
-        'post',
-        0x69a23a,
-        10 + Math.cos(a) * 3,
-        -0.03,
-        4 + Math.sin(a) * 3,
-        0.22,
-        0.02,
-        0.22,
-      )
-  }
+  pondWater(scene, b, plants, obstacles)
   for (const p of [
     [-9, 1, 1.6],
     [9, -4, 1.46],
@@ -203,26 +143,14 @@ export function world(scene) {
       r = 46 + rand() * 17
     put(
       'ball',
-      pick([0x589260, 0x708c56, 0x57867a]),
+      pick([0x628755, 0x859e62, 0x457764]),
       r * Math.cos(t),
       -4,
       r * Math.sin(t),
       14,
-      11 + rand() * 10,
+      8 + rand() * 8,
       15,
     )
-    if (i % 2 === 0)
-      for (let k = -2; k <= 2; k++)
-        put(
-          'ball',
-          0xfffdf5,
-          36 * Math.cos(t) + k * 2,
-          9 + (i % 9),
-          36 * Math.sin(t),
-          3,
-          1 + rand() * 1.6,
-          3,
-        )
   }
   for (let i = 0; i < 390; i++) {
     const x = rand() * 48 - 24,
@@ -237,48 +165,53 @@ export function world(scene) {
       else rand()
     }
   }
-  for (let i = 0; i < 23500; i++) {
-    const x = rand() * 40 - 20,
-      z = rand() * 40 - 20,
+  for (let i = 0; i < 12800; i++) {
+    const x = rand() * 42 - 21,
+      z = rand() * 42 - 21,
       y = height(x, z)
     if (onPath(x, z)) {
-      if (rand() < 0.15)
+      if (rand() < 0.21)
         put(
           'bud',
-          pick([0xb78a58, 0xf5d094]),
+          pick([0xab8b62, 0x927057, 0xc0ad8e]),
           x,
-          y + 0.009,
+          y + 0.006,
           z,
-          0.038 + rand() * 0.07,
-          0.02,
-          0.045,
+          0.025 + rand() * 0.048,
+          0.013,
+          0.043,
         )
-    } else if (y > 0) {
-      put(
-        'grass',
-        pick(greens),
+    } else if (Math.hypot(x - 10, z - 4) > 3.96) {
+      const size = 0.13 + rand() * 0.18 + 0.07 * Math.sin(x * 1.6 + z)
+      plants.spray(
+        1,
         x,
-        y - 0.02,
+        y - 0.038,
         z,
-        0.043,
-        0.08 + rand() * 0.17,
-        0.05,
-        0,
-        rand() * 6,
+        0.38 + rand() * 0.28,
+        size,
+        pick([0xbbca88, 0xd7d399, 0xc3e48b, 0xf2eeae]),
       )
-      if (i % 27 === 0) {
-        const color = pick(flowers)
-        for (let j = 0; j < 6; j++) {
-          const u = x + rand() * 0.6,
-            v = z + rand() * 0.6,
-            h = height(u, v),
-            s = 0.16 + rand() * 0.23
-          put('grass', 0x4c7925, u, h, v, 0.042, s, 0.04)
-          put('bud', color, u, h + s, v, 0.067, 0.053, 0.064)
+      if (i % 20 === 0 && obstacles.clear(x, z, 0.04)) {
+        const tile = pick([3, 3, 4, 5])
+        for (let k = 0; k < 4; k++) {
+          const u = x + rand() * 0.85,
+            v = z + rand() * 0.84
+          if (!onPath(u, v))
+            plants.spray(
+              tile,
+              u,
+              height(u, v) - 0.025,
+              v,
+              0.5 + rand() * 0.34,
+              0.31 + rand() * 0.31,
+              0xffffff,
+            )
         }
       }
     }
   }
+  plants.finish()
   finish()
   return obstacles
 }

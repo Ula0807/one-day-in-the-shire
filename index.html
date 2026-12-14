@@ -35,15 +35,23 @@
       </svg>
     </button>
     <div id="pad" aria-label="Джойстик"><div></div></div>
-    <button id="run" aria-label="Бег, удерживайте">
-      <svg viewBox="0 0 32 32">
+    <button id="run" aria-label="Режим бега" aria-pressed="false">
+      <svg class="walk" viewBox="0 0 32 32">
+        <circle cx="18" cy="5" r="2.7" fill="currentColor" />
+        <path
+          d="M7 17l3-6 7-1 4 6 5 2m-9-8-3 10 6 4 2 6m-8-10-2 5-5 5"
+          stroke-width="2.8"
+        />
+      </svg>
+      <svg class="sprint" viewBox="0 0 32 32">
         <circle cx="21" cy="5" r="2.8" fill="currentColor" />
         <path
           d="m6 15 5-6 7 2 4 6 6-1m-10-5-5 9 7 2-1 8m-6-10-4 6-7-2"
           stroke-width="2.9"
         /></svg
-      >Бег
+      ><span>Шаг</span>
     </button>
+    <output id="metrics" hidden></output>
     <dialog>
       <form method="dialog">
         <h2>Настройки</h2>
@@ -54,13 +62,16 @@
           <option value="high">Высокое</option>
         </select>
         <p>
-          Двигайтесь джойстиком слева. Для бега удерживайте «Бег». Ведите
-          пальцем справа, чтобы осмотреться.
+          Двигайтесь джойстиком слева. Нажмите «Шаг», чтобы бежать. Нажмите
+          «Бег», чтобы снова идти. Ведите пальцем справа, чтобы осмотреться.
         </p>
         <p>
           На телефоне удобнее играть горизонтально. На компьютере используйте
           WASD или стрелки, Shift и перетаскивание мышью.
         </p>
+        <label class="meter"
+          ><input type="checkbox" id="diag" /> Показывать статистику</label
+        >
         <button>Вернуться в игру</button>
       </form>
     </dialog>

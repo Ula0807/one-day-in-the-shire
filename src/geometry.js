@@ -1,3 +1,4 @@
+import { surfaces } from './materials.js'
 import * as T from 'three'
 const shapes = {
   ball: new T.SphereGeometry(1, 12, 9),
@@ -11,16 +12,62 @@ const shapes = {
   arch: new T.TorusGeometry(1, 0.09, 7, 32, Math.PI),
   disc: new T.CircleGeometry(1, 40),
 }
-const blade = new T.BufferGeometry()
-blade.setAttribute(
-  'position',
-  new T.Float32BufferAttribute(
-    [-1, 0, 0, 1, 0, 0, 0.4, 1, 0.25, 0, 0, 1, 0, 0, -1, -0.4, 0.85, -0.35],
-    3,
-  ),
+shapes.trunk = new T.CylinderGeometry(0.68, 1.25, 1, 11)
+shapes.limb = new T.CylinderGeometry(0.41, 1, 1, 6)
+shapes.apple = new T.LatheGeometry(
+  [
+    [0, -0.8],
+    [0.44, -0.94],
+    [0.78, -0.64],
+    [1, 0.12],
+    [0.93, 0.56],
+    [0.61, 0.91],
+    [0.32, 0.93],
+    [0, 0.6],
+  ].map((p) => new T.Vector2(...p)),
+  10,
 )
-blade.computeVertexNormals()
-shapes.grass = blade
+shapes.cask = new T.LatheGeometry(
+  [
+    [0, -0.5],
+    [0.83, -0.5],
+    [0.98, -0.19],
+    [1, 0],
+    [0.98, 0.19],
+    [0.83, 0.5],
+    [0, 0.5],
+  ].map((p) => new T.Vector2(...p)),
+  14,
+)
+shapes.rock = new T.DodecahedronGeometry(1, 0)
+shapes.masonry = shapes.box
+shapes.pane = shapes.disc
+const simple = {
+  ball: new T.SphereGeometry(1, 8, 6),
+  post: new T.CylinderGeometry(1, 1, 1, 8),
+  limb: new T.CylinderGeometry(0.41, 1, 1, 5, 1, true),
+  log: new T.CylinderGeometry(0.85, 1, 1, 7),
+}
+function gradient(geo, bottom, top) {
+  const p = geo.attributes.position,
+    colors = []
+  for (let i = 0; i < p.count; i++) {
+    const k = (p.getY(i) + 1) * 0.5
+    colors.push(...new T.Color(bottom).lerp(new T.Color(top), k).toArray())
+  }
+  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+}
+gradient(shapes.apple, 0x732f24, 0xfff0a8)
+shapes.pane = shapes.disc.clone()
+gradient(shapes.pane, 0xff9b37, 0xffebad)
+
+shapes.band = new T.CylinderGeometry(1, 1, 1, 14, 1, true)
+shapes.door = shapes.plank = shapes.disc
+shapes.iron = shapes.stack = shapes.box
+shapes.knob = shapes.ball
+shapes.rim = shapes.ring
+shapes.sod = shapes.arch
+shapes.hoop = shapes.ring
 export const V = T.Vector3
 export function builder(scene) {
   let seed = 718
@@ -40,7 +87,8 @@ export function builder(scene) {
     else dummy.rotation.set(ax, ay, az, 'YXZ')
     dummy.updateMatrix()
     // Group foliage spatially so offscreen trees can be culled together.
-    if (shape === 'leaf') shape += ':' + Math.floor(x/12) + ':' + Math.floor(z/12)
+    if (shape === 'leaf')
+      shape += ':' + Math.floor(x / 12) + ':' + Math.floor(z / 12)
     if (!batches.has(shape)) batches.set(shape, [])
     batches
       .get(shape)
@@ -65,13 +113,49 @@ export function builder(scene) {
   }
   function finish() {
     const mat = new T.MeshLambertMaterial()
+    const { bark, wood, wall, stone, metal, roof, brick } = surfaces()
+    const apple = new T.MeshPhongMaterial({
+      vertexColors: true,
+      shininess: 18,
+      specular: 0x49332b,
+    })
+    const pane = new T.MeshPhongMaterial({
+      vertexColors: true,
+      emissive: 0x5c300e,
+      shininess: 9,
+    })
+    const assigned = {
+      masonry: stone,
+      pane,
+      apple,
+      trunk: bark,
+      limb: bark,
+      log: wood,
+      box: wood,
+      turf: roof,
+      sod: roof,
+      arch: stone,
+      disc: wall,
+      ring: wood,
+      door: wood,
+      plank: wood,
+      iron: metal,
+      knob: metal,
+      band: metal,
+      rim: metal,
+      stack: brick,
+      rock: stone,
+      cask: wood,
+      hoop: wood,
+    }
+
     for (const [key, items] of batches) {
       const [shape, cx, cz] = key.split(':')
       const geo = shapes[shape],
-        detail = ['grass', 'bud'].includes(key)
+        detail = ['bud', 'apple'].includes(key)
       const mesh = new T.InstancedMesh(
         geo,
-        detail ? new T.MeshLambertMaterial({ side: T.DoubleSide }) : mat,
+        assigned[shape] || mat,
         items.length,
       )
       items.forEach(([m, c], i) => {
@@ -81,17 +165,19 @@ export function builder(scene) {
       mesh.castShadow = !detail
       mesh.receiveShadow = true
       mesh.name = key
+      if (simple[shape])
+        mesh.userData.detail = { normal: simple[shape], high: geo }
       if (shape === 'leaf') {
         const lod = new T.LOD()
-        lod.position.set((Number(cx)+.5)*12,2,(Number(cz)+.5)*12)
+        lod.position.set((Number(cx) + 0.5) * 12, 2, (Number(cz) + 0.5) * 12)
         mesh.position.copy(lod.position).negate()
         const distant = new T.InstancedMesh(shapes.bud, mat, items.length)
         distant.instanceMatrix = mesh.instanceMatrix
         distant.instanceColor = mesh.instanceColor
         distant.position.copy(mesh.position)
         distant.castShadow = distant.receiveShadow = true
-        lod.addLevel(mesh,0)
-        lod.addLevel(distant,18,.1)
+        lod.addLevel(mesh, 0)
+        lod.addLevel(distant, 18, 0.1)
         scene.add(lod)
       } else scene.add(mesh)
     }

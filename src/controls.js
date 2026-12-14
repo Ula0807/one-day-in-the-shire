@@ -5,7 +5,7 @@ export function controls(canvas, orbit) {
   const keys = new Set()
   let padId,
     lookId,
-    runId,
+    running = false,
     x = 0,
     z = 0,
     lastX,
@@ -25,9 +25,28 @@ export function controls(canvas, orbit) {
     x = z = 0
     knob.style.transform = ''
   }
-  function releaseRun() {
-    runId = undefined
-    run.classList.remove('active')
+  function toggle() {
+    running = !running
+    run.setAttribute('aria-pressed', String(running))
+    run.querySelector('span').textContent = running ? 'Бег' : 'Шаг'
+  }
+  // Secondary touches do not consistently synthesize click on iOS.
+  let modePointer
+  run.onpointerdown = (e) => {
+    if (modePointer != null || e.button !== 0) return
+    modePointer = e.pointerId
+    run.setPointerCapture(modePointer)
+  }
+  run.onpointerup = (e) => {
+    if (modePointer !== e.pointerId) return
+    modePointer = undefined
+    if (run.contains(document.elementFromPoint(e.clientX, e.clientY))) toggle()
+  }
+  run.onlostpointercapture = run.onpointercancel = (e) => {
+    if (modePointer === e.pointerId) modePointer = undefined
+  }
+  run.onclick = (e) => {
+    if (!e.detail && !e.pointerType) toggle()
   }
   function bind(el, down, move, end) {
     el.onpointerdown = (e) => {
@@ -56,20 +75,6 @@ export function controls(canvas, orbit) {
     },
   )
   bind(
-    run,
-    (e) => {
-      if (runId == null) {
-        runId = e.pointerId
-        run.classList.add('active')
-        return true
-      }
-    },
-    null,
-    (id) => {
-      if (id === runId) releaseRun()
-    },
-  )
-  bind(
     canvas,
     (e) => {
       if (lookId == null) {
@@ -95,7 +100,7 @@ export function controls(canvas, orbit) {
   function reset() {
     keys.clear()
     releasePad()
-    releaseRun()
+    modePointer = undefined
     lookId = undefined
   }
   window.onblur = reset
@@ -106,7 +111,7 @@ export function controls(canvas, orbit) {
     read: () => ({
       x: x + key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft'),
       z: z + key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp'),
-      fast: runId != null || key('ShiftLeft', 'ShiftRight'),
+      fast: running || keys.has('ShiftLeft') || keys.has('ShiftRight'),
     }),
   }
 }

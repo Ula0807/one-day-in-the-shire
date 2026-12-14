@@ -115,17 +115,17 @@ button,
 #run {
   right: calc(var(--r) + 12px);
   bottom: calc(var(--b) + 9px);
-  width: clamp(76px, 20vmin, 96px);
+  width: clamp(62px, 15vmin, 74px);
   aspect-ratio: 1;
   flex-direction: column;
   gap: 3px;
-  font-size: 17px;
+  font-size: 14px;
 }
 #run svg {
   width: 44%;
 }
 button:active,
-#run.active {
+#run[aria-pressed='true'] {
   background: #9e702e;
 }
 dialog,
@@ -188,5 +188,47 @@ p {
 @media (max-width: 370px) {
   header svg {
     display: none;
+  }
+}
+
+#run[aria-pressed='true'] .walk,
+#run[aria-pressed='false'] .sprint {
+  display: none;
+}
+#run::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
+#metrics {
+  position: fixed;
+  left: var(--l);
+  top: calc(var(--t) + 52px);
+  background: #10271ecc;
+  padding: 6px;
+  border-radius: 6px;
+  font: 12px monospace;
+  pointer-events: none;
+}
+.meter {
+  display: block;
+  margin: 8px;
+  cursor: pointer;
+}
+.meter input {
+  accent-color: #c19949;
+}
+@media (max-height: 460px) {
+  dialog {
+    padding: 10px;
+  }
+  h2 {
+    font-size: 20px;
+    margin: 0;
+  }
+  p {
+    font-size: 13px;
+    margin: 4px 0;
   }
 }
