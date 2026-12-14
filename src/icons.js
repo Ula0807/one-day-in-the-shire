@@ -44,7 +44,34 @@ const paths = {
         '"/>',
     ).join(''),
 }
+const art = [
+  'pie',
+  'apple',
+  'honey',
+  'mushroom',
+  'mint',
+  'basket',
+  'key',
+  'chest',
+  'cheese',
+  'coins',
+  'ring',
+  'hat',
+  'book',
+  'map',
+  'tea',
+  'ale',
+]
 export function icon(name) {
+  if (name === 'keepsake') name = 'coins'
+  if (art.includes(name))
+    return (
+      '<img class="art" alt="" src="' +
+      import.meta.env.BASE_URL +
+      'icons/' +
+      name +
+      '.webp">'
+    )
   return (
     '<svg viewBox="0 0 48 48" aria-hidden="true" style="stroke:none">' +
     paths[name] +

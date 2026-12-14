@@ -51,7 +51,7 @@ async function start() {
     input,
     save,
     write,
-    () => renderer.render(scene, camera),
+    (active = scene) => renderer.render(active, camera),
   )
   rig.update(p, 0)
   const metrics = document.querySelector('#metrics'),
@@ -97,8 +97,11 @@ async function start() {
           (1 - Math.exp(-16 * dt))
         const dx = Math.sin(angle) * speed * dt,
           dz = Math.cos(angle) * speed * dt
-        if (game.room) game.room.move(p, dx, dz)
-        else if (game.canMove(p.x + dx, p.z + dz)) obstacles.move(p, dx, dz)
+        if (game.room) {
+          if (game.canMove(p.x + dx, p.z + dz)) game.room.move(p, dx, dz)
+          else if (game.canMove(p.x + dx, p.z)) game.room.move(p, dx, 0)
+          else if (game.canMove(p.x, p.z + dz)) game.room.move(p, 0, dz)
+        } else if (game.canMove(p.x + dx, p.z + dz)) obstacles.move(p, dx, dz)
         else if (game.canMove(p.x + dx, p.z)) obstacles.move(p, dx, 0)
         else if (game.canMove(p.x, p.z + dz)) obstacles.move(p, 0, dz)
         if (!game.room) p.y = height(p.x, p.z)

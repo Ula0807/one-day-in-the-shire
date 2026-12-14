@@ -53,6 +53,32 @@
     </button>
     <output id="metrics" hidden></output>
     <button id="bag" aria-label="Сумочка"></button>
+    <button id="book" aria-label="Журнал заданий"></button>
+    <div id="guide" hidden>
+      <span id="needle">➤</span><span id="way"></span>
+    </div>
+    <div id="questPin" hidden></div>
+    <dialog id="journal" aria-label="Журнал заданий">
+      <form method="dialog">
+        <button class="dismiss" aria-label="Закрыть журнал">×</button>
+      </form>
+      <h3>Журнал заданий</h3>
+      <div id="pages"></div>
+    </dialog>
+    <dialog id="storyTalk" aria-labelledby="storySpeaker">
+      <h2 id="storySpeaker"></h2>
+      <p id="words"></p>
+      <div id="replies"></div>
+    </dialog>
+    <dialog id="final" aria-label="История завершена">
+      <div class="star">✦</div>
+      <h2>Праздник в Шире</h2>
+      <p id="ending"></p>
+      <strong id="epilogue"></strong>
+      <form method="dialog">
+        <button>Продолжить прогулку · +100 монет</button>
+      </form>
+    </dialog>
     <div id="actions" hidden>
       <button id="change" aria-label="Следующее действие">↻</button>
       <button id="act"></button>
@@ -64,6 +90,7 @@
       <form method="dialog">
         <h2 id="inv-title">Моя сумочка</h2>
         <button class="close" aria-label="Закрыть сумочку">×</button>
+        <div id="wallet"></div>
         <div id="slots"></div>
         <div id="detail"></div>
         <small id="collected"></small>
@@ -109,8 +136,8 @@
       <form method="dialog">
         <h2>Начать сначала?</h2>
         <p>
-          Сумочка опустеет, находки вернутся на место, настройки и диалоги
-          сбросятся. Отменить это нельзя.
+          Сумочка опустеет, находки вернутся на место, задания, монеты,
+          настройки и диалоги сбросятся. Отменить это нельзя.
         </p>
         <button value="cancel">Отмена</button>
         <button id="erase" value="erase">Сбросить</button>

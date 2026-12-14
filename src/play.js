@@ -1,3 +1,4 @@
+import { restoreStory } from './story.js'
 export const items = {
   apple: ['Яблоко', 'Сочное, с красным бочком. Угостите пони в саду.'],
   mushroom: [
@@ -7,8 +8,12 @@ export const items = {
   daisy: ['Ромашка', 'Любит, не любит… Пригодится для букета.'],
   poppy: ['Мак', 'Алые лепестки. В засушенном виде украсят открытку.'],
   lavender: ['Лаванда', 'Пахнет тёплым лугом. Для будущих душистых букетов.'],
+  honey: ['Мёд', 'Цветочный мёд из яблоневого сада.'],
+  mint: ['Мята', 'Душистые листья для чая.'],
 }
 const verbs = {
+  honey: 'Взять мёд',
+  mint: 'Сорвать мяту',
   daisy: 'Сорвать ромашку',
   lavender: 'Сорвать лаванду',
   poppy: 'Сорвать мак',
@@ -58,6 +63,15 @@ const places = {
     [10.68, -2.17],
     [0.92, -9.32],
     [-7, -6.23],
+  ],
+  honey: [
+    [-7, 6],
+    [-15, 7],
+  ],
+  mint: [
+    [5.2, 3.8],
+    [9, 8.68],
+    [13.45, 7.53],
   ],
 }
 export const harvest = Object.entries(places).flatMap(([kind, points]) =>
@@ -131,6 +145,8 @@ export function tend(save, actor, feed, now) {
   if (actor.ready > now) return 'Подождите немного'
   if (feed) {
     if (actor.kind !== 'pony' || !save.bag.apple) return 'В сумочке нет яблок'
+    if (save.story?.q === 1 && save.story.step === 0 && save.bag.apple <= 3)
+      return 'Три яблока отложены для Бильбо'
     save.bag.apple--
   }
   actor.ready = now + 2200
@@ -144,6 +160,7 @@ export function tend(save, actor, feed, now) {
 export function fresh() {
   return {
     version: 1,
+    story: restoreStory(),
     bag: Object.fromEntries(Object.keys(items).map((key) => [key, 0])),
     until: {},
     total: 0,

@@ -1,3 +1,6 @@
+import { campaign, goods } from './campaign.js'
+import { lines } from './dialogues.js'
+import { recipe, signal } from './story.js'
 import { Room, entrances } from './rooms.js'
 import { Vector3 } from 'three'
 import { icon } from './icons.js'
@@ -44,6 +47,20 @@ export function village(
     speaker
   const rooms = new Map()
   let room, doorstep
+  const story = campaign({
+    scene,
+    player,
+    actors,
+    poses,
+    save,
+    obstacles,
+    rig,
+    input,
+    write,
+    notify,
+    project,
+    redraw,
+  })
   function crossDoor(obj) {
     input.reset()
     if (obj.enter) {
@@ -64,6 +81,7 @@ export function village(
       rig.transition(null, angle, player)
       toastEnd = 0
     }
+    story.transition(room)
     el('aside').hidden = true
     el('focus').hidden = true
   }
@@ -130,13 +148,13 @@ export function village(
   function notify(text) {
     el('toast').textContent = text
     el('toast').hidden = false
-    toastEnd = Date.now() + 2100
+    toastEnd = Date.now() + (text.length > 40 ? 5200 : 2500)
   }
   function showItem(kind) {
     const slots = el('slots')
     for (const node of slots.children)
       node.setAttribute('aria-pressed', String(node.dataset.kind === kind))
-    const [name, desc] = items[kind]
+    const [name, desc] = items[kind] || goods[kind]
     el('detail').innerHTML =
       '<strong>' +
       name +
@@ -149,12 +167,17 @@ export function village(
   function bag() {
     input.reset()
     el('slots').replaceChildren()
-    for (const [kind, [name]] of Object.entries(items)) {
+    el('wallet').innerHTML = icon('coins') + ' ' + save.story.coins + ' монет'
+    for (const [kind, count] of Object.entries({
+      ...save.bag,
+      ...save.story.goods,
+    })) {
+      const [name] = items[kind] || goods[kind]
       const slot = document.createElement('button')
       slot.type = 'button'
       slot.dataset.kind = kind
-      slot.setAttribute('aria-label', name + ' ' + save.bag[kind])
-      slot.innerHTML = icon(kind) + '<span>' + save.bag[kind] + '</span>'
+      slot.setAttribute('aria-label', name + ' ' + count)
+      slot.innerHTML = icon(kind) + '<span>' + count + '</span>'
       slot.onclick = () => showItem(kind)
       el('slots').append(slot)
     }
@@ -180,16 +203,15 @@ export function village(
   }
   function available() {
     if (seated) return [{ label: 'Встать', key: 'stand' }]
-    if (room)
-      return nearby(
-        player,
-        rig.yaw,
-        room.targets,
-        room.circles,
-        save,
-        Date.now(),
-      )
-    return nearby(player, rig.yaw, targets, obstacles.circles, save, Date.now())
+    const list = nearby(
+      player,
+      rig.yaw,
+      [...(room ? room.targets : targets), ...story.extra],
+      room?.circles || obstacles.circles,
+      save,
+      Date.now(),
+    )
+    return [...story.actions(), ...list]
   }
   function update() {
     const list = available()
@@ -219,7 +241,15 @@ export function village(
     const { obj } = entry
     if (key === 'stand' || obj.bench) sit(obj)
     else if (obj.enter || obj.exit) crossDoor(obj)
-    else if (room) {
+    else if (entry.quest) {
+      hero.root.rotation.y = bearing(player, obj)
+      story.perform(entry)
+    } else if (room && obj.lines) {
+      speaker = obj
+      input.reset()
+      talk()
+      chat.showModal()
+    } else if (room) {
       hero.root.rotation.y = bearing(player, obj)
       hero.reach()
       notify(obj.use())
@@ -227,7 +257,11 @@ export function village(
     else if (obj.actions) {
       const now = Date.now(),
         before = obj.ready
-      notify(tend(save, obj, entry.label === 'Покормить', now))
+      const response = tend(save, obj, entry.label === 'Покормить', now)
+      if (before !== obj.ready && obj.kind === 'sheep') {
+        save.story.pets++
+        notify(lines.pet[Math.floor(Math.random() * lines.pet.length)])
+      } else notify(response)
       if (before !== obj.ready) {
         hero.root.rotation.y = bearing(player, obj)
         hero.reach()
@@ -236,7 +270,13 @@ export function village(
     } else if (take(save, obj, Date.now())) {
       hero.reach()
       write()
-      notify(items[obj.kind][0] + ' +1')
+      signal('item', obj.kind)
+      const n = Object.keys(recipe).indexOf(obj.kind)
+      notify(
+        n >= 0 && save.story.q === 1 && save.story.step === 0
+          ? lines.gather[n]
+          : items[obj.kind][0] + ' +1',
+      )
     }
     choice = null
     update()
@@ -269,6 +309,7 @@ export function village(
     if (e.repeat || paused() || e.altKey || e.ctrlKey || e.metaKey) return
     if (e.code === 'KeyE') perform(selected?.key)
     if (e.code === 'KeyQ') cycle()
+    if (e.code === 'KeyJ') el('book').click()
     if (e.code === 'KeyI') bag()
   })
   function project(node, obj, offset) {
@@ -287,12 +328,17 @@ export function village(
   }
   function tick(dt) {
     const now = Date.now()
+    camera.updateMatrixWorld()
+    story.tick(dt)
     if (room) {
       room.tick(dt, camera.position)
       update()
       el('toast').hidden = now > toastEnd
-      camera.updateMatrixWorld()
-      project(el('focus'), selected?.obj, selected?.obj?.marker ?? 1.32)
+      project(
+        el('focus'),
+        selected?.quest ? null : selected?.obj,
+        selected?.obj?.marker ?? 1.32,
+      )
       return
     }
     time += dt
@@ -300,12 +346,12 @@ export function village(
     const [talker, text] = moments(actors, time)
     actors.forEach((a, i) => poses[i](player, time))
     const happy = actors
+      .concat(story.extra)
       .filter((a) => a.joy > 0)
       .sort((a, b) => b.joy - a.joy)[0]
     const subject = happy || talker
     const aside = el('aside')
     aside.hidden = true
-    camera.updateMatrixWorld()
     if (
       subject &&
       distance(subject, player) < 6 &&
@@ -319,7 +365,7 @@ export function village(
     drawFinds(save, player, now)
     update()
     el('toast').hidden = now > toastEnd
-    const obj = selected?.obj
+    const obj = selected?.quest ? null : selected?.obj
     project(
       el('focus'),
       obj === subject && !aside.hidden ? null : obj,
@@ -327,7 +373,7 @@ export function village(
     )
   }
   function canMove(x, z) {
-    for (const a of actors) {
+    for (const a of room ? story.extra : actors) {
       if (a.kind === 'hen') continue
       const next = (x - a.x) ** 2 + (z - a.z) ** 2
       if (
