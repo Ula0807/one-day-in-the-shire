@@ -1,15 +1,52 @@
 import {Vector3} from 'three'
 import {icon} from './icons.js'
-import {items,harvest,nearby,take,fresh} from './play.js'
+import {figure} from './figures.js'
+import {cast,step,line,moments,bearing} from './actors.js'
+import {items,harvest,nearby,take,fresh,tend,distance,clearView} from './play.js'
 import {gatherings} from './models.js'
 import {height} from './terrain.js'
 import {persist} from './storage.js'
 
 const el=id=>document.getElementById(id)
-export function village(scene,camera,hero,rig,obstacles,input,save,write){
+export function village(scene,camera,hero,rig,obstacles,input,save,write,redraw){
  const player=hero.root.position
  const drawFinds=gatherings(scene)
- const targets=[...harvest]
+ const actors=cast()
+ const poses=actors.map(a=>figure(scene,a))
+ const targets=[...harvest,...obstacles.benches,...actors.filter(a=>a.kind!=='hen')]
+ let seated=null,time=0,speaker
+ const chat=el('chat')
+ function talk(){
+   el('speaker').textContent=speaker.name
+   el('quote').textContent=line(speaker,save)
+   write()
+ }
+ el('next').onclick=talk
+ el('leave').onclick=()=>chat.close()
+ function converse(a){
+   input.reset()
+   speaker=a
+   speaker.wait=1.6
+   a.walking=false
+   a.yaw=bearing(a,player)
+   hero.root.rotation.y=bearing(player,a)
+   hero.animate(0,0,false)
+   poses[actors.indexOf(a)](player,time,true)
+   redraw()
+   talk()
+   chat.showModal()
+ }
+ function sit(obj){
+   input.reset()
+   if(seated){
+     player.copy(seated)
+     seated=null
+   }else{
+     seated=player.clone()
+     player.set(obj.x+.095*Math.sin(obj.a),height(obj.x,obj.z),obj.z+.095*Math.cos(obj.a))
+     hero.root.rotation.y=obj.a
+   }
+ }
  const tip=new Vector3()
  let selected,choice,pressed,toastEnd=0
  const inventory=el('inventory'),actions=el('actions'),act=el('act')
@@ -49,6 +86,7 @@ export function village(scene,camera,hero,rig,obstacles,input,save,write){
    else {el('confirm').close();el('options').close();notify('Хранилище браузера недоступно')}
  }
  function available(){
+    if(seated)return [{label:'Встать',key:'stand'}]
     return nearby(player,rig.yaw,targets,obstacles.circles,save,Date.now())
  }
  function update(){
@@ -75,7 +113,17 @@ export function village(scene,camera,hero,rig,obstacles,input,save,write){
    const entry=available().find(a=>a.key===key)
    if(!entry||selected?.key!==key)return
    const {obj}=entry
-   if(take(save,obj,Date.now())){
+   if(key==='stand'||obj.bench)sit(obj)
+   else if(obj.lines)converse(obj)
+   else if(obj.actions){
+     const now=Date.now(),before=obj.ready
+     notify(tend(save,obj,entry.label==='Покормить',now))
+     if(before!==obj.ready){
+       hero.root.rotation.y=bearing(player,obj)
+       hero.reach()
+       write()
+     }
+   }else if(take(save,obj,Date.now())){
      hero.reach()
      write()
      notify(items[obj.kind][0]+' +1')
@@ -106,11 +154,25 @@ export function village(scene,camera,hero,rig,obstacles,input,save,write){
  }
  function tick(dt){
    const now=Date.now()
+   time+=dt
+   for(const a of actors)step(a,player,dt)
+   const [talker,text]=moments(actors,time)
+   actors.forEach((a,i)=>poses[i](player,time))
+   const happy=actors.find(a=>a.joy>0)
+   const subject=happy||talker
+   const aside=el('aside')
+   aside.hidden=true
+   camera.updateMatrixWorld()
+   if(subject&&distance(subject,player)<6&&clearView(player,subject,obstacles.circles)){
+     aside.textContent=happy?'♥':text
+     aside.classList.toggle('heart',!!happy)
+     project(aside,subject,subject.kind==='sheep'?1.24:2.03)
+   }
    drawFinds(save,player,now)
    update()
    el('toast').hidden=now>toastEnd
-   camera.updateMatrixWorld()
-   project(el('focus'),selected?.obj,.94)
+   const obj=selected?.obj
+   project(el('focus'),obj===subject&&!aside.hidden?null:obj,obj?.lines||obj?.kind==='pony'?1.93:obj?.actions?1.18:.82)
  }
- return {paused,tick}
+ return {paused,tick,get seated(){return !!seated}}
 }

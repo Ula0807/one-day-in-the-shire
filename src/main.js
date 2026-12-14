@@ -25,6 +25,7 @@ async function start() {
   const sun = light(scene),
     obstacles = world(scene),
     hero = createHero()
+  hero.root.name='hero'
   scene.add(hero.root)
   const p = hero.root.position
   p.set(0, height(0, 8), 8)
@@ -34,7 +35,7 @@ async function start() {
   const rig = follow(camera, obstacles),
     input = controls(canvas, rig.orbit,save.running,running=>{save.running=running;write()})
   const dialog=ui(input,graphics(renderer,sun,scene,camera),save,write)
-  const game=village(scene,camera,hero,rig,obstacles,input,save,write)
+  const game=village(scene,camera,hero,rig,obstacles,input,save,write,()=>renderer.render(scene,camera))
   rig.update(p, 0)
   const metrics = document.querySelector('#metrics'),
     diag = document.querySelector('#diag')
@@ -67,7 +68,7 @@ async function start() {
     if (!game.paused() && !document.hidden) {
       const { x, z, fast } = input.read(),
         m = Math.hypot(x, z)
-      const speed = m > 0.09 ? Math.min(m, 1) * (fast ? 4.7 : 2.24) : 0
+      const speed = !game.seated && m > 0.09 ? Math.min(m, 1) * (fast ? 4.7 : 2.24) : 0
       if (speed) {
         const angle = rig.yaw + Math.atan2(x, z)
         const delta = angle - hero.root.rotation.y
@@ -81,7 +82,7 @@ async function start() {
         )
         p.y = height(p.x, p.z)
       }
-      hero.animate(dt, speed)
+      hero.animate(dt, speed,game.seated)
       rig.update(p, dt)
       game.tick(dt)
       // Limit idle animation updates while keeping input responsive.

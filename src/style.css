@@ -269,3 +269,6 @@ dialog button{position:static;display:inline-flex;min-height:44px;touch-action:m
 body:has(dialog[open]) :is(#pad,#bag,#settings,#actions,#run,#focus,#aside,#toast,#metrics){visibility:hidden}
 @media(max-width:390px){header{gap:4px}header svg{display:none}h1{font-size:18px}#actions #act{font-size:14px;padding:0 12px}#chat button{font-size:14px}}
 @media(max-height:400px){#inventory{padding-block:14px}#slots{margin:10px 0}#detail{padding:5px}#chat{padding:11px 17px}#speaker{font-size:20px}#quote{font-size:16px}}
+#aside.heart{font:30px Georgia;background:none;border:none;box-shadow:none;padding:0;color:#ff7665;text-shadow:0 2px 3px #70361e;animation:rise .36s ease-out}
+@media(orientation:portrait){#actions{bottom:calc(var(--b) + 154px)}}
+@media(max-height:460px){#options{width:min(590px,90vw)}#options p{margin:4px 10px}}
