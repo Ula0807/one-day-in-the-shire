@@ -6,8 +6,12 @@ export function ui(input, apply, save, write) {
     dialog.showModal()
   }
   dialog.onclose = input.reset
-  select.value=save.quality
-  select.onchange=()=>{save.quality=select.value;write();apply(select.value)}
+  select.value = save.quality
+  select.onchange = () => {
+    save.quality = select.value
+    write()
+    apply(select.value)
+  }
   apply(select.value)
   return dialog
 }

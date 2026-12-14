@@ -14,13 +14,20 @@ export function follow(camera, obstacles) {
       yaw -= dx * 0.006
       pitch = T.MathUtils.clamp(pitch + dy * 0.004, -0.08, 1.14)
     },
-    update(p, dt) {
+    update(p, dt, seated = false) {
       const sx = Math.sin(yaw),
         sz = Math.cos(yaw)
       desired.copy(p)
-      desired.y += 1.21
+      desired.y += seated ? 0.87 : 1.21
       target.lerp(desired, dt ? 1 - Math.exp(-14 * dt) : 1)
-      const length = (camera.aspect < 1 ? 5.25 : 4.38) * Math.cos(pitch)
+      const length =
+        (seated
+          ? camera.aspect < 1
+            ? 3.05
+            : 2.52
+          : camera.aspect < 1
+            ? 5.25
+            : 4.38) * Math.cos(pitch)
       const free = obstacles.boom(target.x, target.z, sx, sz, length)
       dist = dt ? Math.min(free, dist + dt * 5) : free
       const x = target.x + sx * dist,

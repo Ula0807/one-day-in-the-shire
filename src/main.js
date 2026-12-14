@@ -8,11 +8,11 @@ import { controls } from './controls.js'
 import { graphics } from './quality.js'
 import { light } from './light.js'
 import { ui } from './ui.js'
+import { load, persist } from './storage.js'
+import { village } from './village.js'
 
 const canvas = document.querySelector('canvas'),
   status = document.querySelector('#status')
-import {load,persist} from './storage.js'
-import {village} from './village.js'
 async function start() {
   await loadMaterials()
   const renderer = new T.WebGLRenderer({
@@ -25,23 +25,42 @@ async function start() {
   const sun = light(scene),
     obstacles = world(scene),
     hero = createHero()
-  hero.root.name='hero'
+  hero.root.name = 'hero'
   scene.add(hero.root)
   const p = hero.root.position
   p.set(0, height(0, 8), 8)
   hero.root.rotation.y = Math.PI
-  const save=load()
-  const write=()=>{if(!persist(save))document.querySelector('#options h2').textContent='Настройки · сохранение недоступно'}
+  const save = load()
+  const write = () => {
+    if (!persist(save))
+      document.querySelector('#options h2').textContent =
+        'Настройки · сохранение недоступно'
+  }
   const rig = follow(camera, obstacles),
-    input = controls(canvas, rig.orbit,save.running,running=>{save.running=running;write()})
-  const dialog=ui(input,graphics(renderer,sun,scene,camera),save,write)
-  const game=village(scene,camera,hero,rig,obstacles,input,save,write,()=>renderer.render(scene,camera))
+    input = controls(canvas, rig.orbit, save.running, (running) => {
+      save.running = running
+      write()
+    })
+  const dialog = ui(input, graphics(renderer, sun, scene, camera), save, write)
+  const game = village(
+    scene,
+    camera,
+    hero,
+    rig,
+    obstacles,
+    input,
+    save,
+    write,
+    () => renderer.render(scene, camera),
+  )
   rig.update(p, 0)
   const metrics = document.querySelector('#metrics'),
     diag = document.querySelector('#diag')
-  diag.checked=save.diagnostics;metrics.hidden=!diag.checked
+  diag.checked = save.diagnostics
+  metrics.hidden = !diag.checked
   diag.onchange = () => {
-    save.diagnostics=diag.checked;write()
+    save.diagnostics = diag.checked
+    write()
     metrics.hidden = !diag.checked
     frames = 0
     from = performance.now()
@@ -68,22 +87,23 @@ async function start() {
     if (!game.paused() && !document.hidden) {
       const { x, z, fast } = input.read(),
         m = Math.hypot(x, z)
-      const speed = !game.seated && m > 0.09 ? Math.min(m, 1) * (fast ? 4.7 : 2.24) : 0
+      const speed =
+        !game.seated && m > 0.09 ? Math.min(m, 1) * (fast ? 4.7 : 2.24) : 0
       if (speed) {
         const angle = rig.yaw + Math.atan2(x, z)
         const delta = angle - hero.root.rotation.y
         hero.root.rotation.y +=
           Math.atan2(Math.sin(delta), Math.cos(delta)) *
           (1 - Math.exp(-16 * dt))
-        obstacles.move(
-          p,
-          Math.sin(angle) * speed * dt,
-          Math.cos(angle) * speed * dt,
-        )
+        const dx = Math.sin(angle) * speed * dt,
+          dz = Math.cos(angle) * speed * dt
+        if (game.canMove(p.x + dx, p.z + dz)) obstacles.move(p, dx, dz)
+        else if (game.canMove(p.x + dx, p.z)) obstacles.move(p, dx, 0)
+        else if (game.canMove(p.x, p.z + dz)) obstacles.move(p, 0, dz)
         p.y = height(p.x, p.z)
       }
-      hero.animate(dt, speed,game.seated)
-      rig.update(p, dt)
+      hero.animate(dt, speed, game.seated)
+      rig.update(p, dt, game.seated)
       game.tick(dt)
       // Limit idle animation updates while keeping input responsive.
       if (speed || previous.angleTo(camera.quaternion) > 0.0001) settle = 0.65
@@ -97,9 +117,15 @@ async function start() {
         for (const mesh of plants) {
           const { leaves, count, core, reach } = mesh.userData.plants
           // Keep the silhouette stable. Only skip a patch after every blade has faded.
-          reach.value=quality.range
-          mesh.visible = leaves || mesh.boundingSphere.distanceToPoint(camera.position)<quality.range
-          mesh.count=leaves?(quality.low?core:count):Math.ceil(count*quality.density)
+          reach.value = quality.range
+          mesh.visible =
+            leaves ||
+            mesh.boundingSphere.distanceToPoint(camera.position) < quality.range
+          mesh.count = leaves
+            ? quality.low
+              ? core
+              : count
+            : Math.ceil(count * quality.density)
         }
         renderer.render(scene, camera)
         if (diag.checked) {

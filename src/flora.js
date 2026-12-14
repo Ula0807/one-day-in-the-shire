@@ -13,11 +13,11 @@ export function flora(scene, b) {
     alphaToCoverage: true,
     side: T.DoubleSide,
   })
-  const reach = {value:18}
+  const reach = { value: 18 }
   // Only the leafy outline writes to the depth buffer.
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.breeze = wind
-    shader.uniforms.reach=reach
+    shader.uniforms.reach = reach
     shader.uniforms.seconds = clock
     shader.vertexShader =
       'uniform float breeze,seconds,reach; attribute vec2 offsetUV;\n' +
@@ -38,6 +38,13 @@ export function flora(scene, b) {
       transformed.x+=(crown?.009:.04)*breeze*uv.y*sin(seconds*1.4+origin.x*.83+origin.z*.42);
     `,
         )
+    // Fade cutouts immediately in front of the lens when orbiting under a tree.
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      `#include <map_fragment>
+    diffuseColor.a*=smoothstep(.45,1.42,1./gl_FragCoord.w);
+    `,
+    )
     // Thin leaves transmit light on both sides.
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <normal_fragment_begin>',
@@ -225,7 +232,7 @@ export function flora(scene, b) {
       mesh.name = key
       mesh.computeBoundingSphere()
       // Include wind displacement so an edge plant cannot be culled early.
-      mesh.boundingSphere.radius += .2
+      mesh.boundingSphere.radius += 0.2
       mesh.userData.plants = { count: items.length, core, leaves, reach }
       scene.add(mesh)
     }

@@ -208,7 +208,7 @@ export function house(
       bottom = height(px, pz) - y
     shade(px, pz, 1)
     if (bench) {
-      const start=obstacles.circles.length
+      const start = obstacles.circles.length
       for (const k of [-1, 1]) {
         put('box', oak, u, bottom + 0.44, v + 0.12 * k, 1.59, 0.094, 0.21)
         put(
@@ -235,7 +235,16 @@ export function house(
         put('box', wood, u + 0.59 * k, bottom + 0.62, v - 0.25, 0.09, 0.63, 0.1)
         obstacles.add(...local(u + 0.39 * k, v), 0.41)
       }
-      obstacles.benches.push({id:'seat'+x,bench:true,x:px,z:pz,a,range:1.75,actions:['Сесть'],parts:obstacles.circles.slice(start)})
+      obstacles.benches.push({
+        id: 'seat' + x,
+        bench: true,
+        x: px,
+        z: pz,
+        a,
+        range: 1.75,
+        actions: ['Сесть'],
+        parts: obstacles.circles.slice(start),
+      })
     } else {
       put('cask', 0xe8caa1, u, bottom + 0.42, v, 0.363, 0.89, 0.363)
       for (const k of [-1, 0, 1])
