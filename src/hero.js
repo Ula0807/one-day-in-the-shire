@@ -218,14 +218,18 @@ export function createHero() {
   shadow.rotation.x = -Math.PI / 2
   shadow.material.transparent = true
   shadow.material.opacity = 0.64
-  let phase = 0
+  let phase = 0, reachTime=0
   function animate(dt, speed) {
     phase += dt * speed * 3.65
     const stride = Math.sin(phase) * Math.min(0.76, speed * 0.206)
     legs[0].rotation.x = arms[1].rotation.x = stride
     legs[1].rotation.x = arms[0].rotation.x = -stride
-    body.position.y = Math.abs(stride) * 0.074
+    reachTime=Math.max(0,reachTime-dt)
+    const bend=Math.sin(Math.PI*reachTime/.44)
+    body.rotation.x=bend*.42
+    arms[1].rotation.x-=bend*.92
+    body.position.y = Math.abs(stride) * 0.074-.04*bend
     cape.rotation.x = Math.abs(stride) * 0.29
   }
-  return { root, animate }
+  return {root,animate,reach(){reachTime=.44}}
 }

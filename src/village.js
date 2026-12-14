@@ -1,0 +1,116 @@
+import {Vector3} from 'three'
+import {icon} from './icons.js'
+import {items,harvest,nearby,take,fresh} from './play.js'
+import {gatherings} from './models.js'
+import {height} from './terrain.js'
+import {persist} from './storage.js'
+
+const el=id=>document.getElementById(id)
+export function village(scene,camera,hero,rig,obstacles,input,save,write){
+ const player=hero.root.position
+ const drawFinds=gatherings(scene)
+ const targets=[...harvest]
+ const tip=new Vector3()
+ let selected,choice,pressed,toastEnd=0
+ const inventory=el('inventory'),actions=el('actions'),act=el('act')
+ const paused=()=>!!document.querySelector('dialog[open]')
+ function notify(text){
+   el('toast').textContent=text
+   el('toast').hidden=false
+   toastEnd=Date.now()+2100
+ }
+ function showItem(kind){
+   const slots=el('slots')
+   for(const node of slots.children)node.setAttribute('aria-pressed',String(node.dataset.kind===kind))
+   const [name,desc]=items[kind]
+   el('detail').innerHTML='<strong>'+name+' · '+save.bag[kind]+'</strong><p>'+desc+'</p>'
+ }
+ function bag(){
+   input.reset()
+   el('slots').replaceChildren()
+   for(const [kind,[name]] of Object.entries(items)){
+     const slot=document.createElement('button')
+     slot.type='button';slot.dataset.kind=kind
+     slot.setAttribute('aria-label',name+' '+save.bag[kind])
+     slot.innerHTML=icon(kind)+'<span>'+save.bag[kind]+'</span>'
+     slot.onclick=()=>showItem(kind)
+     el('slots').append(slot)
+   }
+   showItem(Object.keys(items).find(k=>save.bag[k])||'apple')
+   el('collected').textContent='Всего собрано за прогулки · '+save.total
+   inventory.showModal()
+ }
+ el('bag').innerHTML=icon('bag')
+ el('bag').onclick=bag
+ for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{input.reset();pressed=null})
+ el('reset').onclick=()=>el('confirm').showModal()
+ el('erase').onclick=()=>{
+   if(persist(fresh())) location.reload()
+   else {el('confirm').close();el('options').close();notify('Хранилище браузера недоступно')}
+ }
+ function available(){
+    return nearby(player,rig.yaw,targets,obstacles.circles,save,Date.now())
+ }
+ function update(){
+   const list=available()
+   if(!list.some(a=>a.key===choice))choice=null
+   const current=list.find(a=>a.key===choice)||list[0]
+   if(current?.key!==selected?.key){
+     act.textContent=current?.label||''
+     selected=current
+   }
+   actions.hidden=!current
+   el('change').hidden=list.length<2
+   return list
+ }
+ function cycle(){
+   const list=update()
+   if(list.length>1){
+     choice=list[(list.findIndex(a=>a.key===selected.key)+1)%list.length].key
+     update()
+   }
+ }
+ function perform(key){
+   if(paused()||!key)return
+   const entry=available().find(a=>a.key===key)
+   if(!entry||selected?.key!==key)return
+   const {obj}=entry
+   if(take(save,obj,Date.now())){
+     hero.reach()
+     write()
+     notify(items[obj.kind][0]+' +1')
+   }
+   choice=null;update()
+ }
+ act.onpointerdown=e=>{pressed={key:selected?.key,x:e.clientX,y:e.clientY,id:e.pointerId}}
+ act.onpointercancel=()=>{pressed=null}
+ act.onpointerup=e=>{
+   if(pressed?.id===e.pointerId&&Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)<12&&document.elementFromPoint(e.clientX,e.clientY)===act)perform(pressed.key)
+   pressed=null
+ }
+ act.onclick=e=>{if(!e.detail&&!e.pointerType)perform(selected?.key)}
+ el('change').onclick=cycle
+ window.addEventListener('keydown',e=>{
+   if(e.repeat||paused()||e.altKey||e.ctrlKey||e.metaKey)return
+   if(e.code==='KeyE')perform(selected?.key)
+   if(e.code==='KeyQ')cycle()
+   if(e.code==='KeyI')bag()
+ })
+ function project(node,obj,offset){
+   node.hidden=!obj
+   if(!obj)return
+   tip.set(obj.x,height(obj.x,obj.z)+offset,obj.z).project(camera)
+   node.hidden=tip.z>1||tip.z< -1||Math.abs(tip.x)>.98||Math.abs(tip.y)>.97
+   node.style.left=((tip.x+1)*innerWidth/2)+'px'
+   node.style.top=((1-tip.y)*innerHeight/2)+'px'
+ }
+ function tick(dt){
+   const now=Date.now()
+   drawFinds(save,player,now)
+   update()
+   el('toast').hidden=now>toastEnd
+   camera.updateMatrixWorld()
+   project(el('focus'),selected?.obj,.94)
+ }
+ return {paused,tick}
+}

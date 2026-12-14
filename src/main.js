@@ -11,6 +11,8 @@ import { ui } from './ui.js'
 
 const canvas = document.querySelector('canvas'),
   status = document.querySelector('#status')
+import {load,persist} from './storage.js'
+import {village} from './village.js'
 async function start() {
   await loadMaterials()
   const renderer = new T.WebGLRenderer({
@@ -27,13 +29,18 @@ async function start() {
   const p = hero.root.position
   p.set(0, height(0, 8), 8)
   hero.root.rotation.y = Math.PI
+  const save=load()
+  const write=()=>{if(!persist(save))document.querySelector('#options h2').textContent='Настройки · сохранение недоступно'}
   const rig = follow(camera, obstacles),
-    input = controls(canvas, rig.orbit)
-  const dialog = ui(input, graphics(renderer, sun, scene, camera))
+    input = controls(canvas, rig.orbit,save.running,running=>{save.running=running;write()})
+  const dialog=ui(input,graphics(renderer,sun,scene,camera),save,write)
+  const game=village(scene,camera,hero,rig,obstacles,input,save,write)
   rig.update(p, 0)
   const metrics = document.querySelector('#metrics'),
     diag = document.querySelector('#diag')
+  diag.checked=save.diagnostics;metrics.hidden=!diag.checked
   diag.onchange = () => {
+    save.diagnostics=diag.checked;write()
     metrics.hidden = !diag.checked
     frames = 0
     from = performance.now()
@@ -57,7 +64,7 @@ async function start() {
   function frame(time) {
     const dt = T.MathUtils.clamp((time - last) / 1000, 0, 0.06)
     last = time
-    if (!dialog.open && !document.hidden) {
+    if (!game.paused() && !document.hidden) {
       const { x, z, fast } = input.read(),
         m = Math.hypot(x, z)
       const speed = m > 0.09 ? Math.min(m, 1) * (fast ? 4.7 : 2.24) : 0
@@ -76,12 +83,13 @@ async function start() {
       }
       hero.animate(dt, speed)
       rig.update(p, dt)
+      game.tick(dt)
       // Limit idle animation updates while keeping input responsive.
       if (speed || previous.angleTo(camera.quaternion) > 0.0001) settle = 0.65
       const quality = scene.userData.quality
       if (
         settle > 0 ||
-        time - drawn >= (diag.checked ? 0 : quality.low ? Infinity : 1000 / 12)
+        time - drawn >= (diag.checked ? 0 : quality.low ? 100 : 1000 / 15)
       ) {
         clock.value = time / 1000
         drawn = time
