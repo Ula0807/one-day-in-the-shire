@@ -202,6 +202,25 @@ export function ringlets(head, style) {
     13,
     0.93,
   )
+  if (style.temples)
+    for (const side of [-1, 1]) {
+      const points = [
+        [174, 185, 101],
+        [245, 195, 169],
+        [301, 127, 162],
+        [289, 64, 160],
+        [241, 37, 174],
+        [224, 67, 179],
+        [252, 104, 155],
+      ]
+      curl(
+        points.map(([x, y, z]) => v(x * side, y + side * 13, z)),
+        48 * style.temples,
+        34,
+        14,
+        1.02,
+      )
+    }
   for (const [points, width] of style.forelocks)
     curl(
       points.map((p) => v(...p)),
