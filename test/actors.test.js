@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene } from 'three'
-import { cast, step, line, moments } from '../src/actors.js'
+import { cast, step, line, moments, dialogueSpot } from '../src/actors.js'
 import { distance, fresh } from '../src/play.js'
 import { figure } from '../src/figures.js'
 const away = { x: 21, z: 1 }
@@ -14,7 +14,7 @@ test('Distinct voices, including the first greeting after a full cycle', () => {
     for (let i = 1; i < a.lines.length; i++) lines.add(line(a, s))
     assert.equal(first, line(a, s))
   }
-  assert.equal(lines.size, 40)
+  assert.equal(lines.size, 20)
 })
 test('Residents and animals complete their rounds without overlapping', () => {
   const actors = cast(),
@@ -23,7 +23,7 @@ test('Residents and animals complete their rounds without overlapping', () => {
     ['person', 'pony', 'sheep', 'hen'].map(
       (k) => actors.filter((a) => a.kind === k).length,
     ),
-    [5, 1, 2, 3],
+    [5, 1, 0, 3],
   )
   for (let i = 0; i < 3000; i++) {
     for (const [j, a] of actors.entries()) {
@@ -54,13 +54,25 @@ test('Build and pose all procedural models without a WebGL context', () => {
     assert.equal(scene.getObjectByName(a.id).visible, true)
     pose(away, 1)
   }
-  assert.equal(scene.children.length, 11)
+  assert.equal(scene.children.length, 9)
 })
 test('Сценка у таверны сменяет говорящего и отпускает обоих жителей', () => {
   const group = cast(),
-    [, , , tailor, cook] = group
-  assert.equal(moments(group, 1)[0], tailor)
-  assert.equal(moments(group, 5)[0], cook)
+    [, , , merry, pippin] = group
+  assert.equal(moments(group, 1)[0], merry)
+  assert.equal(moments(group, 5)[0], pippin)
   for (let i = 0; i < 60; i++) for (const a of group) step(a, away, 0.05)
-  assert.ok(tailor.walking && cook.walking)
+  assert.ok(merry.walking && pippin.walking)
+})
+
+test('При разговоре Ульяна отступает только до свободного места', () => {
+  const player = { x: 0, z: 0.86 }
+  const circles = [{ x: 0, z: 1.53, r: 0.3 }]
+  for (const a of cast().filter((a) => a.lines)) {
+    a.x = a.z = 0
+    const spot = dialogueSpot(player, a, { circles }, [a])
+    assert.ok(distance(a, spot) >= 1.13)
+    assert.ok(distance(spot, circles[0]) > 0.56)
+    assert.equal(dialogueSpot(away, a, { circles }, [a]), away)
+  }
 })

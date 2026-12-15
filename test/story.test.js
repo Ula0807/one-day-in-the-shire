@@ -5,12 +5,14 @@ import {
   events,
   flock,
   guests,
+  locationFor,
   objective,
   recipe,
   token,
 } from '../src/story.js'
 import { fresh, tend, take, harvest } from '../src/play.js'
-import { restore } from '../src/storage.js'
+import { restore, newDay } from '../src/storage.js'
+import { itemDetails, goods } from '../src/campaign.js'
 import { cast } from '../src/actors.js'
 
 test('Пять глав, перезагрузка после каждого шага и ровно 240 монет', () => {
@@ -73,9 +75,12 @@ test('Пять глав, перезагрузка после каждого ша
     doTask(id)
   assert.deepEqual(save.story.goods, { keepsake: 1 })
   assert.equal(save.story.phase, 'Вечер')
-  for (const id of guests.toReversed()) doTask(id)
+  assert.deepEqual(save.story.invited, ['tihon'])
+  assert.equal(advance(save, token(save.story), 'tihon'), false)
+  for (const id of guests.slice(1).reverse()) doTask(id)
   doTask('tihon')
   assert.equal(save.story.coins, 240)
+  assert.equal(save.stats.completed, 1)
   assert.equal(save.story.phase, 'Праздничная ночь')
   assert.deepEqual(rewards, [25, 30, 50, 35, 100])
   assert.equal(objective(save), null)
@@ -131,4 +136,134 @@ test('Овечка следует за игроком вокруг угла, в�
   }
   assert.equal(writes, 1)
   assert.deepEqual(restore(JSON.stringify(state)).story.sheep, [2, 0, 0])
+})
+
+function legacy(story) {
+  return restore(
+    JSON.stringify({
+      version: 1,
+      story: { pets: 12, ...story },
+      total: 43,
+      bag: { apple: 7, lavender: 2 },
+      quality: 'low',
+      running: true,
+      diagnostics: true,
+      lines: { ada: 7 },
+    }),
+  )
+}
+
+test('Сохранения 0.6 — Бильбо дома, приглашённые у Мерри, праздник после финала', () => {
+  for (const q of [1, 2, 3, 4])
+    assert.equal(locationFor('ada', legacy({ q }).story), 'study')
+  const s = legacy({ q: 4, step: 5, invited: ['olh', 'ruta', 'olh'] })
+  assert.deepEqual(s.story.invited, ['tihon', 'olh', 'ruta'])
+  assert.deepEqual(
+    guests.map((id) => locationFor(id, s.story)),
+    ['tavern', undefined, 'tavern', 'tavern', 'study'],
+  )
+  assert.equal(s.story.coins, 140)
+  assert.equal(s.bag.apple, 7)
+  const done = legacy({ q: 5 })
+  assert.equal(done.stats.completed, 1)
+  assert.ok(guests.every((id) => locationFor(id, done.story) === 'tavern'))
+  assert.equal(advance(done, token(done.story), 'tihon'), false)
+  assert.equal(done.story.coins, 240)
+  assert.deepEqual(restore(JSON.stringify(done)), done)
+})
+
+test('Одна и та же тройка овечек до задания, во время него и после награды', async () => {
+  const { Scene } = await import('three')
+  const { shepherd } = await import('../src/storyWorld.js')
+  const scene = new Scene(),
+    state = fresh()
+  const tick = shepherd(
+    scene,
+    state,
+    { x: 0, z: 8 },
+    () => {},
+    () => {},
+  )
+  const herd = tick(0, 0)
+  assert.deepEqual(
+    herd.map((a) => a.id),
+    ['lost-0', 'lost-1', 'lost-2'],
+  )
+  assert.deepEqual(
+    herd.map((a) => [a.name, a.x, a.z]),
+    flock.map((f) => f.slice(0, 3)),
+  )
+  assert.equal(advance(state, token(state.story), herd[0].name), false)
+  tend(state, herd[0], false, 0)
+  assert.equal(state.story.pets, 1)
+  state.story = legacy({ q: 3, step: 0, sheep: [2, 1, 0] }).story
+  assert.deepEqual(state.story.sheep, [2, 1, 0])
+  assert.equal(tick(0, 1)[0].x, flock[0][3])
+  state.story.sheep = [2, 2, 2]
+  assert.ok(advance(state, token(state.story), 'ruta'))
+  for (const q of [4, 5]) {
+    state.story = legacy({ q }).story
+    assert.equal(tick(0, q), herd)
+    assert.deepEqual(
+      herd.map((a) => [a.x, a.z]),
+      flock.map((f) => f.slice(3, 5)),
+    )
+    assert.equal(scene.children.length, 3)
+    tend(state, herd[2], false, q * 3000)
+    assert.equal(state.story.pets, 13)
+  }
+})
+
+test('Новый день сохраняет статистику и настройки, прохождение начинается с нуля', () => {
+  for (const q of [1, 3, 4, 5]) {
+    const state = legacy({
+      q,
+      step: q === 4 ? 5 : 0,
+      invited: ['ada'],
+      sheep: [2, 0, 1],
+    })
+    state.sound = { volume: 0.6 }
+    state.achievements = ['example']
+    state.stats.feeds = 9
+    state.stats.ponyPets = 6
+    take(state, harvest[0], Date.now())
+    const day = restore(JSON.stringify(newDay(state)))
+    assert.deepEqual(day.story, { ...fresh().story, pets: 12 })
+    assert.deepEqual(day.bag, fresh().bag)
+    assert.deepEqual(day.lines, {})
+    assert.deepEqual(day.until, {})
+    for (const key of [
+      'stats',
+      'quality',
+      'diagnostics',
+      'running',
+      'total',
+      'sound',
+      'achievements',
+    ])
+      assert.deepEqual(day[key], state[key])
+    assert.ok(guests.every((id) => locationFor(id, day.story) === undefined))
+    for (const id of [
+      'ruta',
+      'sill',
+      'crumbs',
+      'tihon',
+      'plyusha',
+      'pie',
+      'ruta',
+    ])
+      assert.ok(advance(day, token(day.story), id))
+    assert.equal(day.story.coins, 25)
+    assert.equal(day.story.goods.pie, 1)
+  }
+})
+
+test('Карточки всех находок и сюжетных предметов имеют название, описание и категорию или количество', () => {
+  const state = fresh()
+  for (const kind of [...Object.keys(state.bag), ...Object.keys(goods)]) {
+    const [title, desc] = itemDetails(state, kind)
+    assert.doesNotMatch(title + desc, /undefined|null|NaN/)
+    assert.ok(desc)
+    assert.ok(title.endsWith(goods[kind] ? ' · Сюжетный предмет' : ' · 0'))
+  }
 })

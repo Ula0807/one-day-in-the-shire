@@ -224,32 +224,27 @@ export function festival(room) {
 
 // Each follower retraces the walkable trail left by the player, even around fences.
 export function shepherd(scene, save, player, notify, write) {
-  let herd = []
+  const herd = flock.map(([name, x, z], i) => {
+    const a = {
+      name,
+      x,
+      z,
+      id: 'lost-' + i,
+      kind: 'sheep',
+      phase: i,
+      yaw: 0,
+      joy: 0,
+      range: 1.73,
+      actions: ['Погладить'],
+      trail: [],
+    }
+    a.pose = figure(scene, a)
+    // Set the initial transform even when the first frame culls this sheep.
+    scene.getObjectByName(a.id).position.set(x, height(x, z), z)
+    return a
+  })
   return function update(dt, time) {
     const s = save.story
-    if (s.q !== 3 || s.step < 0) {
-      for (const a of herd) a.root.visible = false
-      return []
-    }
-    if (!herd.length)
-      herd = flock.map(([name, x, z], i) => {
-        const a = {
-          name,
-          x,
-          z,
-          id: 'lost-' + i,
-          kind: 'sheep',
-          phase: i,
-          yaw: 0,
-          joy: 0,
-          range: 1.73,
-          actions: ['Погладить'],
-          trail: [],
-        }
-        a.pose = figure(scene, a)
-        a.root = scene.getObjectByName(a.id)
-        return a
-      })
     let rank = 0
     for (const [i, a] of herd.entries()) {
       a.joy = Math.max(0, a.joy - dt)

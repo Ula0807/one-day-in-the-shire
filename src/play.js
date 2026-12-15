@@ -149,6 +149,9 @@ export function tend(save, actor, feed, now) {
       return 'Три яблока отложены для Бильбо'
     save.bag.apple--
   }
+  if (actor.kind === 'sheep') save.story.pets++
+  else if (feed) save.stats.feeds++
+  else save.stats.ponyPets++
   actor.ready = now + 2200
   actor.joy = 2.1
   return feed
@@ -164,6 +167,9 @@ export function fresh() {
     bag: Object.fromEntries(Object.keys(items).map((key) => [key, 0])),
     until: {},
     total: 0,
+    stats: { completed: 0, feeds: 0, ponyPets: 0 },
+    sound: {},
+    achievements: [],
     quality: 'medium',
     running: false,
     diagnostics: false,
