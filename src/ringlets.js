@@ -47,16 +47,16 @@ export function ringlets(head, style) {
     head.geometry(geo)
     pos.length = uv.length = color.length = index.length = 0
   }
-  const n = 44,
-    rings = 9
+  const n = 36,
+    rings = 7
   add(scalp(0, 0, 0), 810, 45, 0.68)
   for (let j = 1; j <= rings; j++)
     for (let i = 0; i < n; i++) {
       const a = (tau * i) / n,
         t = j / rings,
-        u = line(a) * t
+        u = Math.max(0.97, line(a)) * t
       add(
-        scalp(a, u, 4 * sin(12 * a + t * 7) * sin(u)),
+        scalp(a, u, 8 * sin(u) ** 2 + 3 * sin(12 * a + t * 7) * sin(u)),
         798 + 38 * cos(11 * a),
         26 + t * 572,
         0.62 - 0.2 * t,
@@ -166,7 +166,7 @@ export function ringlets(head, style) {
         guide,
         (tier === 0 ? 78 : 66) * r,
         (tier === 0 ? 44 : 39) * r,
-        tier === 0 ? 13 : 15,
+        tier === 0 ? 11 : front ? 15 : 13,
         tier === 2 ? 0.89 : 1,
       )
     }
