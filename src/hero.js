@@ -1,3 +1,4 @@
+import { portraitMaterial } from './portrait.js'
 import * as T from 'three'
 import { hobbit, attachEyes, blink, stepLeg, hobbitSurface } from './hobbits.js'
 import { bindFigure } from './models.js'
@@ -7,7 +8,7 @@ export function createHero() {
     model = new T.Group()
   root.add(model)
   const rig = hobbit(model, 'hero')
-  bindFigure(model, hobbitSurface)
+  bindFigure(model, portraitMaterial(hobbitSurface, rig.eyes))
   attachEyes(rig)
   const { body, head, arms, legs, eyes } = rig
   const shadow = new T.Mesh(
