@@ -1,20 +1,28 @@
+import { ringlets } from './ringlets.js'
 import * as T from 'three'
 import { maps } from './materials.js'
 import { waves } from './waves.js'
 
 // Body UVs use the cloth atlas. The second UV square is the painted head.
 // The original blink bone selects a matching strip of the face texture.
-export function portraitMaterial(base, eyes) {
+export function portraitMaterial(base, eyes, slot = -1) {
   const material = base.clone()
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.portrait = { value: maps.ulyana }
+    shader.uniforms.portrait = { value: slot < 0 ? maps.ulyana : maps.friends }
+    // A tile in the shared 3 by 2 sheet, or the full original hero atlas.
+    shader.uniforms.tileUV = {
+      value:
+        slot < 0
+          ? new T.Vector4(1, 1, 0, 0)
+          : new T.Vector4(1 / 3, 1 / 2, (slot % 3) / 3, slot < 3 ? 0.5 : 0),
+    }
     shader.uniforms.lid = {
       get value() {
         return Math.round((1 - eyes.scale.y) * 5)
       },
     }
     shader.fragmentShader =
-      'uniform sampler2D portrait;\nuniform float lid;\n' +
+      'uniform vec4 tileUV; uniform sampler2D portrait;\nuniform float lid;\n' +
       shader.fragmentShader
         .replace(
           '#include <map_fragment>',
@@ -25,7 +33,7 @@ export function portraitMaterial(base, eyes) {
       if(lid>0. && abs(p.x-336.)<206. && abs(p.y-295.)<56.){
         p+=vec2(mod(lid,2.)*512.-80.,427.+floor(lid*.5)*120.);
       }
-      diffuseColor*=textureGrad(portrait,vec2(p.x,1024.-p.y)/1024.,portraitDx,portraitDy);
+      diffuseColor*=textureGrad(portrait,vec2(p.x,1024.-p.y)/1024.*tileUV.xy+tileUV.zw,portraitDx*tileUV.xy,portraitDy*tileUV.xy);
     }else{
       #include <map_fragment>
     }`,
@@ -123,25 +131,90 @@ const sections = [
   [305, 33, 26, -42],
   [307, 4, -3, -12],
 ]
-function skull() {
+export const portraits = {
+  ada: {
+    slot: 0,
+    nose: [21, 42, 45, 43],
+    cheeks: 25,
+    socket: 15,
+    spacing: 103,
+    jaw: 0.115,
+    round: 0.043,
+    chin: 22,
+    part: -0.34,
+    fringe: 0.89,
+    volume: 1.02,
+    lift: -5,
+    twist: 0.88,
+    seed: 1.75,
+    forelocks: [
+      [
+        [
+          [-138, 243, 92],
+          [-82, 324, 164],
+          [15, 319, 222],
+          [95, 270, 240],
+          [95, 213, 266],
+          [51, 195, 265],
+          [29, 232, 226],
+        ],
+        49,
+      ],
+      [
+        [
+          [-68, 288, 91],
+          [-168, 295, 187],
+          [-226, 223, 202],
+          [-199, 155, 224],
+          [-151, 160, 222],
+          [-150, 211, 198],
+        ],
+        55,
+      ],
+    ],
+  },
+}
+// Nose dimensions are in millimetres. Jaw, cheek and chin volume are
+// independent of each character's original overall head proportions.
+function sculptFace(form, bell) {
+  const [bridge, tip, width, drop] = form.nose
+  return (
+    bridge * bell(0, 9, width * 0.82, 86) +
+    tip * bell(0, -drop, width, 34) +
+    10 * bell(width * 0.76, -drop - 11, width * 0.51, 18) +
+    form.cheeks * bell(138, -52, 84, 66) -
+    form.socket * bell(form.spacing, 32, 68, 52) +
+    10 * bell(0, -118, 82, 27) +
+    form.chin * bell(0, -192, 88, 49)
+  )
+}
+function skull(form) {
   const { add, sew, finish } = surface()
   const n = 44
   sections.forEach(([y, width, f, b], j) => {
     for (let i = 0; i < n; i++) {
       const bAngle = (2 * PI * i) / n,
         a = bAngle - 0.42 * sin(bAngle),
-        x = width * sin(a),
+        x =
+          width *
+          sin(a) *
+          (form
+            ? 1 +
+              form.jaw * exp(-(((y + 166) / 90) ** 2)) +
+              form.round * exp(-(((y + 57) / 78) ** 2))
+            : 1),
         d = cos(a)
       const bell = (cx, cy, w, h) =>
         exp(-(((Math.abs(x) - cx) / w) ** 2 + ((y - cy) / h) ** 2))
-      const relief =
-        13 * bell(0, 12, 25, 76) +
-        28 * bell(0, -38, 30, 31) +
-        9 * bell(23, -49, 15, 16) +
-        9 * bell(130, -47, 76, 53) -
-        10 * bell(99, 34, 73, 55) +
-        6 * bell(0, -122, 72, 23) +
-        8 * bell(0, -192, 72, 39)
+      const relief = form
+        ? sculptFace(form, bell)
+        : 13 * bell(0, 12, 25, 76) +
+          28 * bell(0, -38, 30, 31) +
+          9 * bell(23, -49, 15, 16) +
+          9 * bell(130, -47, 76, 53) -
+          10 * bell(99, 34, 73, 55) +
+          6 * bell(0, -122, 72, 23) +
+          8 * bell(0, -192, 72, 39)
       const z =
         (f + b) / 2 +
         ((f - b) / 2) * (d > 0 ? d * (1 + 0.14 * (1 - d * d)) : d) +
@@ -204,8 +277,9 @@ function ear(side) {
   })
   return finish(n, side < 0)
 }
-export function portrait(head, p) {
-  head.geometry(skull())
+export function portrait(head, p, form) {
+  head.geometry(skull(form))
   for (const side of [-1, 1]) head.geometry(ear(side))
-  waves(head, p.hair)
+  if (form) ringlets(head, form)
+  else waves(head, p.hair)
 }

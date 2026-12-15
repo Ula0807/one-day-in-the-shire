@@ -1,3 +1,4 @@
+import { portraits, portraitMaterial } from './portrait.js'
 import * as T from 'three'
 import { sculpt, bindFigure } from './models.js'
 import { height } from './terrain.js'
@@ -130,7 +131,11 @@ export function figure(scene, actor) {
   const hen = kind === 'hen',
     pony = kind === 'pony'
   const { body, head, legs, arms, eyes } = rig
-  bindFigure(root, eyes ? hobbitSurface : undefined)
+  const style = portraits[id]
+  const surface = style
+    ? portraitMaterial(hobbitSurface, eyes, style.slot)
+    : hobbitSurface
+  bindFigure(root, eyes ? surface : undefined)
   if (eyes) attachEyes(rig)
   const shadow = new T.Mesh(disk, shade)
   shadow.rotation.x = -Math.PI / 2

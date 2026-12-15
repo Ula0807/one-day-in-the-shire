@@ -1,4 +1,4 @@
-import { portrait } from './portrait.js'
+import { portrait, portraits } from './portrait.js'
 import * as T from 'three'
 import { sculpt } from './models.js'
 
@@ -445,15 +445,16 @@ export function hobbit(root, id) {
     apron = id === 'ruta'
   const body = joint(root),
     head = joint(root, 0, 1.22, 0),
-    eyes = woman ? new T.Bone() : joint(root, 0, 1.259, 0, small)
-  if (woman) {
+    painted = woman || portraits[id],
+    eyes = painted ? new T.Bone() : joint(root, 0, 1.259, 0, small)
+  if (painted) {
     eyes.position.y = 1.259
     root.add(eyes)
   }
   const legs = [],
     arms = []
   root.scale.set(p.width, p.stature, 1)
-  if (woman) portrait(head, p)
+  if (painted) portrait(head, p, portraits[id])
   else {
     face(head, eyes, p, id)
     hair(head, p, id)
@@ -629,7 +630,7 @@ export function hobbit(root, id) {
       head,
       0x553b28,
       [
-        [0.072, -0.113, 0.218],
+        [0.077, -0.097, 0.194],
         [0.132, -0.13, 0.263],
         [0.241, -0.158, 0.29],
       ],
@@ -653,7 +654,7 @@ export function hobbit(root, id) {
       )
   }
 
-  const eyeJoint = woman ? eyes : eyes.done(),
+  const eyeJoint = painted ? eyes : eyes.done(),
     headJoint = head.done()
   const proportions = {
     ada: [1.04, 0.96, 1.04],
@@ -664,7 +665,7 @@ export function hobbit(root, id) {
     hero: [0.97, 1.01, 1],
   }[id]
   headJoint.children[0].geometry.scale(...proportions)
-  if (!woman) eyeJoint.children[0].geometry.scale(...proportions)
+  if (!painted) eyeJoint.children[0].geometry.scale(...proportions)
   return { body: body.done(), head: headJoint, eyes: eyeJoint, arms, legs }
 }
 // Attach after binding so the eye geometry keeps the head pivot while blinking.
