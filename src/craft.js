@@ -15,6 +15,24 @@ export function loadCraft() {
   const g = c.getContext('2d')
   g.fillStyle = 'white'
   g.fillRect(0, 0, c.width, c.height)
+  g.save()
+  g.fillStyle = '#cee2a5'
+  g.fillRect(32, 0, 222, 256)
+  g.strokeStyle = '#ffffce'
+  g.lineWidth = 7
+  g.beginPath()
+  g.moveTo(143, 247)
+  g.lineTo(143, 8)
+  g.stroke()
+  g.lineWidth = 4
+  for (const sign of sides)
+    for (let y = 64; y < 247; y += 32) {
+      g.beginPath()
+      g.moveTo(143, y)
+      g.quadraticCurveTo(143 + sign * 50, y - 35, 143 + sign * 105, y - 44)
+      g.stroke()
+    }
+  g.restore()
   let seed = 105
   const rand = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
@@ -63,6 +81,13 @@ export function loadCraft() {
 }
 export function swatch(geo, tile = 0) {
   const uv = geo.attributes.uv
+  if (tile === 0 || tile === 4) {
+    for (let i = 0; i < uv.count; i++) {
+      if (tile === 0) uv.setXY(i, 0.028, 0.75)
+      else uv.setXY(i, 0.07 + 0.419 * uv.getX(i), 0.51 + 0.48 * uv.getY(i))
+    }
+    return geo
+  }
   for (let i = 0; i < uv.count; i++)
     uv.setXY(
       i,

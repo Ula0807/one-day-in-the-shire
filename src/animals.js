@@ -66,7 +66,8 @@ function pony(b, h) {
   h.geometry(
     form(
       [
-        [-0.18, 0.018, 0.02, 0.127],[-0.123,.17,.184,.128],
+        [-0.18, 0.018, 0.02, 0.127],
+        [-0.123, 0.17, 0.184, 0.128],
         [-0.045, 0.225, 0.236, 0.13],
         [0.16, 0.214, 0.236, 0.143],
         [0.36, 0.178, 0.192, 0.208],
@@ -196,7 +197,7 @@ function fleece(rows, n, c, scale) {
       (0.5 + 0.5 * cos(a * density + Math.floor(j / 3) * PI)) *
       (0.74 + 0.26 * cos(tau * t * (scale ? 5 : 3)))
     const d = 0.95 + 0.21 * tuft + 0.037 * sin(a * 5 + t * 19)
-    p.y *= 1 + .078 * tuft * sin(PI*t)
+    p.y *= 1 + 0.078 * tuft * sin(PI * t)
     p.x *= d
     p.z *= d
     col.multiplyScalar(0.72 + 0.32 * tuft + 0.19 * t)

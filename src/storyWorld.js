@@ -1,3 +1,4 @@
+import { maps } from './materials.js'
 import * as T from 'three'
 import { sculpt } from './models.js'
 import { height } from './terrain.js'
@@ -50,38 +51,49 @@ export function clues(scene, obstacles) {
   sill.root.scale.setScalar(0.68)
   place('crumbs', 5, 1.8, crumbs).root.rotation.y = -1
   place('pie', 6.15, -13.94, pie)
-  const oak = place('oak', 13.7, 6.65, (m) => {
-    m.cylinder(0x69402c, -0.4, 1.67, -0.18, 0.39, 1.93, 0.39, -0.1, 0.24)
-    for (let i = 0; i < 8; i++) {
-      const a = i * 2.4
-      m.cylinder(
-        wood,
-        -0.76 + Math.sin(a) * 0.56,
-        2.4,
-        Math.cos(a) * 0.55,
-        0.14,
-        1.03,
-        0.14,
-        Math.cos(a),
-        -Math.sin(a),
-      )
-      m(
-        [0x708735, 0x597337, 0x859e43][i % 3],
-        -0.91 + 1.23 * Math.sin(a),
-        3.38 + (i % 3) * 0.51,
-        1.21 * Math.cos(a) - 0.31,
-        1.46,
-        1.28,
-        1.48,
-      )
-    }
+  // The permanent oak is batched in world.js. Keep its existing target.
+  const oak = (points.oak = {
+    id: 'oak',
+    x: 13.7,
+    z: 6.65,
+    range: 1.75,
+    marker: 1,
+    root: new T.Group(),
   })
   const start = obstacles.circles.length
   obstacles.add(oak.x, oak.z, 0.43, true)
   oak.parts = obstacles.circles.slice(start)
-  place('stone', 14.62, 5.46, (m) => {
-    m(0x988976, 0, 0.18, 0, 0.53, 0.44, 0.47)
-    m(0x809047, -0.1, 0.49, 0, 0.38, 0.16, 0.35)
+  const rock = place('stone', 14.62, 5.46, (m) => {
+    const mesh = new T.SphereGeometry(1, 16, 10),
+      p = mesh.attributes.position,
+      colors = []
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i),
+        y = p.getY(i),
+        z = p.getZ(i)
+      const grain = Math.sin(x * 9 + z * 4) * Math.sin(y * 8 - z * 4)
+      const d = 1 + 0.088 * grain + 0.07 * x * z
+      p.setXYZ(
+        i,
+        x * 0.56 * d + y * 0.083,
+        0.17 + y * 0.432 * d - 0.056 * x,
+        z * 0.468 * d + 0.047 * x,
+      )
+      const moss = T.MathUtils.smoothstep(
+        y - 0.32 * x + grain * 0.25,
+        0.3,
+        0.75,
+      )
+      const c = new T.Color(0xe3dbcd).lerp(new T.Color(0x99b951), moss)
+      colors.push(...c.multiplyScalar(2.64 + 0.65 * y).toArray())
+    }
+    mesh.computeVertexNormals()
+    mesh.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+    m.geometry(mesh)
+  })
+  rock.root.children[0].children[0].material = new T.MeshLambertMaterial({
+    vertexColors: true,
+    map: maps['stone-c'],
   })
   place('key', 15.17, 4.21, (m) => {
     m.cylinder(gold, 0, 0.19, 0, 0.04, 0.22, 0.04, 0, 0.78)
