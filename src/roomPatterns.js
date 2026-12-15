@@ -18,15 +18,16 @@ function disc(c, x, y, r, fill) {
   c.fillStyle = fill
   c.fill()
 }
+let radial
 export function haze() {
-  return paint(64, (c) => {
+  return (radial ??= paint(64, (c) => {
     const g = c.createRadialGradient(256, 256, 2, 256, 256, 256)
     g.addColorStop(0, '#fff')
     g.addColorStop(0.55, '#ffffff60')
     g.addColorStop(1, '#ffffff00')
     c.fillStyle = g
     c.fillRect(0, 0, 512, 512)
-  })
+  }))
 }
 export function windowGlass() {
   return paint(256, (c) => {

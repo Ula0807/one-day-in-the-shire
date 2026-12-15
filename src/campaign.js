@@ -1,4 +1,4 @@
-import { lines } from './dialogues.js'
+import { lines, isHeroLine } from './dialogues.js'
 import {
   advance,
   chapters,
@@ -56,7 +56,7 @@ function storyTalk(script, name, done) {
     script === 'party' ? [...lines.party, ...lines.tihon] : lines[script]
   let index = 0
   function show() {
-    const hero = index === 1 && ['pippin', 'teaEnd', 'plyusha'].includes(script)
+    const hero = isHeroLine(script, index)
     el('storySpeaker').textContent = hero ? 'Ульяна' : name
     el('words').textContent = pages[index]
     const last = index === pages.length - 1

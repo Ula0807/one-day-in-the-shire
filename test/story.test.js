@@ -1,3 +1,4 @@
+import { isHeroLine, lines } from '../src/dialogues.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
@@ -266,4 +267,13 @@ test('Карточки всех находок и сюжетных предме�
     assert.ok(desc)
     assert.ok(title.endsWith(goods[kind] ? ' · Сюжетный предмет' : ' · 0'))
   }
+})
+
+test('За чаем у Бильбо третью реплику произносит Ульяна', () => {
+  assert.equal(lines.teaEnd[2], 'Может, в другой раз?')
+  assert.deepEqual(
+    lines.teaEnd.map((_, i) => isHeroLine('teaEnd', i)),
+    [false, false, true, false],
+  )
+  for (const name of ['pippin', 'plyusha']) assert.ok(isHeroLine(name, 1))
 })

@@ -111,6 +111,7 @@ export function furnish(room) {
   light(-w + 1.5, 2.4, -1, 7, 6, 0xffe0ad)
   light(1, 3.35, 2.1, 8, 7)
   function flowers(x, y, z, k = 1) {
+    shade(x, z, 0.63 * k, 0.63 * k, y + 0.005)
     let angle = 0
     for (let i = 0; i < 7; i++) angle += rand()
     const red = k > 1 || x > 0
@@ -436,6 +437,7 @@ export function furnish(room) {
     return group
   }
   function liftCup(id, x, y, z, parts) {
+    shade(x, z, 0.346, 0.34, y + 0.005)
     const cup = moving(id, x, y, z, (k) => mug(0, 0, 0, cream, k))
     let progress = 1
     animations.push((t, dt) => {
@@ -459,10 +461,12 @@ export function furnish(room) {
     )
   }
   function pie(x, y, z) {
+    shade(x, z, 0.82, 0.82, y + 0.007)
     b.model('piePlate', () => goods.plate(0.283), x, y, z)
     b.model('lattice', goods.lattice, x, y + 0.022, z, 0.92, 0.35)
   }
   function bread(x, y, z) {
+    shade(x, z, 0.702, 0.439, y + 0.008)
     b.model('loaf', goods.loaf, x, y, z, 0.95, 0.16)
   }
   function table(x, z, id) {
@@ -494,6 +498,9 @@ export function furnish(room) {
       marker(id + '-cup', x + 0.45, top, z - 0.497)
       target(id, x, z, parts, 'Осмотреть стол', 'На столе свежий хлеб и ягодный пирог', 1.45, 1.99)
     } else {
+      shade(0, -0.24, 0.854, 0.768, top + 0.006)
+      shade(0, 0.487, 0.6, 0.6, top + 0.006)
+      shade(-0.638, -0.338, 0.38, 0.38, top + 0.006)
       b.model('teapot', decor.teapot, 0, top, -0.24)
       pie(0.539, top, 0.191)
       b.model('biscuitPlate', () => goods.plate(0.226), 0, top, 0.487)
@@ -690,6 +697,7 @@ export function furnish(room) {
     flowers(1.94, 1.154, 0, 0.998)
     bread(-1.788, 1.152, 0.063)
     for (const s of sides) candle(1.29 * s, 1.152, 0)
+    shade(-0.585, 0, 0.674, 0.544, 1.158)
     b.model('cheesePlate', () => goods.plate(0.246), -0.585, 1.152, 0)
     b.model('wedge', goods.wedge, -0.585, 1.174, 0, 0.93)
     frame()

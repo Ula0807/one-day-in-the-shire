@@ -1,3 +1,8 @@
+export function isHeroLine(script, index) {
+  if (script === 'teaEnd') return index === 2
+  return index === 1 && (script === 'pippin' || script === 'plyusha')
+}
+
 export const lines = {
   sam: [
     'У меня украли яблочный пирог. Я подозреваю Пиппина, но без доказательств Рози запретила мне его закапывать.',

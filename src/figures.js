@@ -1,3 +1,4 @@
+import { haze } from './roomPatterns.js'
 import { animal } from './animals.js'
 import { finish } from './craft.js'
 import { portraits, portraitMaterial } from './portrait.js'
@@ -13,6 +14,7 @@ const shade = new T.MeshBasicMaterial({
   opacity: 0.27,
   depthWrite: false,
 })
+let pawShade
 const disk = new T.CircleGeometry(1, 14)
 export function figure(scene, actor) {
   const { id, kind } = actor
@@ -28,11 +30,17 @@ export function figure(scene, actor) {
     eyes ? portraitMaterial(hobbitSurface, eyes, portraits[id].slot) : finish,
   )
   if (eyes) attachEyes(rig)
-  const shadow = new T.Mesh(disk, shade)
+  if (!arms && !pawShade && typeof document !== 'undefined') {
+    pawShade = shade.clone()
+    pawShade.map = haze()
+    pawShade.opacity = 0.55
+  }
+  const shadow = new T.Mesh(disk, arms ? shade : pawShade || shade)
   shadow.rotation.x = -Math.PI / 2
   shadow.position.y = 0.024
   shadow.scale.setScalar(hen ? 0.17 : 0.31)
   if (!arms && !hen) shadow.scale.y = pony ? 0.62 : 0.44
+  if (!arms) shadow.scale.multiplyScalar(1.48)
   root.add(shadow)
   const headY = head.position.y
   let last = -1

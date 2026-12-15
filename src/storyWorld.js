@@ -1,3 +1,4 @@
+import { haze } from './roomPatterns.js'
 import { finish, swatch, combine } from './craft.js'
 import {
   basket,
@@ -19,6 +20,21 @@ import { distance } from './play.js'
 import { bearing } from './actors.js'
 import { flock, fold } from './story.js'
 
+let contact
+function shadow(root, w, d, y = 0.009) {
+  if (typeof document === 'undefined') return
+  contact ??= new T.MeshBasicMaterial({
+    map: haze(),
+    color: 0x301406,
+    opacity: 0.58,
+    transparent: true,
+    depthWrite: false,
+  })
+  const mesh = new T.Mesh(new T.PlaneGeometry(w, d), contact)
+  mesh.rotation.x = -Math.PI / 2
+  mesh.position.y = y
+  root.add(mesh)
+}
 const wood = 0x9b5430
 function prop(scene, x, y, z, draw) {
   const root = new T.Group()
@@ -53,11 +69,11 @@ export function clues(scene, obstacles) {
     return points[id]
   }
   const sill = place('sill', 6.32, -0.17, crumbs)
-  sill.root.position.set(6.6, height(5, -2) + 0.72, -0.56)
+  sill.root.position.set(6.6, height(5, -2) + 0.647, -0.56)
   sill.root.rotation.y = 1.03
   sill.root.scale.setScalar(0.68)
   place('crumbs', 5, 1.8, (m) => crumbs(m, true)).root.rotation.y = -1
-  place('pie', 6.15, -13.94, pie)
+  shadow(place('pie', 6.15, -13.94, pie).root, 0.78, 0.78)
   // The permanent oak is batched in world.js. Keep its existing target.
   const oak = (points.oak = {
     id: 'oak',
@@ -111,6 +127,7 @@ export function clues(scene, obstacles) {
   })
   const cache = place('cache', 16.65, 3.54, (m) => m.geometry(coffer(true)))
   const lid = prop(cache.root, 0, 0.42, -0.3, (m) => m.geometry(cover()))
+  shadow(cache.root, 1.67, 1.14, 0.017)
   points.unlock = { ...cache, id: 'unlock' }
   const farm = place('fold', fold.x, fold.z, (m) => {
     for (const s of [-1, 1]) {
@@ -141,13 +158,15 @@ export function festival(room) {
   const scene = room.scene
   const at = (name, draw) => {
     const p = scene.getObjectByName(name).position
-    return prop(
+    const root = prop(
       scene,
       p.x,
       p.y + (name.endsWith('food') ? 0.022 : 0),
       p.z,
       draw,
     )
+    if (name.endsWith('food')) shadow(root, 0.63, 0.61, 0.006)
+    return root
   }
   const dishes = [
     at('oak-food', (m) =>

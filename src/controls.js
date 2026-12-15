@@ -33,11 +33,26 @@ export function controls(canvas, orbit, initial = false, changed = () => {}) {
   }
   if (initial) toggle()
   // Secondary touches do not consistently synthesize click on iOS.
+  // A contact can already be gone when iOS delivers pointerdown.
+  // Never claim an id after a failed capture, or keep it once capture is lost.
+  function available(el, id) {
+    return id == null || (el.hasPointerCapture && !el.hasPointerCapture(id))
+  }
+  function capture(el, id) {
+    try {
+      el.setPointerCapture?.(id)
+      return true
+    } catch (error) {
+      if (error.name !== 'NotFoundError' && error.name !== 'InvalidStateError')
+        throw error
+      return false
+    }
+  }
   let modePointer
   run.onpointerdown = (e) => {
-    if (modePointer != null || e.button !== 0) return
+    if (e.button !== 0 || !available(run, modePointer)) return
+    if (!capture(run, e.pointerId)) return
     modePointer = e.pointerId
-    run.setPointerCapture(modePointer)
   }
   run.onpointerup = (e) => {
     if (modePointer !== e.pointerId) return
@@ -52,8 +67,12 @@ export function controls(canvas, orbit, initial = false, changed = () => {}) {
   }
   function bind(el, down, move, end) {
     el.onpointerdown = (e) => {
-      if (e.button === 0 && down(e)) el.setPointerCapture(e.pointerId)
+      if (e.button === 0 && down(e) && !capture(el, e.pointerId))
+        end(e.pointerId)
     }
+    // A terminal event may be retargeted to a dialog or the document.
+    for (const type of ['pointercancel', 'pointerup'])
+      document.addEventListener(type, (e) => end(e.pointerId), true)
     el.onpointermove = move
     el.onlostpointercapture =
       el.onpointercancel =
@@ -63,7 +82,7 @@ export function controls(canvas, orbit, initial = false, changed = () => {}) {
   bind(
     pad,
     (e) => {
-      if (padId == null) {
+      if (available(pad, padId)) {
         padId = e.pointerId
         drag(e)
         return true
@@ -79,7 +98,7 @@ export function controls(canvas, orbit, initial = false, changed = () => {}) {
   bind(
     canvas,
     (e) => {
-      if (lookId == null) {
+      if (available(canvas, lookId)) {
         lookId = e.pointerId
         lastX = e.clientX
         lastY = e.clientY
@@ -106,6 +125,8 @@ export function controls(canvas, orbit, initial = false, changed = () => {}) {
     lookId = undefined
   }
   window.onblur = reset
+  window.addEventListener?.('pagehide', reset)
+  window.addEventListener?.('pageshow', reset)
   document.addEventListener('visibilitychange', reset)
   const key = (a, b) => Number(keys.has(a) || keys.has(b))
   return {
