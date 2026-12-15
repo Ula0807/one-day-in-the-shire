@@ -18,10 +18,18 @@ const output = `
  #include <colorspace_fragment>
 `
 export function sky(scene) {
+  const tones = {
+    horizon: { value: new T.Color() },
+    zenith: { value: new T.Color() },
+    cloudBase: { value: new T.Color() },
+    cloudTop: { value: new T.Color() },
+    sunset: { value: 0 },
+    night: { value: 0 },
+  }
   const mat = new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
-    uniforms,
+    uniforms: { ...uniforms, ...tones },
     vertexShader: `
  varying vec3 ray;
  void main(){
@@ -30,31 +38,53 @@ export function sky(scene) {
  }`,
     fragmentShader: `
  uniform sampler2D field;
+ uniform vec3 horizon, zenith, cloudBase, cloudTop;
+ uniform float sunset, night;
  varying vec3 ray;
  float n(vec2 p){return texture2D(field,p/256.).r;}
  void main(){
    vec3 dir=normalize(ray);
    float h=max(dir.y,0.);
-   vec3 sky=mix(vec3(.84,.9,.88),vec3(.11,.42,.8),smoothstep(.0,.54,h));
+   float rise = smoothstep(.0,.54-.25*night,h);
+   vec3 sky=mix(horizon, zenith, rise);
+   float glow=0.;
+   if(sunset>0.){
+     float d=distance(dir,normalize(vec3(-.44,.165,-1.)));
+     glow = sunset*exp(-4.3*d);
+     sky+=vec3(1.,.51,.115)*glow + vec3(1.,.91,.54)*sunset*(1.-smoothstep(.04,.044,d));
+   }
    vec2 p=dir.xz/(h+.13)*1.44;
    float f=n(p)*.49+n(p*2.1)*.26+n(p*4.4)*.14+n(p*9.)*.075+n(p*18.)*.035;
    float cloud=smoothstep(.47,.67,f)*smoothstep(.025,.19,h);
-   vec3 haze=mix(vec3(.79,.81,.81),vec3(1.,.985,.93),smoothstep(.49,.68,f));
-   gl_FragColor=vec4(mix(sky,haze,cloud),1.);
+   vec3 haze=mix(cloudBase,cloudTop,smoothstep(.49,.68,f));
+   vec3 color=mix(sky,haze+glow*vec3(.84,.54,.24),cloud*(1.-.56*night));
+   if(night>0.){
+     vec3 moon=normalize(vec3(.26,.247,-1.));
+     float d=distance(dir, moon);
+     color+=night*vec3(.35,.52,.86)*(.26*exp(-9.*d)+.54*exp(-31.*d));
+     if(d<.047){
+       float mark=n(dir.xy*115.)*.7+n(dir.xy*286.)*.3;
+       vec3 pearl=vec3(1.,.98,.83)*(.79+.31*mark);
+       color=mix(color,pearl,night*(1.-smoothstep(.042,.046,d)));
+     }
+   }
+   gl_FragColor=vec4(color,1.);
    ${output}
  }`,
   })
   const dome = new T.Mesh(new T.SphereGeometry(86, 32, 14), mat)
   dome.frustumCulled = false
   dome.renderOrder = 10
+  dome.name = 'sky'
   scene.add(dome)
+  return tones
 }
 export function pondWater(scene, b, plants, obstacles) {
   const { rand, put, pick, stick } = b
   const water = new T.Mesh(
     new T.CircleGeometry(3.84, 64),
     new T.ShaderMaterial({
-      uniforms,
+      uniforms: { ...uniforms, reflection: { value: new T.Color() } },
       vertexShader: `
     varying vec3 world;
     void main(){
@@ -63,6 +93,7 @@ export function pondWater(scene, b, plants, obstacles) {
     }`,
       fragmentShader: `
     varying vec3 world;
+    uniform vec3 reflection;
     uniform sampler2D field;
     uniform float seconds;
     void main(){
@@ -77,13 +108,14 @@ export function pondWater(scene, b, plants, obstacles) {
       float fresnel=pow(1.-normalize(cameraPosition-world).y,3.);
       color=mix(color,vec3(.51,.76,.93),(.18+.69*ripple)*fresnel);
       color+=vec3(.93,.85,.56)*smoothstep(.8,.965,ripple)*smoothstep(.44,.8,waves);
-      gl_FragColor=vec4(color,1.);
+      gl_FragColor=vec4(color*reflection,1.);
       ${output}
     }`,
     }),
   )
   water.rotation.x = -Math.PI / 2
   water.position.set(10, -0.04, 4)
+  water.name = 'pond'
   scene.add(water)
   obstacles.add(...pond, 3.84)
   for (let i = 0; i < 80; i++) {

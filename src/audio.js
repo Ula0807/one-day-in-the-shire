@@ -18,7 +18,7 @@ function near(distance, inner, outer) {
 }
 
 // Return [gain, pan] for audible sources. Camera yaw defines the listener's right.
-export function environment(x, z, yaw, fire) {
+export function environment(x, z, yaw, fire, birds = 1) {
   function local(u, v, inner, outer, level) {
     const dx = u - x,
       dz = v - z,
@@ -31,7 +31,7 @@ export function environment(x, z, yaw, fire) {
   if (fire) return { fireplace: local(fire.x, fire.z, 1.3, 9, 0.84) }
   const village = near(Math.hypot(x, z), 8, 23)
   return {
-    birds: [0.09 + 0.19 * village, 0],
+    birds: [(0.09 + 0.19 * village) * birds, 0],
     wind: [0.12 + 0.31 * (1 - village), 0],
     river: local(...pond, 4.2, 10, 0.45),
   }
@@ -226,7 +226,7 @@ function createMixer(base) {
   }
 }
 
-export function audioManager(save, write, player, rig, onPath) {
+export function audioManager(save, write, player, rig, onPath, daylight) {
   const settings = (save.sound = preferences(save.sound))
   const step = footsteps()
   let mixer,
@@ -241,7 +241,7 @@ export function audioManager(save, write, player, rig, onPath) {
     if (!mixer) return
     mixer.ambience(
       enabled() && settings.ambience
-        ? environment(player.x, player.z, rig.yaw, fire)
+        ? environment(player.x, player.z, rig.yaw, fire, daylight.birds)
         : {},
     )
   }

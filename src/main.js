@@ -7,7 +7,7 @@ import { createHero } from './hero.js'
 import { follow } from './camera.js'
 import { controls } from './controls.js'
 import { graphics } from './quality.js'
-import { light } from './light.js'
+import { dayNight } from './dayNight.js'
 import { ui } from './ui.js'
 import { load, persist } from './storage.js'
 import { village } from './village.js'
@@ -23,8 +23,7 @@ async function start() {
   })
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(54, 1, 0.04, 110)
-  const sun = light(scene),
-    obstacles = world(scene),
+  const obstacles = world(scene),
     hero = createHero()
   hero.root.name = 'hero'
   scene.add(hero.root)
@@ -32,6 +31,8 @@ async function start() {
   p.set(0, height(0, 8), 8)
   hero.root.rotation.y = Math.PI
   const save = load()
+  const daylight = dayNight(scene, save.story)
+  const { sun } = daylight
   const write = () => {
     if (!persist(save))
       document.querySelector('#options h2').textContent =
@@ -43,7 +44,7 @@ async function start() {
       write()
     })
   const dialog = ui(input, graphics(renderer, sun, scene, camera), save, write)
-  const audio = audioManager(save, write, p, rig, obstacles.onPath)
+  const audio = audioManager(save, write, p, rig, obstacles.onPath, daylight)
   const game = village(
     scene,
     camera,
@@ -81,13 +82,18 @@ async function start() {
   }
   window.addEventListener('resize', invalidate)
   dialog.addEventListener('close', invalidate)
-  document.addEventListener('visibilitychange', invalidate)
+  document.addEventListener('visibilitychange', () => {
+    last = performance.now()
+    invalidate()
+  })
   const previous = new T.Quaternion()
   invalidate()
   function frame(time) {
-    const dt = T.MathUtils.clamp((time - last) / 1000, 0, 0.06)
+    const elapsed = Math.max(0, (time - last) / 1000)
+    const dt = Math.min(elapsed, 0.06)
     last = time
     if (!game.paused() && !document.hidden) {
+      daylight.update(elapsed, game.room)
       const { x, z, fast } = input.read(),
         m = Math.hypot(x, z)
       const speed =
