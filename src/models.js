@@ -1,3 +1,4 @@
+import { honey } from './goods.js'
 import { apple, herb, mushroom } from './botany.js'
 import { finish } from './craft.js'
 import * as T from 'three'
@@ -69,35 +70,16 @@ export function bindFigure(root, material = cloth) {
   model.boundingSphere = new T.Sphere(new T.Vector3(0, 0.82, 0), 1.6)
 }
 function collectible(kind) {
-  const root = new T.Group(),
-    m = sculpt(
-      root,
-      0,
-      0,
-      0,
-      kind === 'apple' || kind === 'mushroom' ? ball : tiny,
-    )
   if (kind === 'apple')
     return apple(true).scale(0.15, 0.15, 0.15).translate(0, 0.14, 0)
   if (kind === 'mushroom') return mushroom()
-  if (kind !== 'honey') return herb(kind)
-  if (kind === 'honey') {
-    m(0xe09313, 0, 0.179, 0, 0.16, 0.17, 0.16)
-    m.cylinder(0x935127, 0, 0.345, 0, 0.112, 0.045, 0.112, 0, 0)
-    m.cylinder(0xffdf98, 0, 0.277, 0, 0.13, 0.017, 0.13, 0, 0)
-    m(0xfff0ac, 0.057, 0.218, 0.14, 0.026, 0.057, 0.014)
-  }
-  return m.done().children[0].geometry
+  return kind === 'honey' ? honey() : herb(kind)
 }
 export function gatherings(scene) {
   const groups = []
   for (const kind of new Set(harvest.map((o) => o.kind))) {
     const entries = harvest.filter((o) => o.kind === kind)
-    const mesh = new T.InstancedMesh(
-      collectible(kind),
-      kind === 'honey' ? cloth : finish,
-      entries.length,
-    )
+    const mesh = new T.InstancedMesh(collectible(kind), finish, entries.length)
     mesh.name = 'harvest-' + kind
     scene.add(mesh)
     groups.push({ mesh, entries })

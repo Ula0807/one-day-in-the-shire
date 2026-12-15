@@ -1,3 +1,4 @@
+import * as goods from './goods.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { builder } from './geometry.js'
@@ -274,7 +275,16 @@ export function furnish(room) {
     put('plain', 0x2c1813, x, 0.92, z - 0.09, 2.15, 1.84, 0.12)
     for (const s of sides)
       for (let i = 0; i < 5; i++)
-        put('stone', pick([0xd4b392, 0xf6d9bb, 0xb19882]), x + s * 1.1, 0.16 + i * 0.336, z, 0.55, 0.323, 1.07)
+        put(
+          'stone',
+          pick([0xd4b392, 0xf6d9bb, 0xb19882]),
+          x + s * 1.1,
+          0.16 + i * 0.336,
+          z,
+          0.55,
+          0.323,
+          1.07,
+        )
     for (let i = 0; i <= 12; i++) {
       const a = (i * pi) / 12
       put(
@@ -495,18 +505,11 @@ export function furnish(room) {
     )
   }
   function pie(x, y, z) {
-    rod(cream, x, y + 0.025, z, 0.287, 0.047, 0.287)
-    rod(0xe79a49, x, y + 0.094, z, 0.23, 0.118, 0.23)
-    rod(0x9b3b20, x, y + 0.151, z, 0.194, 0.013, 0.194)
-    for (let j = -2; j <= 2; j++) {
-      const len = 2 * Math.sqrt(0.049 - j * j * 0.0064)
-      put('plain', 0xffbd66, x + j * 0.08, y + 0.16, z, 0.032, 0.018, len)
-      put('plain', 0xf3a553, x, y + 0.172, z + j * 0.08, len, 0.018, 0.032)
-    }
+    b.model('piePlate', () => goods.plate(0.283), x, y, z)
+    b.model('lattice', goods.lattice, x, y + 0.022, z, 0.92, 0.35)
   }
   function bread(x, y, z) {
-    ball(0xd8833c, x, y + 0.086, z, 0.299, 0.157, 0.171)
-    for (let j = -1; j <= 1; j++) ball(0xffc674, x + j * 0.109, y + 0.183, z, 0.031, 0.061, 0.137, 0, 0.27)
+    b.model('loaf', goods.loaf, x, y, z, 0.95, 0.16)
   }
   function table(x, z, id) {
     const parts = room.row(x, z, 1.88, 1.88)
@@ -679,18 +682,10 @@ export function furnish(room) {
     const chest = room.row(x, z, 0.867, 1.557)
     frame(x, 0, z, pi / 2)
     shade(0, 0, 2.702, 1.68)
-    box(dark, 0, 0.239, 0, 1.47, 0.456, 0.768)
-    put('plain', iron, 0, 0.463, 0, 1.352, 0.027, 0.649)
-    for (const s of sides) {
-      put('plain', brass, s * 0.502, 0.239, 0, 0.092, 0.464, 0.782)
-      put('log', cream, s * 0.218, 0.506, 0, 0.061, 0.48, 0.061, 0, 0, pi / 2)
-    }
+    b.model('studyChest', () => goods.coffer(false).scale(1.54, 1.15, 1.28), 0, 0, 0)
     frame()
-    const lid = moving('lid', x - 0.393, 0.486, z, ({ put }) => {
-      put('box', oak, 0.393, 0.073, 0, 0.786, 0.156, 1.48)
-      for (const s of sides) put('plain', brass, 0.393, 0.073, s * 0.502, 0.796, 0.169, 0.092)
-      put('plain', brass, 0.792, -0.016, 0, 0.04, 0.203, 0.151)
-      put('tiny', iron, 0.82, -0.047, 0, 0.016, 0.034, 0.023)
+    const lid = moving('lid', x - 0.384, 0.485, z, (kit) => {
+      kit.model('studyLid', () => goods.cover().scale(1.54, 1.15, 1.28), 0, 0, 0, 1, pi / 2)
     })
     let open = false
     animations.push((t, dt) => (lid.rotation.z = T.MathUtils.damp(lid.rotation.z, open ? 1.32 : 0, 7, dt)))
@@ -722,11 +717,7 @@ export function furnish(room) {
   }
 
   function barrel(x, y, z, laid) {
-    put('cask', oak, x, y, z, 0.435, 0.911, 0.435, laid ? pi / 2 : 0)
-    for (const v of [-0.354, 0, 0.354]) {
-      const r = v ? 0.407 : 0.44
-      put('band', iron, x, y + (laid ? 0 : v), z + (laid ? v : 0), r, 0.068, r, laid ? pi / 2 : 0)
-    }
+    b.model('oak-barrel', goods.barrel, x, y, z, 1, 0, laid ? pi / 2 : 0)
     if (laid) {
       put('trim', brass, x, y, z + 0.461, 0.351, 0.351, 0.35)
       rod(brass, x, y - 0.18, z + 0.53, 0.047, 0.199, 0.047, pi / 2)
@@ -770,12 +761,10 @@ export function furnish(room) {
     box(oak, 0, 1.054, 0, 4.583, 0.163, 0.98)
     put('plain', green, 0, 1.143, 0, 4.418, 0.018, 0.381)
     flowers(1.94, 1.154, 0, 0.998)
-    bread(-1.788, 1.164, 0.063)
+    bread(-1.788, 1.152, 0.063)
     for (const s of sides) candle(1.29 * s, 1.152, 0)
-    rod(cream, -0.585, 1.172, 0, 0.241, 0.046, 0.241)
-    put('plain', 0xffc248, -0.58, 1.279, 0, 0.306, 0.179, 0.231)
-    for (let i = 0; i < 3; i++)
-      ball(0xcd8122, -0.68 + i * 0.105, 1.251 + 0.044 * (i % 2), 0.114, 0.029, 0.029, 0.009)
+    b.model('cheesePlate', () => goods.plate(0.246), -0.585, 1.152, 0)
+    b.model('wedge', goods.wedge, -0.585, 1.174, 0, 0.93)
     frame()
     const parts = room.row(x, -1, 1.01, 4.58)
     liftCup('bar-mug', x + 0.181, 1.156, -0.941, parts)
@@ -853,7 +842,13 @@ export function furnish(room) {
       box(oak, u, y + 1.637 * k, 0, 0.172, 0.31 * k, 0.158)
       for (const s of sides) {
         for (let j = 0; j < 3; j++) ball(brass, u + 0.109 * s, y + (1.554 + 0.087 * j) * k, 0, 0.034)
-        stick(cream, [u + s * 0.034, y + 0.198 * k, 0.138], [u + s * 0.034, y + 1.654 * k, 0.087], 0.006, 'peg')
+        stick(
+          cream,
+          [u + s * 0.034, y + 0.198 * k, 0.138],
+          [u + s * 0.034, y + 1.654 * k, 0.087],
+          0.006,
+          'peg',
+        )
       }
       box(iron, u, y + 0.211 * k, 0.14, 0.212, 0.049, 0.039)
     }

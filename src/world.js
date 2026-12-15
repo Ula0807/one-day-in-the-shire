@@ -15,11 +15,11 @@ export function world(scene) {
   homes.forEach((data) => house(b, obstacles, shade, data, plants, scene))
   function bush(x, z, r) {
     // Leave daylight under the sheep and around the brass key.
-    if (
-      Math.hypot(x - 13.3, z - 8.1) < r + 0.4 ||
-      Math.hypot(x - 15.17, z - 4.21) < r + 0.32
-    )
-      r *= 0.44
+    if (Math.hypot(x - 13.3, z - 8.1) < r + 0.4) r *= 0.44
+    if (Math.hypot(x - 15.17, z - 4.21) < r + 0.32) {
+      r *= 0.53
+      z = 3.58
+    }
     plants.crown(
       x,
       height(x, z) + 0.4 * r,
@@ -211,8 +211,8 @@ export function world(scene) {
   shade(15.44, 3.8, 0.72)
   for (let i = 0; i < 7; i++) {
     const a = 2.4 * i
-    const x = 15.46 + 0.345 * Math.sin(a),
-      z = 3.68 + 0.21 * Math.cos(a)
+    const x = 15.34 + 0.32 * Math.sin(a),
+      z = 3.51 + 0.137 * Math.cos(a)
     plants.crown(
       x,
       height(x, z) + 0.26 + (i % 3) * 0.107,

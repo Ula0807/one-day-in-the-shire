@@ -1,3 +1,15 @@
+import { finish, swatch, combine } from './craft.js'
+import {
+  basket,
+  coffer,
+  cover,
+  crumb,
+  lattice,
+  oldKey,
+  plate,
+  tankard,
+  wedge,
+} from './goods.js'
 import { maps } from './materials.js'
 import * as T from 'three'
 import { sculpt } from './models.js'
@@ -7,36 +19,31 @@ import { distance } from './play.js'
 import { bearing } from './actors.js'
 import { flock, fold } from './story.js'
 
-const gold = 0xffc759,
-  wood = 0x9b5430,
-  iron = 0x543828
+const wood = 0x9b5430
 function prop(scene, x, y, z, draw) {
   const root = new T.Group()
   root.position.set(x, y, z)
   scene.add(root)
-  const m = sculpt(root)
+  const m = sculpt(root, 0, 0, 0, undefined, (g) => swatch(g))
   draw(m)
-  m.done()
+  m.done().children[0].material = finish
   return root
 }
 function pie(m) {
-  m.cylinder(0xc27733, 0, 0.065, 0, 0.25, 0.065, 0.25, 0, 0)
-  m(0x9d371d, 0, 0.117, 0, 0.226, 0.041, 0.226)
-  for (let i = -2; i <= 2; i++) {
-    const r = Math.sqrt(0.052 - i * i * 0.0064)
-    m.block(gold, i * 0.08, 0.16, 0, 0.019, 0.012, r, 0, 0)
-    m.block(0xffad4c, 0, 0.174, i * 0.08, r, 0.011, 0.019, 0, 0)
-  }
+  m.geometry(lattice())
 }
-function crumbs(m) {
-  for (let i = 0; i < 17; i++)
-    m(
-      0xf8bf5c,
-      Math.sin(i * 7) * 0.14,
-      0.055,
-      (i - 8) * 0.081,
-      0.032 + (i % 3) * 0.01,
-    )
+function crumbs(m, ground = false) {
+  for (let i = 0; i < 17; i++) {
+    const x = Math.sin(i * 7) * 0.14,
+      z = (i - 8) * 0.081
+    const y = ground
+      ? height(
+          5 + x * Math.cos(1) - z * Math.sin(1),
+          1.8 + x * Math.sin(1) + z * Math.cos(1),
+        ) - height(5, 1.8)
+      : 0
+    m.geometry(crumb(i).translate(x, y, z))
+  }
 }
 export function clues(scene, obstacles) {
   const points = {}
@@ -49,7 +56,7 @@ export function clues(scene, obstacles) {
   sill.root.position.set(6.6, height(5, -2) + 0.72, -0.56)
   sill.root.rotation.y = 1.03
   sill.root.scale.setScalar(0.68)
-  place('crumbs', 5, 1.8, crumbs).root.rotation.y = -1
+  place('crumbs', 5, 1.8, (m) => crumbs(m, true)).root.rotation.y = -1
   place('pie', 6.15, -13.94, pie)
   // The permanent oak is batched in world.js. Keep its existing target.
   const oak = (points.oak = {
@@ -95,41 +102,15 @@ export function clues(scene, obstacles) {
     vertexColors: true,
     map: maps['stone-c'],
   })
-  place('key', 15.17, 4.21, (m) => {
-    m.cylinder(gold, 0, 0.19, 0, 0.04, 0.22, 0.04, 0, 0.78)
-    m.block(gold, 0.133, 0.067, 0.067, 0.05, 0.038, 0.086, 0, 0)
-    for (let i = 0; i < 12; i++)
-      m(
-        gold,
-        -0.172 + 0.101 * Math.cos(i * 0.524),
-        0.382 + 0.101 * Math.sin(i * 0.524),
-        0,
-        0.04,
-      )
+  const key = place('key', 15.17, 4.21, (m) => m.geometry(oldKey()))
+  key.root.children[0].children[0].material = new T.MeshPhongMaterial({
+    vertexColors: true,
+    map: finish.map,
+    specular: 0xffcb70,
+    shininess: 24,
   })
-  const cache = place('cache', 16.65, 3.54, (m) => {
-    m.block(wood, 0, 0.21, 0, 0.474, 0.21, 0.303, 0, 0)
-    for (const s of [-1, 1])
-      m.block(iron, 0.324 * s, 0.21, 0, 0.054, 0.21, 0.318, 0, 0)
-    m.block(gold, 0, 0.35, 0.32, 0.068, 0.103, 0.015, 0, 0)
-    for (let i = 0; i < 14; i++)
-      m.cylinder(
-        gold,
-        0.32 * Math.sin(i * 5),
-        0.44 + 0.025 * (i % 4),
-        0.18 * Math.cos(i),
-        0.08,
-        0.031,
-        0.08,
-        0,
-        0,
-      )
-  })
-  const lid = prop(cache.root, 0, 0.42, -0.3, (m) => {
-    m.block(wood, 0, 0.095, 0.3, 0.49, 0.11, 0.31, 0, 0)
-    for (const s of [-1, 1])
-      m.block(iron, 0.324 * s, 0.097, 0.3, 0.056, 0.12, 0.324, 0, 0)
-  })
+  const cache = place('cache', 16.65, 3.54, (m) => m.geometry(coffer(true)))
+  const lid = prop(cache.root, 0, 0.42, -0.3, (m) => m.geometry(cover()))
   points.unlock = { ...cache, id: 'unlock' }
   const farm = place('fold', fold.x, fold.z, (m) => {
     for (const s of [-1, 1]) {
@@ -160,40 +141,25 @@ export function festival(room) {
   const scene = room.scene
   const at = (name, draw) => {
     const p = scene.getObjectByName(name).position
-    return prop(scene, p.x, p.y + 0.014, p.z, draw)
+    return prop(
+      scene,
+      p.x,
+      p.y + (name.endsWith('food') ? 0.022 : 0),
+      p.z,
+      draw,
+    )
   }
   const dishes = [
-    at('oak-food', pie),
-    at('ash-food', (m) => {
-      m.cylinder(wood, 0, 0.103, 0, 0.24, 0.102, 0.196, 0, 0)
-      for (let i = 0; i < 9; i++) {
-        m(
-          i % 2 ? 0xa73a1b : 0xecab45,
-          0.143 * Math.cos(i * 2.4),
-          0.22,
-          0.114 * Math.sin(i * 2.4),
-          0.09,
-        )
-        m(
-          wood,
-          0.2 * Math.cos(i * 0.393),
-          0.2 + 0.276 * Math.sin(i * 0.393),
-          0,
-          0.034,
-        )
-      }
-    }),
-    at('elm-food', (m) => {
-      m.block(gold, 0, 0.092, 0, 0.169, 0.092, 0.146, 0, 0)
-      for (const x of [-0.08, 0.05]) m(0xc17a1b, x, 0.106, 0.146, 0.036)
-    }),
+    at('oak-food', (m) =>
+      m.geometry(combine(plate(0.265), lattice().translate(0, 0.022, 0))),
+    ),
+    at('ash-food', (m) => m.geometry(basket())),
+    at('elm-food', (m) =>
+      m.geometry(combine(plate(0.26), wedge().translate(0, 0.022, 0))),
+    ),
   ]
   const cups = ['oak', 'ash', 'elm', 'bar'].map((id) =>
-    at(id + '-cup', (m) => {
-      m.cylinder(wood, 0, 0.132, 0, 0.106, 0.129, 0.11, 0, 0)
-      m(0xffecc9, 0, 0.252, 0, 0.111, 0.044, 0.114)
-      m(iron, 0.108, 0.122, 0, 0.064, 0.071, 0.032)
-    }),
+    at(id + '-cup', (m) => m.geometry(tankard())),
   )
   const lamps = ['garlands', 'lanterns', 'decorations'].map((id) =>
     scene.getObjectByName(id),
