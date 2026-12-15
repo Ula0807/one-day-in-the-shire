@@ -120,10 +120,15 @@ export function ground(scene, rand) {
     })
   }
   const pixels = c.getImageData(0, 0, size, size).data
-  const onPath = (x, z) =>
-    pixels[
-      4 * (Math.floor((z + 40) * scale) * size + Math.floor((x + 40) * scale))
-    ] > 144
+  // Keep the original painted path test for footsteps without retaining the
+  // full RGBA readback for the lifetime of the game.
+  const pathMask = new Uint8Array((size * size) / 8)
+  for (let i = 0; i < size * size; i++)
+    if (pixels[4 * i] > 144) pathMask[i >> 3] |= 1 << (i & 7)
+  const onPath = (x, z) => {
+    const i = Math.floor((z + 40) * scale) * size + Math.floor((x + 40) * scale)
+    return Boolean(pathMask[i >> 3] & (1 << (i & 7)))
+  }
   function shade(x, z, r) {
     const g = c.createRadialGradient(x, z, 0, x, z, r)
     g.addColorStop(0, '#001908ba')

@@ -1,3 +1,4 @@
+import { audioManager } from './audio.js'
 import { loadMaterials, clock } from './materials.js'
 import * as T from 'three'
 import { height } from './terrain.js'
@@ -42,6 +43,7 @@ async function start() {
       write()
     })
   const dialog = ui(input, graphics(renderer, sun, scene, camera), save, write)
+  const audio = audioManager(save, write, p, rig, obstacles.onPath)
   const game = village(
     scene,
     camera,
@@ -51,6 +53,7 @@ async function start() {
     input,
     save,
     write,
+    audio,
     (active = scene) => renderer.render(active, camera),
   )
   rig.update(p, 0)
@@ -89,6 +92,8 @@ async function start() {
         m = Math.hypot(x, z)
       const speed =
         !game.seated && m > 0.09 ? Math.min(m, 1) * (fast ? 4.7 : 2.24) : 0
+      const oldX = p.x,
+        oldZ = p.z
       if (speed) {
         const angle = rig.yaw + Math.atan2(x, z)
         const delta = angle - hero.root.rotation.y
@@ -106,6 +111,7 @@ async function start() {
         else if (game.canMove(p.x, p.z + dz)) obstacles.move(p, 0, dz)
         if (!game.room) p.y = height(p.x, p.z)
       }
+      audio.move(dt, Math.hypot(p.x - oldX, p.z - oldZ), fast)
       hero.animate(dt, speed, game.seated)
       rig.update(p, dt, game.seated)
       game.tick(dt)

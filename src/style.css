@@ -493,6 +493,58 @@ body:has(dialog[open])
   }
 }
 
+#sound {
+  min-width: 0;
+  margin: 10px 0 0;
+  padding: 4px 12px;
+  border: 1px solid #bc9c60;
+  border-radius: 14px;
+  background: #102e2459;
+}
+#sound legend,
+#options summary {
+  padding: 0 9px;
+  color: #ffe1a0;
+}
+#options details {
+  margin: 8px 0 12px;
+}
+#sound label:not(.meter) {
+  display: grid;
+  grid-template-columns: 42% 1fr 3.2em;
+  align-items: center;
+  font: 14px/1.15 system-ui;
+  text-align: left;
+}
+#sound span {
+  color: #ffdfa1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#sound input[type='range'] {
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  touch-action: pan-y;
+  accent-color: #e5bf72;
+}
+@media (max-height: 460px) and (min-width: 570px) {
+  #sound {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 18px;
+  }
+  #sound .meter {
+    grid-column: 1 / -1;
+    margin: 3px;
+  }
+  #options details,
+  #options .meter {
+    margin: 5px;
+  }
+}
+
 /* Quest journal and dialogue */
 #book {
   top: var(--t);
