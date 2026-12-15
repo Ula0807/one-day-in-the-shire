@@ -1,3 +1,17 @@
+import { haze } from './roomPatterns.js'
+import { finish, swatch, combine } from './craft.js'
+import {
+  basket,
+  coffer,
+  cover,
+  crumb,
+  lattice,
+  oldKey,
+  plate,
+  tankard,
+  wedge,
+} from './goods.js'
+import { maps } from './materials.js'
 import * as T from 'three'
 import { sculpt } from './models.js'
 import { height } from './terrain.js'
@@ -6,36 +20,46 @@ import { distance } from './play.js'
 import { bearing } from './actors.js'
 import { flock, fold } from './story.js'
 
-const gold = 0xffc759,
-  wood = 0x9b5430,
-  iron = 0x543828
+let contact
+function shadow(root, w, d, y = 0.009) {
+  if (typeof document === 'undefined') return
+  contact ??= new T.MeshBasicMaterial({
+    map: haze(),
+    color: 0x301406,
+    opacity: 0.58,
+    transparent: true,
+    depthWrite: false,
+  })
+  const mesh = new T.Mesh(new T.PlaneGeometry(w, d), contact)
+  mesh.rotation.x = -Math.PI / 2
+  mesh.position.y = y
+  root.add(mesh)
+}
+const wood = 0x9b5430
 function prop(scene, x, y, z, draw) {
   const root = new T.Group()
   root.position.set(x, y, z)
   scene.add(root)
-  const m = sculpt(root)
+  const m = sculpt(root, 0, 0, 0, undefined, (g) => swatch(g))
   draw(m)
-  m.done()
+  m.done().children[0].material = finish
   return root
 }
 function pie(m) {
-  m.cylinder(0xc27733, 0, 0.065, 0, 0.25, 0.065, 0.25, 0, 0)
-  m(0x9d371d, 0, 0.117, 0, 0.226, 0.041, 0.226)
-  for (let i = -2; i <= 2; i++) {
-    const r = Math.sqrt(0.052 - i * i * 0.0064)
-    m.block(gold, i * 0.08, 0.16, 0, 0.019, 0.012, r, 0, 0)
-    m.block(0xffad4c, 0, 0.174, i * 0.08, r, 0.011, 0.019, 0, 0)
-  }
+  m.geometry(lattice())
 }
-function crumbs(m) {
-  for (let i = 0; i < 17; i++)
-    m(
-      0xf8bf5c,
-      Math.sin(i * 7) * 0.14,
-      0.055,
-      (i - 8) * 0.081,
-      0.032 + (i % 3) * 0.01,
-    )
+function crumbs(m, ground = false) {
+  for (let i = 0; i < 17; i++) {
+    const x = Math.sin(i * 7) * 0.14,
+      z = (i - 8) * 0.081
+    const y = ground
+      ? height(
+          5 + x * Math.cos(1) - z * Math.sin(1),
+          1.8 + x * Math.sin(1) + z * Math.cos(1),
+        ) - height(5, 1.8)
+      : 0
+    m.geometry(crumb(i).translate(x, y, z))
+  }
 }
 export function clues(scene, obstacles) {
   const points = {}
@@ -45,79 +69,65 @@ export function clues(scene, obstacles) {
     return points[id]
   }
   const sill = place('sill', 6.32, -0.17, crumbs)
-  sill.root.position.set(6.6, height(5, -2) + 0.72, -0.56)
+  sill.root.position.set(6.6, height(5, -2) + 0.647, -0.56)
   sill.root.rotation.y = 1.03
   sill.root.scale.setScalar(0.68)
-  place('crumbs', 5, 1.8, crumbs).root.rotation.y = -1
-  place('pie', 6.15, -13.94, pie)
-  const oak = place('oak', 13.7, 6.65, (m) => {
-    m.cylinder(0x69402c, -0.4, 1.67, -0.18, 0.39, 1.93, 0.39, -0.1, 0.24)
-    for (let i = 0; i < 8; i++) {
-      const a = i * 2.4
-      m.cylinder(
-        wood,
-        -0.76 + Math.sin(a) * 0.56,
-        2.4,
-        Math.cos(a) * 0.55,
-        0.14,
-        1.03,
-        0.14,
-        Math.cos(a),
-        -Math.sin(a),
-      )
-      m(
-        [0x708735, 0x597337, 0x859e43][i % 3],
-        -0.91 + 1.23 * Math.sin(a),
-        3.38 + (i % 3) * 0.51,
-        1.21 * Math.cos(a) - 0.31,
-        1.46,
-        1.28,
-        1.48,
-      )
-    }
+  place('crumbs', 5, 1.8, (m) => crumbs(m, true)).root.rotation.y = -1
+  shadow(place('pie', 6.15, -13.94, pie).root, 0.78, 0.78)
+  // The permanent oak is batched in world.js. Keep its existing target.
+  const oak = (points.oak = {
+    id: 'oak',
+    x: 13.7,
+    z: 6.65,
+    range: 1.75,
+    marker: 1,
+    root: new T.Group(),
   })
   const start = obstacles.circles.length
   obstacles.add(oak.x, oak.z, 0.43, true)
   oak.parts = obstacles.circles.slice(start)
-  place('stone', 14.62, 5.46, (m) => {
-    m(0x988976, 0, 0.18, 0, 0.53, 0.44, 0.47)
-    m(0x809047, -0.1, 0.49, 0, 0.38, 0.16, 0.35)
-  })
-  place('key', 15.17, 4.21, (m) => {
-    m.cylinder(gold, 0, 0.19, 0, 0.04, 0.22, 0.04, 0, 0.78)
-    m.block(gold, 0.133, 0.067, 0.067, 0.05, 0.038, 0.086, 0, 0)
-    for (let i = 0; i < 12; i++)
-      m(
-        gold,
-        -0.172 + 0.101 * Math.cos(i * 0.524),
-        0.382 + 0.101 * Math.sin(i * 0.524),
-        0,
-        0.04,
+  const rock = place('stone', 14.62, 5.46, (m) => {
+    const mesh = new T.SphereGeometry(1, 16, 10),
+      p = mesh.attributes.position,
+      colors = []
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i),
+        y = p.getY(i),
+        z = p.getZ(i)
+      const grain = Math.sin(x * 9 + z * 4) * Math.sin(y * 8 - z * 4)
+      const d = 1 + 0.088 * grain + 0.07 * x * z
+      p.setXYZ(
+        i,
+        x * 0.56 * d + y * 0.083,
+        0.17 + y * 0.432 * d - 0.056 * x,
+        z * 0.468 * d + 0.047 * x,
       )
-  })
-  const cache = place('cache', 16.65, 3.54, (m) => {
-    m.block(wood, 0, 0.21, 0, 0.474, 0.21, 0.303, 0, 0)
-    for (const s of [-1, 1])
-      m.block(iron, 0.324 * s, 0.21, 0, 0.054, 0.21, 0.318, 0, 0)
-    m.block(gold, 0, 0.35, 0.32, 0.068, 0.103, 0.015, 0, 0)
-    for (let i = 0; i < 14; i++)
-      m.cylinder(
-        gold,
-        0.32 * Math.sin(i * 5),
-        0.44 + 0.025 * (i % 4),
-        0.18 * Math.cos(i),
-        0.08,
-        0.031,
-        0.08,
-        0,
-        0,
+      const moss = T.MathUtils.smoothstep(
+        y - 0.32 * x + grain * 0.25,
+        0.3,
+        0.75,
       )
+      const c = new T.Color(0xe3dbcd).lerp(new T.Color(0x99b951), moss)
+      colors.push(...c.multiplyScalar(2.64 + 0.65 * y).toArray())
+    }
+    mesh.computeVertexNormals()
+    mesh.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+    m.geometry(mesh)
   })
-  const lid = prop(cache.root, 0, 0.42, -0.3, (m) => {
-    m.block(wood, 0, 0.095, 0.3, 0.49, 0.11, 0.31, 0, 0)
-    for (const s of [-1, 1])
-      m.block(iron, 0.324 * s, 0.097, 0.3, 0.056, 0.12, 0.324, 0, 0)
+  rock.root.children[0].children[0].material = new T.MeshLambertMaterial({
+    vertexColors: true,
+    map: maps['stone-c'],
   })
+  const key = place('key', 15.17, 4.21, (m) => m.geometry(oldKey()))
+  key.root.children[0].children[0].material = new T.MeshPhongMaterial({
+    vertexColors: true,
+    map: finish.map,
+    specular: 0xffcb70,
+    shininess: 24,
+  })
+  const cache = place('cache', 16.65, 3.54, (m) => m.geometry(coffer(true)))
+  const lid = prop(cache.root, 0, 0.42, -0.3, (m) => m.geometry(cover()))
+  shadow(cache.root, 1.67, 1.14, 0.017)
   points.unlock = { ...cache, id: 'unlock' }
   const farm = place('fold', fold.x, fold.z, (m) => {
     for (const s of [-1, 1]) {
@@ -148,40 +158,27 @@ export function festival(room) {
   const scene = room.scene
   const at = (name, draw) => {
     const p = scene.getObjectByName(name).position
-    return prop(scene, p.x, p.y + 0.014, p.z, draw)
+    const root = prop(
+      scene,
+      p.x,
+      p.y + (name.endsWith('food') ? 0.022 : 0),
+      p.z,
+      draw,
+    )
+    if (name.endsWith('food')) shadow(root, 0.63, 0.61, 0.006)
+    return root
   }
   const dishes = [
-    at('oak-food', pie),
-    at('ash-food', (m) => {
-      m.cylinder(wood, 0, 0.103, 0, 0.24, 0.102, 0.196, 0, 0)
-      for (let i = 0; i < 9; i++) {
-        m(
-          i % 2 ? 0xa73a1b : 0xecab45,
-          0.143 * Math.cos(i * 2.4),
-          0.22,
-          0.114 * Math.sin(i * 2.4),
-          0.09,
-        )
-        m(
-          wood,
-          0.2 * Math.cos(i * 0.393),
-          0.2 + 0.276 * Math.sin(i * 0.393),
-          0,
-          0.034,
-        )
-      }
-    }),
-    at('elm-food', (m) => {
-      m.block(gold, 0, 0.092, 0, 0.169, 0.092, 0.146, 0, 0)
-      for (const x of [-0.08, 0.05]) m(0xc17a1b, x, 0.106, 0.146, 0.036)
-    }),
+    at('oak-food', (m) =>
+      m.geometry(combine(plate(0.265), lattice().translate(0, 0.022, 0))),
+    ),
+    at('ash-food', (m) => m.geometry(basket())),
+    at('elm-food', (m) =>
+      m.geometry(combine(plate(0.26), wedge().translate(0, 0.022, 0))),
+    ),
   ]
   const cups = ['oak', 'ash', 'elm', 'bar'].map((id) =>
-    at(id + '-cup', (m) => {
-      m.cylinder(wood, 0, 0.132, 0, 0.106, 0.129, 0.11, 0, 0)
-      m(0xffecc9, 0, 0.252, 0, 0.111, 0.044, 0.114)
-      m(iron, 0.108, 0.122, 0, 0.064, 0.071, 0.032)
-    }),
+    at(id + '-cup', (m) => m.geometry(tankard())),
   )
   const lamps = ['garlands', 'lanterns', 'decorations'].map((id) =>
     scene.getObjectByName(id),

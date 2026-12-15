@@ -53,3 +53,54 @@ test('Бег переключается отдельным касанием и �
   assert.equal(input.read().fast, false)
   assert.equal(label.textContent, 'Шаг')
 })
+
+test('Камера восстанавливается после ошибки и пропажи захвата без остановки джойстика', (t) => {
+  const events = new EventTarget()
+  const pad = {
+    firstElementChild: { style: {} },
+    setPointerCapture() {},
+    getBoundingClientRect: () => ({ x: 0, y: 0, width: 100, height: 100 }),
+  }
+  globalThis.window = new EventTarget()
+  globalThis.document = Object.assign(events, {
+    querySelector: (id) => (id === '#pad' ? pad : {}),
+  })
+  t.after(() => {
+    delete globalThis.window
+    delete globalThis.document
+  })
+  let active,
+    dx = 0
+  const canvas = {
+    setPointerCapture(id) {
+      if (id === 2) throw new DOMException('interrupted', 'NotFoundError')
+      active = id
+    },
+    hasPointerCapture: (id) => id === active,
+  }
+  const input = controls(canvas, (x) => (dx += x))
+  const p = (pointerId, clientX = 50) => ({
+    button: 0,
+    pointerId,
+    clientX,
+    clientY: 0,
+  })
+  pad.onpointerdown(p(1))
+  canvas.onpointerdown(p(2))
+  canvas.onpointerdown(p(3))
+  canvas.onpointerdown(p(4))
+  canvas.onpointermove(p(3, 60))
+  assert.equal(dx, 10)
+  active = undefined
+  canvas.onpointerdown(p(5))
+  canvas.onpointermove(p(5, 70))
+  canvas.onlostpointercapture(p(3))
+  canvas.onpointermove(p(5, 73))
+  assert.equal(dx, 33)
+  events.dispatchEvent(Object.assign(new Event('pointercancel'), p(5)))
+  canvas.onpointermove(p(5, 94))
+  assert.equal(dx, 33)
+  assert.equal(input.read().z, -1)
+  window.dispatchEvent(new Event('pagehide'))
+  assert.equal(input.read().z, 0)
+})

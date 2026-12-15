@@ -102,7 +102,7 @@ export function flora(scene, b) {
       )
     }
   }
-  function tree(x, z, s, apple = false) {
+  function tree(x, z, s, apple = false, lean = 0) {
     const y = height(x, z),
       far = Math.hypot(x, z) > 25
     const wood = 0xf5dfc2
@@ -112,8 +112,8 @@ export function flora(scene, b) {
       [0x79a599, 0xacc896, 0xd8e3b1],
     ])
     const base = [x, y - 0.16, z],
-      fork = [x + 0.14 * s, y + s * 1.48, z + 0.03]
-    stick(wood, base, fork, 0.26 * s, 'trunk')
+      fork = [x + (0.14 - lean * 0.55) * s, y + s * 1.48, z + 0.03]
+    stick(wood, base, fork, (lean ? 0.34 : 0.26) * s, 'trunk')
     if (!far)
       for (let i = 0; i < 5; i++) {
         const a = 1.257 * i,
@@ -133,11 +133,12 @@ export function flora(scene, b) {
       const t = i * 2.4 + x,
         level = i / n,
         d = s * (1.15 + rand() * 0.63) * (1 - level * 0.64)
-      const u = x + Math.sin(t) * d,
+      // Let the quest oak spread out over the pond, clear of the short camera boom.
+      const u = x + Math.sin(t) * d - lean * s * 2.48,
         v = z + Math.cos(t) * d,
         h = y + s * (2.25 + level * (top - 2) + 0.55 * rand())
       const elbow = [
-        x + (u - x) * 0.49,
+        x + (u - x) * 0.49 - lean * 0.21,
         y + s * (1.7 + level * 0.92),
         z + (v - z) * 0.64,
       ]

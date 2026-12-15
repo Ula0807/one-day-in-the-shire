@@ -1,9 +1,11 @@
+import { loadCraft } from './craft.js'
 import * as T from 'three'
 export const maps = {}
 export const clock = { value: 0 }
 export const wind = { value: 1 }
 
 export async function loadMaterials() {
+  loadCraft()
   const loader = new T.TextureLoader()
   const keys = [
     'grass-c',

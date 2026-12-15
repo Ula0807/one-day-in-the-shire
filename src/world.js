@@ -1,3 +1,4 @@
+import { vegetables, mushroom } from './botany.js'
 import { flora } from './flora.js'
 import { pondWater } from './atmosphere.js'
 import { builder } from './geometry.js'
@@ -13,6 +14,12 @@ export function world(scene) {
   const plants = flora(scene, b)
   homes.forEach((data) => house(b, obstacles, shade, data, plants, scene))
   function bush(x, z, r) {
+    // Leave daylight under the sheep and around the brass key.
+    if (Math.hypot(x - 13.3, z - 8.1) < r + 0.4) r *= 0.44
+    if (Math.hypot(x - 15.17, z - 4.21) < r + 0.32) {
+      r *= 0.53
+      z = 3.58
+    }
     plants.crown(
       x,
       height(x, z) + 0.4 * r,
@@ -44,17 +51,8 @@ export function world(scene) {
         )
       else {
         const r = 0.055 + rand() * 0.08
-        put('post', 0xffe6bc, u, h + r * 0.6, v, r * 0.34, r * 1.36, r * 0.34)
-        put(
-          'ball',
-          pick([0x9a4d25, 0xaa3e1a, 0xd68d55]),
-          u,
-          h + r * 1.26,
-          v,
-          r,
-          r * 0.65,
-          r,
-        )
+        const cap = pick([0x9a4d25, 0xaa3e1a, 0xd68d55])
+        b.model('bolete-' + cap, () => mushroom(cap, true), u, h, v, r * 5)
       }
     }
   }
@@ -104,21 +102,15 @@ export function world(scene) {
         z = -2 - j * 0.52,
         y = height(x, z)
       put('leaf', 0x83532f, x, y, z, 0.44, 0.14, 0.45)
-      put('leaf', i % 2 ? 0xe98423 : 0x469839, x, y + 0.2, z, 0.24, 0.21, 0.23)
-      for (let k = -1; k <= 1; k++)
-        put(
-          'bud',
-          0x7db940,
-          x + 0.13 * k,
-          y + 0.34,
-          z,
-          0.132,
-          0.23,
-          0.14,
-          0,
-          0,
-          -k * 0.68,
-        )
+      b.model(
+        'bed-' + (i % 2),
+        () => vegetables(i % 2),
+        x,
+        y + 0.108,
+        z,
+        1,
+        j * 0.7,
+      )
     }
   pondWater(scene, b, plants, obstacles)
   for (const p of [
@@ -210,6 +202,25 @@ export function world(scene) {
         }
       }
     }
+  }
+  // Same bark, cutout clusters, wind and quality settings as the orchard.
+  // Place the riddle landmarks after the seeded landscape has been generated.
+  plants.tree(13.7, 6.65, 1.18, false, 0.85)
+  shade(13.7, 6.65, 2.77)
+  shade(14.62, 5.46, 0.82)
+  shade(15.44, 3.8, 0.72)
+  for (let i = 0; i < 7; i++) {
+    const a = 2.4 * i
+    const x = 15.34 + 0.32 * Math.sin(a),
+      z = 3.51 + 0.137 * Math.cos(a)
+    plants.crown(
+      x,
+      height(x, z) + 0.26 + (i % 3) * 0.107,
+      z,
+      0.79,
+      0.64,
+      i % 2 ? 0xa9d56a : 0x669946,
+    )
   }
   plants.finish()
   finish()

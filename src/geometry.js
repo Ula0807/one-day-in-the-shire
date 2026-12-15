@@ -1,3 +1,5 @@
+import { apple } from './botany.js'
+import { finish as craft } from './craft.js'
 import { surfaces } from './materials.js'
 import * as T from 'three'
 const shapes = {
@@ -14,19 +16,7 @@ const shapes = {
 }
 shapes.trunk = new T.CylinderGeometry(0.68, 1.25, 1, 11)
 shapes.limb = new T.CylinderGeometry(0.41, 1, 1, 6)
-shapes.apple = new T.LatheGeometry(
-  [
-    [0, -0.8],
-    [0.44, -0.94],
-    [0.78, -0.64],
-    [1, 0.12],
-    [0.93, 0.56],
-    [0.61, 0.91],
-    [0.32, 0.93],
-    [0, 0.6],
-  ].map((p) => new T.Vector2(...p)),
-  10,
-)
+shapes.apple = apple()
 shapes.cask = new T.LatheGeometry(
   [
     [0, -0.5],
@@ -48,7 +38,6 @@ const simple = {
   limb: new T.CylinderGeometry(0.41, 1, 1, 5, 1, true),
   log: new T.CylinderGeometry(0.85, 1, 1, 7),
 }
-simple.lantern = simple.ball
 function gradient(geo, bottom, top) {
   const p = geo.attributes.position,
     colors = []
@@ -58,14 +47,15 @@ function gradient(geo, bottom, top) {
   }
   geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
 }
-gradient(shapes.apple, 0x732f24, 0xfff0a8)
+
 shapes.pane = shapes.disc.clone()
 gradient(shapes.pane, 0xff9b37, 0xffebad)
 
 shapes.band = new T.CylinderGeometry(1, 1, 1, 14, 1, true)
 shapes.door = shapes.plank = shapes.disc
 shapes.iron = shapes.stack = shapes.box
-shapes.lantern = shapes.knob = shapes.ball
+shapes.lantern = new T.CylinderGeometry(1, 1, 2, 6)
+shapes.knob = shapes.ball
 shapes.rim = shapes.ring
 shapes.sod = shapes.arch
 shapes.hoop = shapes.ring
@@ -153,16 +143,21 @@ export function builder(scene) {
       hoop: wood,
     }
   }
+  const props = new Map()
+  function model(key, create, x, y, z, k = 1, angle = 0, pitch = 0) {
+    if (!props.has(key)) props.set(key, create())
+    put(key, 0xffffff, x, y, z, k, k, k, pitch, angle)
+  }
   function finish(palette, forms) {
     const assigned = palette || outdoorPalette()
     const mat = new T.MeshLambertMaterial()
     for (const [key, items] of batches) {
       const [shape, cx, cz] = key.split(':')
-      const geo = forms?.[shape] || shapes[shape],
+      const geo = props.get(shape) || forms?.[shape] || shapes[shape],
         detail = ['bud', 'apple'].includes(key)
       const mesh = new T.InstancedMesh(
         geo,
-        assigned[shape] || mat,
+        props.has(shape) ? craft : assigned[shape] || mat,
         items.length,
       )
       items.forEach(([m, c], i) => {
@@ -190,5 +185,5 @@ export function builder(scene) {
     }
     batches.clear()
   }
-  return { rand, pick, put, frame, stick, finish }
+  return { rand, pick, put, frame, stick, finish, model }
 }

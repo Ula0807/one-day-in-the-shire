@@ -1,3 +1,5 @@
+import * as T from 'three'
+import { basket, barrel, frameLamp } from './goods.js'
 import { smoke } from './atmosphere.js'
 import { height } from './terrain.js'
 const wood = 0x947455,
@@ -180,11 +182,8 @@ export function house(
     }
     const lx = s * (r + 0.3)
     put('iron', 0x59432b, lx, 1.93, 0.245, 0.051, 0.056, 0.4)
-    put('iron', 0x342820, lx, 1.52, 0.38, 0.244, 0.065, 0.238)
-    put('iron', 0x382f25, lx, 1.85, 0.38, 0.26, 0.055, 0.26)
-    put('lantern', 0xffcc62, lx, 1.69, 0.38, 0.11, 0.18, 0.11)
-    for (const k of [-1, 1])
-      put('iron', 0x463327, lx + 0.087 * k, 1.69, 0.45, 0.019, 0.32, 0.019)
+    b.model('lamp-frame', frameLamp, lx, 1.67, 0.38)
+    put('lantern', 0xffcc62, lx, 1.67, 0.38, 0.111, 0.134, 0.111)
   }
   for (const dy of [-0.48, 0.48]) {
     const side = x > 0 ? 1 : -1
@@ -246,18 +245,7 @@ export function house(
         parts: obstacles.circles.slice(start),
       })
     } else {
-      put('cask', 0xe8caa1, u, bottom + 0.42, v, 0.363, 0.89, 0.363)
-      for (const k of [-1, 0, 1])
-        put(
-          'band',
-          0x413b32,
-          u,
-          bottom + 0.42 + k * 0.31,
-          v,
-          0.372 - Math.abs(k) * 0.028,
-          0.056,
-          0.372 - Math.abs(k) * 0.028,
-        )
+      b.model('oak-barrel', barrel, u, bottom + 0.381, v, 0.855)
       obstacles.add(px, pz, 0.35)
     }
   }
@@ -268,17 +256,11 @@ export function house(
       bz = 1.02,
       [px, pz] = local(bx, bz),
       base = height(px, pz) - y
-    put('cask', 0xeabb76, bx, base + 0.14, bz, 0.258, 0.305, 0.24)
-    put('hoop', oak, bx, base + 0.29, bz, 0.207, 0.235, 0.215)
-    for (let i = 0; i < 6; i++)
-      put(
-        'apple',
-        i % 2 ? 0xa73116 : 0xb1bd4b,
-        bx + Math.sin(i) * 0.13,
-        base + 0.29 + rand() * 0.047,
-        bz + 0.105 * Math.cos(i),
-        0.079,
-      )
+    // Preserve the village seed sequence previously used by six apples.
+    let angle = 0
+    for (let i = 0; i < 6; i++) angle += rand() * 0.1
+    b.model('basket', basket, bx, base, bz, 1.14, angle)
+    shade(px, pz, 0.53)
   }
   for (let i = 0; i < 3; i++)
     put(
@@ -299,7 +281,7 @@ export function house(
   const [sx, sz] = local(chimney, -1.15)
   smoke(scene, sx, y + h + 1.25, sz)
   if (pub) {
-    // A deep timber porch with a pitched roof and hanging tankard sign.
+    // A deep timber porch with a pitched roof and painted dragon sign.
     for (const s of [-1, 1]) {
       put('box', 0x823b25, s * 2.15, 3.15, 0.8, 4.62, 0.24, 3, 0, 0, -s * 0.29)
       stick(wood, [0, 3.85, 2.24], [s * 4.38, 2.55, 2.24], 0.16)
@@ -314,11 +296,51 @@ export function house(
       put('box', oak, j * 0.91, 2.02, 2, 0.95, 0.097, 0.141)
     }
     put('box', wood, 0, 2.74, 2, 8.2, 0.23, 0.23)
-    put('box', 0x3c5637, 0, 3.15, 2.3, 2.28, 0.77, 0.15)
-    put('ring', brass, 0.31, 3.17, 2.4, 0.15, 0.16, 0.34)
-    put('box', 0xf3b13c, 0, 3.13, 2.4, 0.52, 0.45, 0.05)
-    for (let i = -1; i <= 1; i++)
-      put('ball', 0xfff1cd, i * 0.17, 3.36, 2.43, 0.13)
+    put('box', oak, 0, 3.15, 2.3, 2.39, 0.83, 0.15)
+    for (const s of [-1, 1]) {
+      put('iron', 0x563925, s * 1.12, 3.22, 2.385, 0.062, 0.957, 0.054)
+      for (const j of [-1, 1])
+        put('knob', brass, s * 1.12, 3.15 + j * 0.31, 2.417, 0.036)
+    }
+    const sign = new T.Mesh(
+      new T.PlaneGeometry(2.15, 0.728),
+      new T.MeshLambertMaterial({ map: signArt() }),
+    )
+    sign.position.set(x, y + 3.15, z + 2.38)
+    scene.add(sign)
   }
   frame()
+}
+
+function signArt() {
+  if (typeof document === 'undefined') return null
+  const c = document.createElement('canvas')
+  c.width = 512
+  c.height = 176
+  const g = c.getContext('2d')
+  g.fillStyle = '#19422a'
+  g.fillRect(0, 0, 512, 176)
+  for (let i = 0; i < 80; i++) {
+    g.fillStyle = i % 3 ? '#3d66333d' : '#1206032f'
+    g.fillRect((i * 67) % 400, (i * 43) % 176, 100 + i, 1 + (i % 3))
+  }
+  g.strokeStyle = g.fillStyle = '#ffda79'
+  g.lineWidth = 4
+  g.strokeRect(7, 7, 498, 162)
+  g.font = 'bold 46px Georgia, serif'
+  g.textAlign = 'center'
+  g.fillText('Зелёный дракон', 316, 105, 347)
+  g.fill(
+    new Path2D(
+      'M116 149 Q91 113 103 83 L117 92 L132 90 L136 72 L113 57 L115 46 L94 47 L64 21 L70 46 L44 38 L58 60 L33 56 L49 72 L26 86 L48 86 L30 110 L55 105 Q52 148 116 149 M99 59 L113 68 L100 67Z',
+    ),
+    'evenodd',
+  )
+  g.fillStyle = '#376936'
+  g.fill(new Path2D('M89 66 Q30 127 105 141 Q71 123 89 66'))
+  g.strokeRect(160, 43, 313, 1)
+  g.strokeRect(160, 131, 313, 1)
+  const map = new T.CanvasTexture(c)
+  map.colorSpace = T.SRGBColorSpace
+  return map
 }
