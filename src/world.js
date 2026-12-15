@@ -213,5 +213,6 @@ export function world(scene) {
   }
   plants.finish()
   finish()
+  obstacles.onPath = onPath
   return obstacles
 }

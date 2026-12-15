@@ -29,6 +29,7 @@ export function village(
   input,
   save,
   write,
+  audio,
   redraw,
 ) {
   const player = hero.root.position
@@ -76,6 +77,7 @@ export function village(
       toastEnd = 0
     }
     story.transition(room)
+    audio.transition(room)
     el('aside').hidden = true
     el('focus').hidden = true
   }
@@ -244,6 +246,7 @@ export function village(
     else if (entry.quest) {
       hero.root.rotation.y = bearing(player, obj)
       if (obj.lines) faceSpeaker(obj)
+      if (entry.quest.id === 'cups') audio.mug()
       story.perform(entry)
     } else if (obj.lines) {
       faceSpeaker(obj)
@@ -253,6 +256,7 @@ export function village(
     } else if (room) {
       hero.root.rotation.y = bearing(player, obj)
       hero.reach()
+      if (room.door.pub && obj.id.endsWith('-mug')) audio.mug()
       notify(obj.use())
     } else if (obj.actions) {
       const now = Date.now(),

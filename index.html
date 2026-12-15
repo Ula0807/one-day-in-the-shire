@@ -113,21 +113,44 @@
           <option value="medium" selected>Среднее</option>
           <option value="high">Высокое</option>
         </select>
-        <p>
-          Двигайтесь джойстиком слева. Нажмите «Шаг», чтобы бежать. Нажмите
-          «Бег», чтобы снова идти. Ведите пальцем справа, чтобы осмотреться.
-        </p>
-        <p>
-          На телефоне удобнее играть горизонтально. На компьютере используйте
-          WASD или стрелки, Shift и перетаскивание мышью.
-        </p>
+        <fieldset id="sound">
+          <legend>Звук</legend>
+          <label>Общая громкость
+            <input id="sound-master" type="range" min="0" max="100" />
+            <span aria-hidden="true"></span>
+          </label>
+          <label>Музыка
+            <input id="sound-music" type="range" min="0" max="100" />
+            <span aria-hidden="true"></span>
+          </label>
+          <label>Звуковые эффекты
+            <input id="sound-effects" type="range" min="0" max="100" />
+            <span aria-hidden="true"></span>
+          </label>
+          <label>Окружающий мир
+            <input id="sound-ambience" type="range" min="0" max="100" />
+            <span aria-hidden="true"></span>
+          </label>
+          <label class="meter"><input type="checkbox" id="sound-muted" /> Отключить звук</label>
+        </fieldset>
         <label class="meter"
           ><input type="checkbox" id="diag" /> Показывать статистику</label
         >
-        <p>
-          Подойдите к жителю или золотой искре. Нажмите действие справа. ↻
-          меняет цель. На клавиатуре — E, Q и I.
-        </p>
+        <details>
+          <summary>Как играть</summary>
+          <p>
+            Двигайтесь джойстиком слева. Нажмите «Шаг», чтобы бежать. Нажмите
+            «Бег», чтобы снова идти. Ведите пальцем справа, чтобы осмотреться.
+          </p>
+          <p>
+            На телефоне удобнее играть горизонтально. На компьютере используйте
+            WASD или стрелки, Shift и перетаскивание мышью.
+          </p>
+          <p>
+            Подойдите к жителю или золотой искре. Нажмите действие справа. ↻
+            меняет цель. На клавиатуре — E, Q и I.
+          </p>
+        </details>
         <button>Вернуться в игру</button>
         <button id="reset" type="button">Начать новый день</button>
       </form>
