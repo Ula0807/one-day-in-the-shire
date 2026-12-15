@@ -1,9 +1,11 @@
+import * as decor from './decor.js'
+import { combine } from './craft.js'
 import * as goods from './goods.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { builder } from './geometry.js'
 import { maps } from './materials.js'
-import { chart, haze, rug, windowGlass } from './roomPatterns.js'
+import { dial, chart, haze, rug, windowGlass } from './roomPatterns.js'
 
 const pi = Math.PI,
   sides = [-1, 1]
@@ -20,7 +22,9 @@ function roomForms() {
     plain: new T.BoxGeometry(),
     stone: new T.BoxGeometry(),
     glass: new T.CircleGeometry(1, 48),
-    light: new T.SphereGeometry(1, 9, 6),
+    clock: new T.CircleGeometry(1, 40),
+    waxLight: decor.flame(),
+    light: new T.CylinderGeometry(1, 1, 2, 6),
     shade: new T.PlaneGeometry(),
     halo: new T.PlaneGeometry(),
     tiny: new T.SphereGeometry(1, 6, 4),
@@ -48,6 +52,8 @@ function materials() {
     hoop: wood,
     stone,
     plaster: matte(maps['wall-c'], 3.8),
+    clock: matte(dial()),
+    waxLight: new T.MeshBasicMaterial({ vertexColors: true }),
     light: new T.MeshBasicMaterial(),
     glass: new T.MeshBasicMaterial({ map: windowGlass() }),
     shade: new T.MeshBasicMaterial({ ...soft, opacity: 0.73 }),
@@ -105,50 +111,23 @@ export function furnish(room) {
   light(-w + 1.5, 2.4, -1, 7, 6, 0xffe0ad)
   light(1, 3.35, 2.1, 8, 7)
   function flowers(x, y, z, k = 1) {
-    put('bowl', 0xa65131, x, y + 0.14 * k, z, 0.175 * k, 0.28 * k, 0.175 * k)
-    rod(0xe19a5f, x, y + 0.252 * k, z, 0.19 * k, 0.04 * k, 0.19 * k)
-    for (let i = 0; i < 7; i++) {
-      const a = i * 2.4,
-        dx = Math.sin(a) * k,
-        dz = Math.cos(a) * k,
-        h = y + (0.39 + 0.22 * rand()) * k
-      ball(
-        pick([0x507537, 0x899344, 0x456637]),
-        x + dx * 0.145,
-        h - 0.06 * k,
-        z + dz * 0.145,
-        0.072 * k,
-        0.21 * k,
-        0.042 * k,
-        0.93,
-        a,
-      )
-      if (i % 2 === 0) {
-        const u = x + dx * 0.2,
-          v = z + dz * 0.2
-        stick(0x638d3b, [x, y + 0.24 * k, z], [u, h, v], 0.011 * k, 'peg')
-        for (let j = 0; j < 5; j++)
-          ball(cream, u + 0.049 * k * Math.cos(j * 1.257), h + 0.045 * k * Math.sin(j * 1.257), v, 0.041 * k)
-        ball(0xeb9c22, u, h, v + 0.032 * k, 0.029 * k)
-      }
-    }
+    let angle = 0
+    for (let i = 0; i < 7; i++) angle += rand()
+    const red = k > 1 || x > 0
+    b.model(red ? 'poppies' : 'daisies', () => decor.flowers(red), x, y, z, k, angle)
   }
   function candle(x, y, z) {
-    rod(brass, x, y + 0.017, z, 0.13, 0.035, 0.13)
-    rod(cream, x, y + 0.14, z, 0.069, 0.242, 0.069)
-    put('light', 0xffefa0, x, y + 0.34, z, 0.041, 0.105, 0.041)
+    b.model('candlestick', decor.candlestick, x, y, z)
+    put('waxLight', 0xfff9cd, x, y + 0.287, z, 0.049, 0.097, 0.045)
     halo(x, y + 0.34, z, 0.91)
     put('halo', 0xffb03d, x, y + 0.038, z, 1.18, 1.18, 1, -pi / 2)
   }
   function lantern(x, y, z, top) {
-    const lamp = moving('lamp', x, y, z, ({ put }) => {
-      put('peg', iron, 0, (top - y) / 2, 0, 0.019, top - y, 0.019)
-      put('light', 0xffdf7a, 0, 0, 0, 0.17, 0.257, 0.17)
-      for (const s of sides) {
-        put('peg', iron, 0, s * 0.223, 0, 0.191, 0.058, 0.191)
-        for (const v of sides) put('peg', iron, s * 0.108, 0, v * 0.108, 0.015, 0.44, 0.015)
-      }
-      put('peg', brass, 0, 0.286, 0, 0.135, 0.082, 0.135)
+    const lamp = moving('lamp', x, y, z, (kit) => {
+      const { put } = kit
+      put('peg', iron, 0, (top - y + 0.32) / 2, 0, 0.018, top - y - 0.32, 0.018)
+      kit.model('lamp-frame', goods.frameLamp, 0, 0, 0, 1.53)
+      put('light', 0xffdf7a, 0, 0, 0, 0.17, 0.207, 0.17)
       put('halo', 0xff922c, 0, 0, 0.14, 1.62, 1.62, 1)
     })
     // A hanging lamp must never fill the frame when orbiting beside it.
@@ -319,24 +298,12 @@ export function furnish(room) {
     for (let j = -2; j <= 2; j++) put('stone', 0xd6bca3, x + 0.599 * j, 0.086, z + 0.36, 0.585, 0.172, 1.29)
     // Mantel clock with a brass bezel.
     put('post', dark, x, 2.51, z + 0.27, 0.394, 0.174, 0.394, pi / 2)
-    rod(cream, x, 2.51, z + 0.357, 0.32, 0.023, 0.32, pi / 2)
-    put('trim', brass, x, 2.51, z + 0.38, 0.342, 0.342, 0.412)
-    for (let i = 0; i < 12; i++) {
-      const a = (i * pi) / 6
-      put(
-        'plain',
-        iron,
-        x + 0.26 * Math.sin(a),
-        2.51 + 0.26 * Math.cos(a),
-        z + 0.374,
-        0.018,
-        0.052,
-        0.014,
-        0,
-        0,
-        -a,
-      )
-    }
+    put('clock', 0xffffff, x, 2.51, z + 0.375, 0.318, 0.318, 1)
+    put('trim', brass, x, 2.51, z + 0.378, 0.332, 0.332, 0.46)
+    put('trim', iron, x, 2.51, z + 0.371, 0.362, 0.362, 0.45)
+    box(dark, x, 2.194, z + 0.274, 0.833, 0.111, 0.319)
+    box(oak, x, 2.265, z + 0.274, 0.734, 0.052, 0.283)
+    for (const s of sides) ball(brass, x + 0.254 * s, 2.196, z + 0.434, 0.025)
     for (const u of [-0.123, 0.174]) stick(iron, [x, 2.51, z + 0.39], [x + u, 2.608, z + 0.39], 0.016, 'peg')
     ball(brass, x, 2.51, z + 0.406, 0.036)
     flowers(x + 1.12, 2.142, z + 0.15, 0.89)
@@ -354,17 +321,11 @@ export function furnish(room) {
     }
     put('plain', iron, x, 0.414, z + 0.681, 1.29, 0.061, 0.048)
     const fire = light(x, 0.84, z + 1.18, 5, 5.1, 0xff812a)
-    const flame = new T.SphereGeometry(1, 8, 9)
-    const pos = flame.attributes.position
-    for (let i = 0; i < pos.count; i++) {
-      const y = pos.getY(i),
-        r = (1 - y) * 0.485 + 0.09
-      pos.setXYZ(i, pos.getX(i) * r + 0.34 * y * y * y, y + 1, pos.getZ(i) * r)
+    for (let i = -4; i <= 4; i++) {
+      ball(0x482b1b, x + i * 0.168, 0.223, z + 0.595, 0.111, 0.064, 0.088)
+      put('waxLight', 0xe96932, x + i * 0.168, 0.261, z + 0.633, 0.086, 0.02, 0.061)
     }
-    const glow = []
-    for (let i = 0; i < pos.count; i++)
-      glow.push(...new T.Color(0xfffc92).lerp(new T.Color(0xff4b0d), pos.getY(i) * 0.45).toArray())
-    flame.setAttribute('color', new T.Float32BufferAttribute(glow, 3))
+    const flame = decor.flame()
     const tongues = new T.InstancedMesh(flame, new T.MeshBasicMaterial({ vertexColors: true }), 18)
     tongues.frustumCulled = false
     for (let i = 0; i < 18; i++) tongues.setColorAt(i, new T.Color(i % 2 ? 0xffffed : 0xff8e43))
@@ -381,6 +342,7 @@ export function furnish(room) {
         const n = i >> 1,
           a = t * 4.2 + n * 1.8
         dummy.position.set(x + (n - 4) * 0.15, 0.42, z + 0.275 + (i % 2) * 0.145)
+        dummy.rotation.y = Math.sin(n * 2.9) * 0.81
         dummy.rotation.z = 0.244 * Math.sin(a)
         dummy.scale.set(
           i % 2 ? 0.185 : 0.27,
@@ -428,26 +390,22 @@ export function furnish(room) {
           0.064,
         )
       }
-    if (kind === 'stool') put('post', oak, 0, 0.445, 0, 0.31, 0.12, 0.31)
-    else {
-      box(oak, 0, 0.38, 0, width, 0.13, depth)
-      put('smooth', green, 0, 0.459, 0, width * 0.97, 0.109, depth * 0.96)
+    for (const s of sides) box(dark, 0, 0.188, s * depth * 0.35, width * 0.7, 0.044, 0.043)
+    if (kind === 'stool') {
+      put('post', oak, 0, 0.445, 0, 0.31, 0.12, 0.31)
+      put('trim', brass, 0, 0.443, 0, 0.306, 0.306, 0.5, pi / 2)
+      put('smooth', green, 0, 0.503, 0, 0.452, 0.044, 0.452)
+    } else {
+      box(oak, 0, 0.357, 0, width, 0.114, depth)
       if (arm) {
-        put('smooth', green, 0, 0.99, -0.453, 1.21, 1.39, 0.31, -0.13)
-        put('smooth', 0x81904b, 0, 1.13, -0.32, 1.1, 1.02, 0.205, -0.13)
-        put('smooth', 0xe8a451, 0.21, 0.78, -0.127, 0.53, 0.53, 0.21, -0.19, 0, -0.18)
-        put('smooth', 0xad4f30, -0.26, 1.419, -0.277, 0.46, 0.54, 0.08, -0.13)
-        put('smooth', 0xad4f30, -0.26, 1.669, -0.515, 0.46, 0.09, 0.49)
-        for (const y of [1.19, 1.24, 1.52])
-          put('plain', brass, -0.26, y, -0.235 - (y - 1.42) * 0.13, 0.46, 0.018, 0.012)
-        for (const s of sides) {
-          put('smooth', green, 0.52 * s, 0.56, 0, 0.24, 0.63, 1.03)
-          put('post', 0x81904b, 0.52 * s, 0.816, 0, 0.146, 1.039, 0.146, pi / 2)
-          ball(brass, 0.52 * s, 0.816, 0.526, 0.052, 0.052, 0.023)
+        b.model('armchair', decor.armchair, 0, 0, 0)
+      } else {
+        put('smooth', green, 0, 0.462, 0, width * 0.976, 0.112, depth * 0.96)
+        for (const s of sides) ball(brass, s * width * 0.4, 0.349, depth / 2, 0.017)
+        if (!bench) {
+          for (const s of sides) box(dark, s * 0.235, 0.783, -0.256, 0.07, 0.85, 0.07)
+          for (let j = 0; j < 2; j++) box(oak, 0, 0.924 + 0.197 * j, -0.256, 0.608, 0.138, 0.093)
         }
-      } else if (!bench) {
-        for (const s of sides) box(dark, s * 0.235, 0.783, -0.256, 0.07, 0.85, 0.07)
-        for (let j = 0; j < 2; j++) box(oak, 0, 0.924 + 0.197 * j, -0.256, 0.608, 0.138, 0.093)
       }
     }
     frame()
@@ -464,11 +422,7 @@ export function furnish(room) {
     })
   }
   function mug(x, y, z, color = cream, place = b) {
-    place.put('bowl', color, x, y + 0.107, z, 0.104, 0.213, 0.104)
-    place.put('peg', 0x763715, x, y + 0.209, z, 0.091, 0.012, 0.091)
-    place.put('trim', brass, x, y + 0.212, z, 0.105, 0.105, 0.105, pi / 2)
-    place.put('trim', color, x + 0.1, y + 0.11, z, 0.067, 0.067, 0.36)
-    place.put('tiny', green, x, y + 0.11, z + 0.086, 0.027, 0.063, 0.01, 0, 0, -0.47)
+    place.model('porcelain-' + color, () => decor.cup(color, !pub), x, y, z)
   }
   // Only moving props need their own batches.
   function moving(name, x, y, z, draw) {
@@ -523,7 +477,7 @@ export function furnish(room) {
         rod(oak, 0.47 * s, 0.1, 0.47 * v, 0.109, 0.115, 0.109)
       }
     put('post', dark, 0, top - 0.134, 0, 0.86, 0.12, 0.86)
-    put('post', oak, 0, top - 0.069, 0, 0.95, 0.138, 0.95)
+    b.model('tabletop', decor.tabletop, 0, top, 0)
     put('trim', brass, 0, top - 0.044, 0, 0.945, 0.945, 0.6, pi / 2)
     if (pub) {
       put('plain', green, 0, top + 0.011, 0, 0.584, 0.022, 1.9)
@@ -540,36 +494,17 @@ export function furnish(room) {
       marker(id + '-cup', x + 0.45, top, z - 0.497)
       target(id, x, z, parts, 'Осмотреть стол', 'На столе свежий хлеб и ягодный пирог', 1.45, 1.99)
     } else {
-      const y = top + 0.224
-      put('ball', cream, 0, y, -0.24, 0.281, 0.245, 0.281)
-      rod(brass, 0, y + 0.199, -0.24, 0.16, 0.03, 0.16)
-      ball(cream, 0, y + 0.231, -0.24, 0.148, 0.055, 0.148)
-      ball(brass, 0, y + 0.31, -0.24, 0.054)
-      put('trim', cream, -0.254, y, -0.24, 0.147, 0.147, 0.68)
-      stick(cream, [0.162, y - 0.049, -0.24], [0.411, y + 0.149, -0.24], 0.083, 'log')
-      for (let i = 0; i < 5; i++)
-        ball(
-          green,
-          (i - 2) * 0.048,
-          y + 0.041 * Math.sin(i * 3.9),
-          0.035,
-          0.029,
-          0.063,
-          0.012,
-          0,
-          0,
-          i % 2 ? 0.54 : -0.54,
-        )
+      b.model('teapot', decor.teapot, 0, top, -0.24)
       pie(0.539, top, 0.191)
-      rod(cream, 0, top + 0.019, 0.487, 0.22, 0.038, 0.22)
+      b.model('biscuitPlate', () => goods.plate(0.226), 0, top, 0.487)
       for (let i = 0; i < 3; i++) {
         const u = 0.104 * Math.sin(i * 2.09),
           v = 0.487 + 0.104 * Math.cos(i * 2.09)
-        rod(0xe89349, u, top + 0.068, v, 0.094, 0.051, 0.094)
+        ball(0xe89349, u, top + 0.051, v, 0.091, 0.039, 0.091)
         for (let j = 0; j < 4; j++)
-          ball(iron, u + 0.047 * Math.sin(j * 1.57), top + 0.09, v + 0.047 * Math.cos(j * 1.57), 0.014)
+          ball(iron, u + 0.047 * Math.sin(j * 1.57), top + 0.079, v + 0.047 * Math.cos(j * 1.57), 0.014)
       }
-      mug(-0.56, top, -0.339)
+      b.model('teaFar', () => decor.cup(cream, true), -0.638, top, -0.338, 1, pi)
       marker('tea-plate', x + 0.51, top, z - 0.44)
       marker('tea-cup', x - 0.152, top, z + 0.164)
       target(
@@ -591,6 +526,7 @@ export function furnish(room) {
     function books(x, z, a, id) {
       const parts = room.row(x, z, a ? 0.51 : 2.08, a ? 2.08 : 0.51, true)
       frame(x, 0, z, a)
+      const volumes = []
       box(iron, 0, 1.3, -0.17, 2, 2.59, 0.131)
       for (const s of sides) box(dark, s * 0.971, 1.251, 0, 0.102, 2.5, 0.481)
       for (let i = 0; i < 6; i++) {
@@ -601,13 +537,13 @@ export function furnish(room) {
           const width = 0.083 + 0.091 * rand(),
             h = 0.254 + rand() * 0.138,
             dz = 0.18 + rand() * 0.043
-          put('plain', pick(bindings), u + width / 2, y + 0.039 + h / 2, dz - 0.137, width, h, 0.274)
-          for (const v of [0.196, 0.771])
-            put('plain', brass, u + width / 2, y + 0.039 + h * v, dz, width * 0.82, 0.014, 0.009)
+          volumes.push(decor.book(width, h, pick(bindings)).translate(u + width / 2, y + 0.039, dz))
           u += width + 0.013
         }
       }
-      flowers(-0.61, 2.54, 0, 0.8)
+      b.model(id + '-volumes', () => combine(volumes), 0, 0, 0)
+      box(dark, 0, 2.568, 0, 2.162, 0.069, 0.574)
+      flowers(-0.61, 2.603, 0, 0.8)
       frame()
       target(
         id,
@@ -729,25 +665,13 @@ export function furnish(room) {
     frame(-w + 0.576, 0, -1, pi / 2)
     box(dark, 0, 0.438, 0, 4, 0.876, 0.825)
     box(oak, 0, 0.901, 0, 4.111, 0.102, 0.976)
-    for (const j of [-1, 0, 1]) barrel(j, 1.367, 0, true)
+    for (const j of [-1, 0, 1]) barrel(j, 1.389, 0, true)
+    box(dark, 0, 1.932, -0.204, 3.911, 0.068, 0.445)
     box(oak, 0, 2.008, -0.18, 3.98, 0.131, 0.48)
     for (let j = -4; j <= 4; j++) mug(j * 0.413, 2.074, -0.17, j % 2 ? cream : green)
     for (const s of sides) {
-      flowers(s * 1.717, 0.96, 0)
-      for (let i = 0; i < 10; i++) {
-        ball(
-          i % 2 ? 0x7d9137 : 0x516e38,
-          s * (1.79 + 0.096 * Math.sin(2 * i)),
-          2.86 - i * 0.103,
-          -0.021,
-          0.096,
-          0.164,
-          0.061,
-          0,
-          0,
-          i % 2 ? 0.79 : -0.79,
-        )
-      }
+      flowers(s * 1.717, 0.953, 0)
+      b.model('vine', decor.vine, s * 1.82, 2.074, -0.028, 1, s * 0.14)
     }
     frame()
     const rack = room.row(-w + 0.576, -1, 0.995, 4.036, true)
@@ -760,6 +684,9 @@ export function furnish(room) {
     box(dark, 0, 0.152, 0.39, 4.416, 0.111, 0.132)
     box(oak, 0, 1.054, 0, 4.583, 0.163, 0.98)
     put('plain', green, 0, 1.143, 0, 4.418, 0.018, 0.381)
+    box(dark, 0, 0.928, 0.407, 4.412, 0.097, 0.114)
+    put('plain', brass, 0, 1.062, 0.492, 4.551, 0.019, 0.012)
+    for (const s of sides) for (const y of [0.156, 0.926]) ball(brass, s * 2.093, y, 0.465, 0.026)
     flowers(1.94, 1.154, 0, 0.998)
     bread(-1.788, 1.152, 0.063)
     for (const s of sides) candle(1.29 * s, 1.152, 0)
@@ -832,25 +759,7 @@ export function furnish(room) {
     ]) {
       const y = 0.388
       for (const s of sides) stick(iron, [u + s * 0.224, y, 0.22], [u, y + 0.71, -0.25], 0.044, 'peg')
-      for (const [v, r] of [
-        [0.32, 0.361],
-        [0.69, 0.258],
-      ])
-        put('ball', c, u, y + v * k, 0, r * k, r * 0.93 * k, 0.134)
-      rod(iron, u, y + 0.54 * k, 0.134, 0.108 * k, 0.019, 0.108 * k, pi / 2)
-      box(dark, u, y + 1.18 * k, 0, 0.124, 0.976 * k, 0.135)
-      box(oak, u, y + 1.637 * k, 0, 0.172, 0.31 * k, 0.158)
-      for (const s of sides) {
-        for (let j = 0; j < 3; j++) ball(brass, u + 0.109 * s, y + (1.554 + 0.087 * j) * k, 0, 0.034)
-        stick(
-          cream,
-          [u + s * 0.034, y + 0.198 * k, 0.138],
-          [u + s * 0.034, y + 1.654 * k, 0.087],
-          0.006,
-          'peg',
-        )
-      }
-      box(iron, u, y + 0.211 * k, 0.14, 0.212, 0.049, 0.039)
+      b.model('guitar-' + c, () => decor.guitar(c), u, y, 0, k, -0.09)
     }
     frame()
     room.row(x, z, 4.465, 2.109)
@@ -865,14 +774,15 @@ export function furnish(room) {
           put('bowl', [green, 0xf5c15d, 0xc85736][(i + 12) % 3], i * 0.456, y - 0.176, z, 0.181, 0.35, 0.024)
         }
     })
-    const extra = moving('lanterns', 0, 0, 0, ({ put }) => {
+    const extra = moving('lanterns', 0, 0, 0, ({ put, model }) => {
       for (const s of sides)
         for (const v of sides) {
           const x = 2.58 * s,
             z = 2.782 * v
           marker('lantern-' + s + '-' + v, x, 3.236, z)
           put('peg', iron, x, 3.58, z, 0.026, 0.733, 0.026)
-          put('light', 0xffc95b, x, 3.106, z, 0.194, 0.256, 0.194)
+          model('lamp-frame', goods.frameLamp, x, 3.106, z, 1.68)
+          put('light', 0xffc95b, x, 3.106, z, 0.185, 0.217, 0.185)
           put('halo', 0xff923b, x, 3.106, z, 1.528, 1.528, 1)
         }
     })

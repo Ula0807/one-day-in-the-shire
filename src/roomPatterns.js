@@ -41,11 +41,7 @@ export function windowGlass() {
       c.beginPath()
       c.moveTo(0, 512)
       for (let x = 0; x <= 512; x += 4) {
-        const y =
-          236 +
-          j * 43 +
-          32 * Math.sin(x * 0.012 + j * 4) +
-          13 * Math.cos(x * 0.023 + j)
+        const y = 236 + j * 43 + 32 * Math.sin(x * 0.012 + j * 4) + 13 * Math.cos(x * 0.023 + j)
         c.lineTo(x, y)
         if (j === 3 && x % 32 === 0) {
           c.fillStyle = '#455a39'
@@ -103,9 +99,7 @@ export function chart() {
     c.lineWidth = 3
     c.strokeRect(15, 15, 482, 482)
     c.strokeRect(21, 21, 470, 470)
-    const river = new Path2D(
-      'M380 20 Q410 107 293 130 T265 258 Q315 298 213 355 T186 493',
-    )
+    const river = new Path2D('M380 20 Q410 107 293 130 T265 258 Q315 298 213 355 T186 493')
     c.strokeStyle = '#668479'
     c.lineWidth = 6
     c.stroke(river)
@@ -150,5 +144,19 @@ export function chart() {
       c.fill(new Path2D('M-7 0 L0 -43 L7 0 Z'))
     }
     disc(c, 0, 0, 10, '#c78535')
+  })
+}
+export function dial() {
+  return paint(256, (c) => {
+    disc(c, 256, 256, 256, '#ffe7b0')
+    c.fillStyle = '#452315'
+    c.font = 'bold 54px Georgia, serif'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    for (let i = 0; i < 60; i++) {
+      const a = (tau * i) / 60
+      if (i % 5 === 0) c.fillText(String(i ? i / 5 : 12), 256 + 196 * Math.sin(a), 256 - 196 * Math.cos(a))
+      disc(c, 256 + 235 * Math.sin(a), 256 - 235 * Math.cos(a), i % 5 === 0 ? 6 : 3, '#765132')
+    }
   })
 }
