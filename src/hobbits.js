@@ -1,3 +1,4 @@
+import { portrait } from './portrait.js'
 import * as T from 'three'
 import { sculpt } from './models.js'
 
@@ -444,12 +445,19 @@ export function hobbit(root, id) {
     apron = id === 'ruta'
   const body = joint(root),
     head = joint(root, 0, 1.22, 0),
-    eyes = joint(root, 0, 1.259, 0, small)
+    eyes = woman ? new T.Bone() : joint(root, 0, 1.259, 0, small)
+  if (woman) {
+    eyes.position.y = 1.259
+    root.add(eyes)
+  }
   const legs = [],
     arms = []
   root.scale.set(p.width, p.stature, 1)
-  face(head, eyes, p, id)
-  hair(head, p, id)
+  if (woman) portrait(head, p)
+  else {
+    face(head, eyes, p, id)
+    hair(head, p, id)
+  }
   body(skin, 0, 0.986, 0, 0.112, 0.128, 0.116)
   garment(body, p.vest, [
     [0.436, 0.255, 0.188],
@@ -645,7 +653,7 @@ export function hobbit(root, id) {
       )
   }
 
-  const eyeJoint = eyes.done(),
+  const eyeJoint = woman ? eyes : eyes.done(),
     headJoint = head.done()
   const proportions = {
     ada: [1.04, 0.96, 1.04],
@@ -656,7 +664,7 @@ export function hobbit(root, id) {
     hero: [0.97, 1.01, 1],
   }[id]
   headJoint.children[0].geometry.scale(...proportions)
-  eyeJoint.children[0].geometry.scale(...proportions)
+  if (!woman) eyeJoint.children[0].geometry.scale(...proportions)
   return { body: body.done(), head: headJoint, eyes: eyeJoint, arms, legs }
 }
 // Attach after binding so the eye geometry keeps the head pivot while blinking.

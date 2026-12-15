@@ -26,3 +26,29 @@ test('Стопы Ульяны остаются над землёй на прот
     }
   }
 })
+
+test('Ульяна сохраняет одну сетку, семь костей и моргание на атласе', () => {
+  const hero = createHero()
+  const meshes = []
+  hero.root.traverse((node) => {
+    if (node.isSkinnedMesh) meshes.push(node)
+  })
+  assert.equal(meshes.length, 1)
+  const [skin] = meshes
+  assert.equal(skin.skeleton.bones.length, 7)
+  assert.ok(skin.geometry.index.count / 3 <= 17000)
+  for (const attr of Object.values(skin.geometry.attributes)) {
+    assert.ok(attr.array.every(Number.isFinite))
+  }
+
+  const shader = { uniforms: {}, fragmentShader: '' }
+  skin.material.onBeforeCompile(shader)
+  const { lid } = shader.uniforms
+  assert.equal(lid.value, 0)
+  hero.animate(2.7575, 0, false)
+  assert.ok(lid.value > 0 && lid.value < 5)
+  hero.animate(0.0475, 0, false)
+  assert.equal(lid.value, 5)
+  hero.animate(0.1, 0, false)
+  assert.equal(lid.value, 0)
+})

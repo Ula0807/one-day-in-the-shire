@@ -21,13 +21,14 @@ export async function loadMaterials() {
     'stone-n',
     'brick-c',
     'plants',
+    'ulyana',
   ]
   await Promise.all(
     keys.map(async (key) => {
       const tex = await loader.loadAsync(
         import.meta.env.BASE_URL + 'materials/' + key + '.webp',
       )
-      if (key.endsWith('-c') || key === 'plants')
+      if (key.endsWith('-c') || key === 'plants' || key === 'ulyana')
         tex.colorSpace = T.SRGBColorSpace
       tex.wrapS = tex.wrapT = T.RepeatWrapping
       if (key.startsWith('wood')) {

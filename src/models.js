@@ -42,6 +42,7 @@ export function bindFigure(root, material = cloth) {
   const joints = [...root.children]
   const parts = joints.map((joint, index) => {
     const part = joint.children[0]
+    if (!part) return null // A control bone can drive a material instead of a mesh.
     joint.remove(part)
     const geo = part.geometry
     geo.translate(...joint.position.toArray())
@@ -56,7 +57,7 @@ export function bindFigure(root, material = cloth) {
     geo.setAttribute('skinWeight', new T.BufferAttribute(weights, 4))
     return geo
   })
-  const model = new T.SkinnedMesh(mergeGeometries(parts), material)
+  const model = new T.SkinnedMesh(mergeGeometries(parts.filter(Boolean)), material)
   root.add(model)
   root.updateMatrixWorld(true)
   model.bind(new T.Skeleton(joints))

@@ -1,0 +1,211 @@
+import * as T from 'three'
+import { maps } from './materials.js'
+import { waves } from './waves.js'
+
+// Body UVs use the cloth atlas. The second UV square is the painted head.
+// The original blink bone selects a matching strip of the face texture.
+export function portraitMaterial(base, eyes) {
+  const material = base.clone()
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.portrait = { value: maps.ulyana }
+    shader.uniforms.lid = {
+      get value() {
+        return Math.round((1 - eyes.scale.y) * 5)
+      },
+    }
+    shader.fragmentShader =
+      'uniform sampler2D portrait;\nuniform float lid;\n' +
+      shader.fragmentShader
+        .replace(
+          '#include <map_fragment>',
+          `
+    vec2 portraitDx=dFdx(vMapUv),portraitDy=dFdy(vMapUv);
+    if(vMapUv.x>1.){
+      vec2 p=vec2(vMapUv.x-1.,1.-vMapUv.y)*1024.;
+      if(lid>0. && abs(p.x-336.)<206. && abs(p.y-295.)<56.){
+        p+=vec2(mod(lid,2.)*512.-80.,427.+floor(lid*.5)*120.);
+      }
+      diffuseColor*=textureGrad(portrait,vec2(p.x,1024.-p.y)/1024.,portraitDx,portraitDy);
+    }else{
+      #include <map_fragment>
+    }`,
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `
+    if(vMapUv.x>1.){
+      // A soft ramp retains the hue and brightness of local lights.
+      vec3 irradiance=outgoingLight/max(diffuseColor.rgb,vec3(.001));
+      float key=dot(irradiance,vec3(.3,.55,.15));
+      float level=.54+.42*smoothstep(.43,1.08,key);
+      outgoingLight=mix(outgoingLight,diffuseColor.rgb*level*irradiance/max(.35,key),.34);
+    }
+    #include <opaque_fragment>`,
+        )
+  }
+  return material
+}
+
+const { sin, cos, PI, exp } = Math
+const white = new T.Color()
+function surface() {
+  const vertices = [],
+    colors = [],
+    uv = [],
+    indices = []
+  function add(x, y, z, u, v, c = white) {
+    vertices.push(x, y, z)
+    colors.push(c.r, c.g, c.b)
+    uv.push(1 + u / 1024, 1 - v / 1024)
+  }
+  function sew(start, n, flip = false) {
+    for (let i = 0; i < n; i++) {
+      const k = start + i,
+        l = start + ((i + 1) % n)
+      if (flip) indices.push(k, k + n, l, l, k + n, l + n)
+      else indices.push(k, l, k + n, l, l + n, k + n)
+    }
+  }
+  function finish(n, flip = false) {
+    const end = vertices.length / 3 - n
+    for (let i = 1; i < n - 1; i++) {
+      if (flip) indices.push(0, i, i + 1, end, end + i + 1, end + i)
+      else indices.push(0, i + 1, i, end, end + i, end + i + 1)
+    }
+
+    const geo = new T.BufferGeometry()
+    for (const [key, data, size] of [
+      ['position', vertices, 3],
+      ['color', colors, 3],
+      ['uv', uv, 2],
+    ])
+      geo.setAttribute(key, new T.Float32BufferAttribute(data, size))
+    geo.setIndex(indices)
+    geo.computeVertexNormals()
+    return geo
+  }
+  return { add, sew, finish }
+}
+
+// Sculpted horizontal sections in millimetres. Each row describes the jaw
+// or cranium width, the face plane and the depth of the back of the skull.
+const sections = [
+  [-269, 10, 75, 47],
+  [-265, 41, 108, 5],
+  [-251, 77, 143, -27],
+  [-227, 113, 166, -66],
+  [-194, 150, 180, -110],
+  [-170, 172, 184, -138],
+  [-145, 193, 194, -161],
+  [-129, 205, 202, -177],
+  [-118, 213, 205, -184],
+  [-105, 221, 207, -192],
+  [-88, 231, 210, -203],
+  [-73, 240, 211, -210],
+  [-63, 244, 213, -214],
+  [-55, 247, 215, -217],
+  [-45, 249, 217, -220],
+  [-36, 251, 219, -222],
+  [-25, 253, 221, -225],
+  [-10, 255, 222, -228],
+  [5, 256, 222, -231],
+  [25, 257, 223, -234],
+  [43, 258, 225, -235],
+  [61, 258, 227, -236],
+  [85, 257, 228, -235],
+  [115, 254, 225, -231],
+  [150, 245, 219, -223],
+  [187, 229, 205, -208],
+  [221, 205, 184, -190],
+  [255, 166, 148, -157],
+  [279, 127, 116, -128],
+  [295, 84, 78, -89],
+  [305, 33, 26, -42],
+  [307, 4, -3, -12],
+]
+function skull() {
+  const { add, sew, finish } = surface()
+  const n = 44
+  sections.forEach(([y, width, f, b], j) => {
+    for (let i = 0; i < n; i++) {
+      const bAngle = (2 * PI * i) / n,
+        a = bAngle - 0.42 * sin(bAngle),
+        x = width * sin(a),
+        d = cos(a)
+      const bell = (cx, cy, w, h) =>
+        exp(-(((Math.abs(x) - cx) / w) ** 2 + ((y - cy) / h) ** 2))
+      const relief =
+        13 * bell(0, 12, 25, 76) +
+        28 * bell(0, -38, 30, 31) +
+        9 * bell(23, -49, 15, 16) +
+        9 * bell(130, -47, 76, 53) -
+        10 * bell(99, 34, 73, 55) +
+        6 * bell(0, -122, 72, 23) +
+        8 * bell(0, -192, 72, 39)
+      const z =
+        (f + b) / 2 +
+        ((f - b) / 2) * (d > 0 ? d * (1 + 0.14 * (1 - d * d)) : d) +
+        relief * T.MathUtils.smoothstep(d, 0.15, 0.6)
+      add(
+        x / 1000,
+        y / 1000,
+        z / 1000,
+        336 + 1.08 * (d < 0 ? Math.sign(x || 1) * 250 : x),
+        Math.max(7, 332 - 1.08 * y),
+      )
+    }
+    if (j) sew((j - 1) * n, n)
+  })
+  const geo = finish(n)
+  // Soften the diffuse falloff across the cheeks without flattening the nose.
+  const normal = geo.attributes.normal,
+    v = new T.Vector3()
+  for (let i = 0; i < normal.count; i++) {
+    v.fromBufferAttribute(normal, i)
+    if (v.z > 0) {
+      v.z += 0.28 * v.z
+      v.normalize()
+      normal.setXYZ(i, v.x, v.y, v.z)
+    }
+  }
+  return geo
+}
+function ear(side) {
+  const { add, sew, finish } = surface()
+  const rings = [
+    [0.04, -0.023, 0xd39872],
+    [0.87, -0.019, 0xcf8e69],
+    [1, 0.002, 0xf6be96],
+    [0.91, 0.019, 0xffd3aa],
+    [0.71, 0.023, 0xffc19b],
+    [0.56, 0.014, 0xd98169],
+    [0.37, 0.009, 0xc5775e],
+    [0.18, 0.014, 0xf1ad87],
+    [0.01, 0.015, 0xe89b76],
+  ]
+  const n = 12
+  rings.forEach(([r, depth, tone], j) => {
+    for (let i = 0; i < n; i++) {
+      const a = (2 * PI * i) / n,
+        u = cos(a) * r,
+        v = sin(a) * r
+      const x = 0.267 + 0.052 * u + 0.018 * v + 0.009 * u * v
+      const y = -0.015 + 0.072 * v + 0.012 * u
+      add(
+        side * x,
+        y,
+        0.049 + depth - 0.031 * u,
+        610,
+        322,
+        new T.Color(tone).multiply(new T.Color().setRGB(1.09, 1.93, 3.38)),
+      )
+    }
+    if (j) sew((j - 1) * n, n, side < 0)
+  })
+  return finish(n, side < 0)
+}
+export function portrait(head, p) {
+  head.geometry(skull())
+  for (const side of [-1, 1]) head.geometry(ear(side))
+  waves(head, p.hair)
+}
