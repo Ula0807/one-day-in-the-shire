@@ -1,3 +1,4 @@
+import { nextJoys } from './joys.js'
 import { restoreStory } from './story.js'
 import { fresh, harvest, items } from './play.js'
 export const slot = 'shire.walk'
@@ -30,6 +31,12 @@ export function restore(raw, now = Date.now()) {
   )
     data.sound = saved.sound
   if (Array.isArray(saved.achievements)) data.achievements = saved.achievements
+  if (
+    saved.joys &&
+    typeof saved.joys === 'object' &&
+    !Array.isArray(saved.joys)
+  )
+    data.joys = saved.joys
   if (valid(saved.total)) data.total = saved.total
   if (['low', 'medium', 'high'].includes(saved.quality))
     data.quality = saved.quality
@@ -48,6 +55,7 @@ export function newDay(save) {
   day.story.pets = save.story.pets
   return {
     ...day,
+    ...(save.joys && { joys: nextJoys(save.joys) }),
     quality,
     running,
     diagnostics,

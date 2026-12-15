@@ -1,3 +1,6 @@
+import { joyUI } from './joyUI.js'
+import { reaction } from './joys.js'
+import { relics } from './relics.js'
 import { campaign, goods, itemDetails } from './campaign.js'
 import { lines } from './dialogues.js'
 import { recipe, signal } from './story.js'
@@ -42,7 +45,10 @@ export function village(
     speaker
   const rooms = new Map()
   let room, doorstep
+  const joy = joyUI(save, write, input)
+  const secrets = relics(scene, save)
   const story = campaign({
+    joys: joy.log,
     scene,
     player,
     actors,
@@ -76,6 +82,9 @@ export function village(
       rig.transition(null, angle, player)
       toastEnd = 0
     }
+    joy.pause()
+    secrets.transition(room)
+    joy.log.door(room?.door.id)
     story.transition(room)
     audio.transition(room)
     el('aside').hidden = true
@@ -87,8 +96,20 @@ export function village(
     el('quote').textContent = line(speaker, save)
     write()
   }
-  el('next').onclick = talk
-  el('leave').onclick = () => chat.close()
+  let reply
+  function confirmLine() {
+    if (!chat.open) return
+    joy.log.talk(speaker.id, reply)
+    reply = null
+  }
+  el('next').onclick = () => {
+    confirmLine()
+    talk()
+  }
+  el('leave').onclick = () => {
+    confirmLine()
+    chat.close()
+  }
   function faceSpeaker(a) {
     input.reset()
     const spot = dialogueSpot(player, a, room || obstacles, story.extra)
@@ -190,6 +211,7 @@ export function village(
     })
   el('reset').onclick = () => el('confirm').showModal()
   el('erase').onclick = () => {
+    joy.pause()
     if (persist(newDay(save))) location.reload()
     else {
       el('confirm').close()
@@ -202,7 +224,7 @@ export function village(
     const list = nearby(
       player,
       rig.yaw,
-      [...(room ? room.targets : targets), ...story.extra],
+      [...(room ? room.targets : targets), ...story.extra, ...secrets.targets],
       room?.circles || obstacles.circles,
       save,
       Date.now(),
@@ -251,13 +273,22 @@ export function village(
     } else if (obj.lines) {
       faceSpeaker(obj)
       speaker = obj
-      talk()
+      reply = reaction(save, obj.id)
+      if (reply) {
+        el('speaker').textContent = obj.name
+        el('quote').textContent = reply.text
+      } else talk()
       chat.showModal()
+    } else if (obj.relic) {
+      hero.root.rotation.y = bearing(player, obj)
+      if (obj.remove) hero.reach()
+      joy.interact(obj)
     } else if (room) {
       hero.root.rotation.y = bearing(player, obj)
       hero.reach()
       if (room.door.pub && obj.id.endsWith('-mug')) audio.mug()
       notify(obj.use())
+      if (obj.id === 'tea-mug') joy.log.tea()
     } else if (obj.actions) {
       const now = Date.now(),
         before = obj.ready
@@ -268,11 +299,11 @@ export function village(
       if (before !== obj.ready) {
         hero.root.rotation.y = bearing(player, obj)
         hero.reach()
-        write()
+        joy.log.commit()
       }
     } else if (take(save, obj, Date.now())) {
       hero.reach()
-      write()
+      joy.log.gather(obj.kind)
       signal('item', obj.kind)
       const n = Object.keys(recipe).indexOf(obj.kind)
       notify(
@@ -329,17 +360,26 @@ export function village(
     node.style.left = ((tip.x + 1) * innerWidth) / 2 + 'px'
     node.style.top = ((1 - tip.y) * innerHeight) / 2 + 'px'
   }
-  function tick(dt) {
+  let lastX = player.x,
+    lastZ = player.z
+  function tick(dt, elapsed) {
     const now = Date.now()
     camera.updateMatrixWorld()
     story.tick(dt)
+    joy.tick(elapsed, now > toastEnd)
+    if (!room && (player.x !== lastX || player.z !== lastZ)) {
+      lastX = player.x
+      lastZ = player.z
+      secrets.update(player)
+      if (!seated) joy.log.visit(player)
+    }
     if (room) {
       room.tick(dt, camera.position)
       update()
       el('toast').hidden = now > toastEnd
       project(
         el('focus'),
-        selected?.quest ? null : selected?.obj,
+        selected?.quest || selected?.obj?.relic ? null : selected?.obj,
         selected?.obj?.marker ?? 1.32,
       )
       return
@@ -369,7 +409,7 @@ export function village(
     drawFinds(save, player, now)
     update()
     el('toast').hidden = now > toastEnd
-    const obj = selected?.quest ? null : selected?.obj
+    const obj = selected?.quest || selected?.obj?.relic ? null : selected?.obj
     project(
       el('focus'),
       obj === subject && !aside.hidden ? null : obj,
@@ -377,6 +417,7 @@ export function village(
     )
   }
   function canMove(x, z) {
+    if (!secrets.clear(room, player, x, z)) return false
     for (const a of room ? story.extra : story.street) {
       if (a.kind === 'hen') continue
       const next = (x - a.x) ** 2 + (z - a.z) ** 2

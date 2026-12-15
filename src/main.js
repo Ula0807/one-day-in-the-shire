@@ -120,7 +120,7 @@ async function start() {
       audio.move(dt, Math.hypot(p.x - oldX, p.z - oldZ), fast)
       hero.animate(dt, speed, game.seated)
       rig.update(p, dt, game.seated)
-      game.tick(dt)
+      game.tick(dt,elapsed)
       // Limit idle animation updates while keeping input responsive.
       if (speed || previous.angleTo(camera.quaternion) > 0.0001) settle = 0.65
       const quality = scene.userData.quality

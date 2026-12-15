@@ -1,0 +1,177 @@
+import * as T from 'three'
+import { form, combine, finish } from './craft.js'
+import { rim, block } from './goods.js'
+import { haze } from './roomPatterns.js'
+import { height } from './terrain.js'
+import { models, stone } from './keepsakes.js'
+
+function stump() {
+  return combine(
+    form(
+      [
+        [-0.17, 0.392],
+        [0.035, 0.373],
+        [0.137, 0.297],
+        [0.451, 0.264],
+        [0.472, 0.237, 0.237, 0, 0xeab773],
+        [0.472, 0],
+      ],
+      0x895134,
+      16,
+      1,
+      (p, c, a, t) => {
+        p.x += 0.028 * (1 - t) * Math.sin(5 * a)
+        c.multiplyScalar(0.84 + 0.13 * Math.cos(8 * a))
+      },
+    ),
+    ...[0.065, 0.125, 0.202].map((r) => rim(0xbb7740, 0.472, r, 0.004)),
+  )
+}
+function nest() {
+  return combine(
+    stone(0.282, 0.17, 0.236),
+    stone(0.153, 0.277, 0.167, 0x867969).translate(-0.239, 0, -0.146),
+    stone(0.21, 0.231, 0.131, 0x827464).translate(0.195, 0, -0.162),
+    stone(0.131, 0.109, 0.147).translate(0.234, 0, 0.128),
+  )
+}
+function rest() {
+  return combine(
+    block(0x875338, 0, 0.38, 0, 0.594, 0.083, 0.46, 1),
+    ...[-1, 1].flatMap((s) =>
+      [-1, 1].map((t) =>
+        block(0x72432d, 0.227 * s, 0.17, 0.15 * t, 0.054, 0.34, 0.06, 1),
+      ),
+    ),
+  )
+}
+
+export function relics(scene, save) {
+  const shade = new T.MeshBasicMaterial({
+    map: haze(),
+    color: 0x261509,
+    transparent: true,
+    opacity: 0.65,
+    depthWrite: false,
+  })
+  const metal = new T.MeshPhongMaterial({
+    vertexColors: true,
+    specular: 0xffdd97,
+    shininess: 27,
+  })
+  const solids = []
+  const outdoor = [],
+    library = [],
+    roots = []
+  let active = outdoor,
+    furnished = false
+  function place(id, x, z, y = 0, base, room) {
+    const root = new T.Group()
+    root.position.set(x, room ? 0 : height(x, z), z)
+    root.name = 'spot-' + id
+    ;(room?.scene || scene).add(root)
+    if (!room) roots.push(root)
+    const radius = {
+      scarecrow: 0.38,
+      grave: 0.55,
+      wooden_sheep: 0.45,
+      bilbo_book: 0.45,
+    }[id]
+    if (radius) solids.push({ x, z, radius, room })
+    if (base) root.add(new T.Mesh(base, finish))
+    if (save.joys.found.includes(id)) return
+    const mesh = new T.Mesh(
+      models[id](),
+      id === 'mysterious_ring' || id === 'dragon_coin' ? metal : finish,
+    )
+    mesh.name = id
+    mesh.position.y = y
+    // Rest the loose objects along the terrain slope, with a soft contact shadow.
+    const size = {
+      gandalf_hat: 1.55,
+      lost_pipe: 0.67,
+      mysterious_letter: 0.91,
+      mysterious_ring: 0.437,
+      dragon_coin: 0.51,
+      wooden_sheep: 0.54,
+      bilbo_book: 0.59,
+    }[id]
+    if (size) {
+      const shadow = new T.Mesh(
+        new T.PlaneGeometry(size, size).rotateX(-Math.PI / 2),
+        shade,
+      )
+      shadow.position.y = 0.005
+      if (['gandalf_hat', 'lost_pipe', 'mysterious_letter'].includes(id)) {
+        mesh.rotation.z = (height(x + 0.25, z) - height(x - 0.25, z)) * 2
+        mesh.rotation.x = (height(x, z - 0.25) - height(x, z + 0.25)) * 2
+      }
+      if (id === 'lost_pipe') {
+        shadow.scale.z = 0.59
+        shadow.position.x = -0.14
+      }
+      if (id === 'bilbo_book' || id === 'wooden_sheep') shadow.scale.z = 0.55
+      mesh.add(shadow)
+    }
+    root.add(mesh)
+    const label =
+      id === 'scarecrow'
+        ? 'Поговорить'
+        : id === 'grave'
+          ? 'Прочитать надпись'
+          : 'Подобрать'
+    const list = room ? library : outdoor
+    const target = { id, x, z, relic: true, actions: [label], range: 1.55 }
+    if (room) target.parts = room.targets.find((t) => t.id === 'books').parts
+    if (label === 'Подобрать')
+      target.remove = () => {
+        list.splice(list.indexOf(target), 1)
+        root.remove(mesh)
+        mesh.geometry.dispose()
+        for (const child of mesh.children) child.geometry.dispose()
+      }
+    list.push(target)
+  }
+  place('gandalf_hat', -4.7, -21.5, 0.041)
+  place('mysterious_ring', 18.5, -11.6, 0.17, nest())
+  place('lost_pipe', -5.8, 11.67, 0.012)
+  place(
+    'mysterious_letter',
+    9.3,
+    11.94,
+    0.019,
+    stone(0.173, 0.118, 0.139).translate(-0.232, 0.101, -0.129),
+  )
+  place('dragon_coin', 11.6, 8.35, 0.17, nest())
+  place('wooden_sheep', 6.91, 8.87, 0.472, stump())
+  place('grave', -14.91, 0.92)
+  place('scarecrow', 12.7, -7.82)
+  function update({ x, z }) {
+    for (const root of roots)
+      root.visible =
+        (x - root.position.x) ** 2 + (z - root.position.z) ** 2 < 144
+  }
+  update({ x: 0, z: 8 })
+  return {
+    get targets() {
+      return active
+    },
+    update,
+    clear(room, p, x, z) {
+      return solids.every(
+        (o) =>
+          o.room !== (room || undefined) ||
+          (x - o.x) ** 2 + (z - o.z) ** 2 >=
+            Math.min(o.radius ** 2, (p.x - o.x) ** 2 + (p.z - o.z) ** 2),
+      )
+    },
+    transition(room) {
+      active = room ? library : outdoor
+      if (room?.door.pub) active = []
+      else if (room && !furnished) {
+        place('bilbo_book', -2.67, -3.295, 0.422, rest(), room)
+        furnished = true
+      }
+    },
+  }
+}

@@ -1,0 +1,233 @@
+dialog .tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #0e291e99;
+  border-radius: 15px;
+  margin: 12px 0 18px;
+}
+dialog .tabs button {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: 600 15px Georgia;
+  padding: 5px 3px;
+}
+dialog .tabs [aria-pressed='false'] {
+  background: none;
+  box-shadow: none;
+  color: #f5daa0;
+}
+:is(#awards, #collection) h4 {
+  margin: 0 0 10px;
+  text-align: center;
+  color: #ffdf91;
+  font: normal 18px Georgia;
+}
+:is(#awards, #collection) article {
+  display: flex;
+  align-items: flex-start;
+  text-align: left;
+  gap: 10px;
+  padding: 15px 0;
+  border-top: 1px solid #dabb7655;
+}
+:is(#awards, #collection) strong {
+  font: bold 18px Georgia;
+  color: #ffdf91;
+}
+:is(#awards, #collection) article div {
+  flex: 1;
+  min-width: 0;
+}
+:is(#awards, #collection) article p {
+  margin: 5px 0 7px;
+  font: 16px/1.26 Georgia;
+}
+:is(#awards, #collection) img {
+  width: clamp(54px, 17vw, 80px);
+  height: auto;
+}
+#awards .muted img {
+  filter: saturate(0.38) brightness(0.77);
+}
+#awards footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffdf91;
+  font: 600 13px system-ui;
+  margin-top: 7px;
+}
+#awards progress {
+  min-width: 0;
+  flex: 1;
+  height: 7px;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #10261e;
+  accent-color: #edbc58;
+}
+#awards progress::-webkit-progress-bar {
+  background: #10261e;
+}
+#awards progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #c9943e, #ffe29b);
+  border-radius: 8px;
+}
+#collection article button {
+  font-size: 14px;
+  margin: 4px 0 0;
+}
+dialog#reader {
+  width: min(94vw, 480px);
+  padding: 22px;
+  text-align: left;
+  background: radial-gradient(ellipse at top, #fff2ce, #edd099 80%, #ca9450);
+  color: #4b2917;
+  box-shadow:
+    inset 0 0 0 4px #6c381e,
+    inset 0 0 0 6px #c38939,
+    0 12px 36px #160f0c77;
+}
+#reader h2 {
+  color: #653614;
+  margin: 0 37px 15px 0;
+  font: bold 23px/1.15 Georgia;
+}
+#reader form {
+  float: right;
+  position: sticky;
+  top: 0;
+  margin: -12px -12px 0 0;
+}
+#reader button {
+  margin: 0;
+  font-size: 26px;
+}
+#paper {
+  white-space: pre-line;
+  font: 18px/1.43 Georgia;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#straw {
+  width: min(94vw, 420px);
+}
+#straw h2 {
+  color: #ffdc95;
+}
+#straw p {
+  font: 19px/1.35 Georgia;
+}
+#straw form {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+#straw button {
+  margin: 0;
+}
+#joyNotice {
+  position: fixed;
+  top: calc(var(--t) + 56px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 90vw;
+  width: max-content;
+  padding: 6px 18px 6px 9px;
+  border-radius: 20px;
+  box-shadow:
+    0 3px 12px #11241766,
+    0 0 14px #ffe29780;
+  pointer-events: none;
+  background: linear-gradient(120deg, #1b4033, #142e24f5);
+  color: #fff3d3;
+  font: 16px Georgia;
+  border: 1px solid #eecc80;
+}
+#joyNotice img {
+  width: 54px;
+  height: 54px;
+  filter: drop-shadow(0 0 5px #ffcf5977);
+}
+#joyNotice strong {
+  display: block;
+  color: #ffdc87;
+  margin-bottom: 3px;
+}
+body:has(dialog[open], #toast:not([hidden])) #joyNotice,
+body:has(#joyNotice:not([hidden])) #guide {
+  visibility: hidden;
+}
+@media (max-height: 460px) {
+  #joyNotice {
+    top: calc(var(--t) + 6px);
+    max-width: 48vw;
+    font-size: 14px;
+  }
+  #joyNotice img {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 360px) {
+  #journal #awards article p {
+    font-size: 15px;
+  }
+  #collection article button {
+    padding: 5px;
+  }
+}
+
+dialog .tabs [aria-pressed='true'] {
+  background: linear-gradient(#fff4cc, #ebc380);
+  color: #322412;
+  box-shadow: inset 0 0 0 2px #b58b4b55;
+}
+#awards,
+#collection,
+#paper {
+  max-height: calc(100dvh - var(--t) - var(--b) - 166px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#paper {
+  max-height: calc(100dvh - var(--t) - var(--b) - 149px);
+}
+#reader button {
+  min-width: 44px;
+}
+@media (max-height: 460px) {
+  #journal .tabs,
+  #inventory .tabs {
+    margin: 5px 0 9px;
+  }
+  dialog#inventory {
+    padding-block: 12px;
+  }
+  #inventory #inv-title {
+    margin: 0;
+  }
+  #awards,
+  #collection {
+    max-height: calc(100dvh - var(--t) - var(--b) - 136px);
+  }
+  #reader h2 {
+    font-size: 19px;
+  }
+  #paper {
+    max-height: calc(100dvh - var(--t) - var(--b) - 116px);
+  }
+  #joyNotice {
+    top: calc(var(--t) + 52px);
+    max-width: 70vw;
+  }
+}
