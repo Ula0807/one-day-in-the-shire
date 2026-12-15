@@ -131,11 +131,12 @@ export function figure(scene, actor) {
   const hen = kind === 'hen',
     pony = kind === 'pony'
   const { body, head, legs, arms, eyes } = rig
-  const style = portraits[id]
-  const surface = style
-    ? portraitMaterial(hobbitSurface, eyes, style.slot)
-    : hobbitSurface
-  bindFigure(root, eyes ? surface : undefined)
+  bindFigure(
+    root,
+    eyes
+      ? portraitMaterial(hobbitSurface, eyes, portraits[id].slot)
+      : undefined,
+  )
   if (eyes) attachEyes(rig)
   const shadow = new T.Mesh(disk, shade)
   shadow.rotation.x = -Math.PI / 2
