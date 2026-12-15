@@ -1,8 +1,8 @@
 # Красота Шира · 0.10
 
-[Рабочая ветка](https://github.com/Ula0807/one-day-in-the-shire/tree/feature/world-visual-v0.10) · [Сравнить код с v0.9](https://github.com/Ula0807/one-day-in-the-shire/compare/v0.9...feature/world-visual-v0.10) · [Действующая игра v0.9](https://ula0807.github.io/one-day-in-the-shire/)
+[Рабочая ветка](https://github.com/Ula0807/one-day-in-the-shire/tree/feature/world-visual-v0.10) · [Сравнить код с v0.9](https://github.com/Ula0807/one-day-in-the-shire/compare/v0.9...feature/world-visual-v0.10) · [Играть в браузере](https://ula0807.github.io/one-day-in-the-shire/)
 
-**Кандидат для визуального утверждения.** Код игры зафиксирован в `748de4b`. Ветка main и резервная ветка backup/v0.9 указывают на `b955210`, как и стабильный тег v0.9 после разрешения аннотированного тега. Слияние, выпуск тега 0.10 и публикация отложены.
+**Визуально утверждено для выпуска v0.10.** Код игры зафиксирован в `748de4b`. Резервная ветка `backup/v0.9` и стабильный тег `v0.9` сохраняют точку отката `b955210`.
 
 ## Сравнение на телефоне
 

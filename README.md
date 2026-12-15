@@ -1,6 +1,6 @@
 # One Day in the Shire — v0.10 «Красота Шира»
 
-[Визуальное согласование и проверки](docs/beauty/README.md) · Публичная игра пока остаётся на v0.9.
+[Сравнения и проверки](docs/beauty/README.md) · [Релиз v0.10](https://github.com/Ula0807/one-day-in-the-shire/releases/tag/v0.10)
 
 [Играть в Safari](https://ula0807.github.io/one-day-in-the-shire/) · [Снимки и проверка 0.3](docs/live/README.md) · [Вертикальный экран](docs/live/portrait.jpg) · [Сравнить 0.1 и 0.2](docs/compare.md)
 
