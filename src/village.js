@@ -1,4 +1,5 @@
 import { joyUI } from './joyUI.js'
+import { scripts } from './joyText.js'
 import { reaction } from './joys.js'
 import { relics } from './relics.js'
 import { campaign, goods, itemDetails } from './campaign.js'
@@ -91,7 +92,14 @@ export function village(
     el('focus').hidden = true
   }
   const chat = el('chat')
+  let strawScript, strawLine
   function talk() {
+    if (strawScript) {
+      el('speaker').textContent = strawLine === 1 ? 'Пугало' : 'Ульяна'
+      el('quote').textContent = strawScript[strawLine]
+      el('next').hidden = strawLine === strawScript.length - 1
+      return
+    }
     el('speaker').textContent = speaker.name
     el('quote').textContent = line(speaker, save)
     write()
@@ -103,23 +111,36 @@ export function village(
     reply = null
   }
   el('next').onclick = () => {
+    if (strawScript) {
+      if (chat.open && strawLine + 1 < strawScript.length) {
+        strawLine++
+        talk()
+      }
+      return
+    }
     confirmLine()
     talk()
   }
   el('leave').onclick = () => {
-    confirmLine()
+    if (strawScript) {
+      if (chat.open && strawLine === strawScript.length - 1)
+        joy.log.finishScare(save.joys.scare)
+    } else confirmLine()
     chat.close()
   }
   function faceSpeaker(a) {
     input.reset()
     const spot = dialogueSpot(player, a, room || obstacles, story.extra)
     player.set(spot.x, room ? 0 : height(spot.x, spot.z), spot.z)
-    a.wait = 1.6
-    a.walking = false
-    a.yaw = bearing(a, player)
+    const facing = bearing(a, player)
     hero.root.rotation.y = bearing(player, a)
     hero.animate(0, 0, false)
-    poses[actors.indexOf(a)](player, time, true)
+    if (a.lines) {
+      a.wait = 1.6
+      a.walking = false
+      a.yaw = facing
+      poses[actors.indexOf(a)](player, time, true)
+    }
     if (room) {
       const root = room.scene.getObjectByName(a.id)
       root.position.y = 0
@@ -134,7 +155,7 @@ export function village(
     const targetY = (height(a.x, a.z) + player.y) / 2
     let reach = 0
     for (const side of [1, -1]) {
-      const angle = a.yaw + side * 1.04,
+      const angle = facing + side * 1.04,
         s = Math.sin(angle),
         c = Math.cos(angle)
       const len = obstacles.boom(x, z, s, c, camera.aspect < 1 ? 3.5 : 2.03)
@@ -270,10 +291,13 @@ export function village(
       if (obj.lines) faceSpeaker(obj)
       if (entry.quest.id === 'cups') audio.mug()
       story.perform(entry)
-    } else if (obj.lines) {
+    } else if (obj.lines || obj.id === 'scarecrow') {
       faceSpeaker(obj)
       speaker = obj
-      reply = reaction(save, obj.id)
+      strawScript = obj.id === 'scarecrow' ? scripts[save.joys.scare] : null
+      strawLine = 0
+      el('next').hidden = false
+      reply = strawScript ? null : reaction(save, obj.id)
       if (reply) {
         el('speaker').textContent = obj.name
         el('quote').textContent = reply.text

@@ -1,4 +1,4 @@
-import { awards, finds, scripts, reader } from './joyText.js'
+import { awards, finds, reader } from './joyText.js'
 import { joys, progress } from './joys.js'
 import { signal } from './story.js'
 
@@ -113,29 +113,6 @@ export function joyUI(save, write, input) {
       }
     }
   })
-  function scare() {
-    input.reset()
-    const dialog = el('straw'),
-      next = el('listen'),
-      index = j.scare,
-      script = scripts[index]
-    let i = 0
-    function show() {
-      el('strawName').textContent = i === 1 ? 'Пугало' : 'Ульяна'
-      el('strawLine').textContent = script[i]
-      next.textContent = i === script.length - 1 ? 'Попрощаться' : 'Дальше →'
-    }
-    next.onclick = () => {
-      if (!dialog.open) return
-      if (++i < script.length) show()
-      else {
-        dialog.close()
-        log.finishScare(index)
-      }
-    }
-    show()
-    dialog.showModal()
-  }
   let left = 0,
     active = false
   function pause() {
@@ -181,7 +158,6 @@ export function joyUI(save, write, input) {
     pause,
     interact(obj) {
       if (obj.id === 'grave') read('grave')
-      else if (obj.id === 'scarecrow') scare()
       else if (log.find(obj.id)) {
         obj.remove()
         if (reader[obj.id]) read(obj.id)

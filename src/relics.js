@@ -85,23 +85,26 @@ export function relics(scene, save) {
       id === 'mysterious_ring' || id === 'dragon_coin' ? metal : finish,
     )
     mesh.name = id
-    mesh.position.y = y
-    // Rest the loose objects along the terrain slope, with a soft contact shadow.
-    const size = {
-      gandalf_hat: 1.55,
-      lost_pipe: 0.67,
-      mysterious_letter: 0.91,
-      mysterious_ring: 0.437,
-      dragon_coin: 0.51,
-      wooden_sheep: 0.54,
-      bilbo_book: 0.59,
+    // Scale, shadow width and local height of the lowest contact point.
+    // The parent and action radius stay in world units.
+    const dimensions = {
+      gandalf_hat: [0.7, 1.55, -0.058],
+      lost_pipe: [0.55, 0.67, 0],
+      mysterious_letter: [0.65, 0.91, 0],
+      mysterious_ring: [0.35, 0.437, 0.009],
+      dragon_coin: [0.34, 0.51, 0.0033],
+      wooden_sheep: [0.73, 0.54, 0],
+      bilbo_book: [0.6, 0.59, 0.0023],
     }[id]
-    if (size) {
+    if (dimensions) {
+      const [scale, size, bottom] = dimensions
+      mesh.position.y = y - bottom * scale
+      mesh.scale.setScalar(scale)
       const shadow = new T.Mesh(
         new T.PlaneGeometry(size, size).rotateX(-Math.PI / 2),
         shade,
       )
-      shadow.position.y = 0.005
+      shadow.position.y = bottom + 0.003 / scale
       if (['gandalf_hat', 'lost_pipe', 'mysterious_letter'].includes(id)) {
         mesh.rotation.z = (height(x + 0.25, z) - height(x - 0.25, z)) * 2
         mesh.rotation.x = (height(x, z - 0.25) - height(x, z + 0.25)) * 2
@@ -132,15 +135,15 @@ export function relics(scene, save) {
       }
     list.push(target)
   }
-  place('gandalf_hat', -4.7, -21.5, 0.041)
+  place('gandalf_hat', -4.7, -21.5, 0.0151)
   place('mysterious_ring', 18.5, -11.6, 0.17, nest())
-  place('lost_pipe', -5.8, 11.67, 0.012)
+  place('lost_pipe', -5.8, 11.67, 0.0028)
   place(
     'mysterious_letter',
     9.3,
     11.94,
-    0.019,
-    stone(0.173, 0.118, 0.139).translate(-0.232, 0.101, -0.129),
+    -0.0088,
+    stone(0.173, 0.118, 0.139).translate(-0.232, 0.074, -0.129),
   )
   place('dragon_coin', 11.6, 8.35, 0.17, nest())
   place('wooden_sheep', 6.91, 8.87, 0.472, stump())
@@ -169,7 +172,7 @@ export function relics(scene, save) {
       active = room ? library : outdoor
       if (room?.door.pub) active = []
       else if (room && !furnished) {
-        place('bilbo_book', -2.67, -3.295, 0.422, rest(), room)
+        place('bilbo_book', -2.67, -3.295, 0.4215, rest(), room)
         furnished = true
       }
     },

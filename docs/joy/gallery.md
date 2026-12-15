@@ -2,7 +2,7 @@
 
 [Подробный отчёт](README.md) · [Изменения с 0.10](https://github.com/Ula0807/one-day-in-the-shire/compare/v0.10...feature/little-joys-v0.11)
 
-Снимки из сборки Three.js в мобильном режиме WebKit. Для крупных планов я приблизил тестовую камеру и скрыл интерфейс и героиню. В игре сохранён прежний ракурс. Для демонстрации счётчиков использованы разные тестовые сохранения. Далее есть спойлеры. Коснитесь названия для увеличения.
+Снимки из сборки Three.js в мобильном режиме WebKit. Семь находок рядом с Ульяной и разговор с пугалом показаны на экране 390 × 844 с игровой камерой. Для крупных планов надгробия и пугала у огорода использована тестовая камера. Для демонстрации счётчиков использованы разные тестовые сохранения. Далее есть спойлеры. Коснитесь названия для увеличения.
 
 ## Журнал и сумочка
 
@@ -58,37 +58,37 @@
 
 ![Эпитафия](epitaph.jpg)
 
-**[Разговор с пугалом](https://raw.githubusercontent.com/Ula0807/one-day-in-the-shire/add9859dcc5d436adf32916a2ed216a2df5ed6dc/docs/joy/scare.jpg)**
+**[Разговор с пугалом](scare.jpg)**
 
 ![Разговор с пугалом](scare.jpg)
 
 ## В мире игры
 
-**[Шляпа Гэндальфа](https://raw.githubusercontent.com/Ula0807/one-day-in-the-shire/add9859dcc5d436adf32916a2ed216a2df5ed6dc/docs/joy/gandalf_hat.jpg)**
+**[Шляпа Гэндальфа](gandalf_hat.jpg)**
 
 ![Шляпа Гэндальфа](gandalf_hat.jpg)
 
-**[Загадочное кольцо](https://raw.githubusercontent.com/Ula0807/one-day-in-the-shire/add9859dcc5d436adf32916a2ed216a2df5ed6dc/docs/joy/mysterious_ring.jpg)**
+**[Загадочное кольцо](mysterious_ring.jpg)**
 
 ![Загадочное кольцо](mysterious_ring.jpg)
 
-**[Потерянная трубка](https://raw.githubusercontent.com/Ula0807/one-day-in-the-shire/add9859dcc5d436adf32916a2ed216a2df5ed6dc/docs/joy/lost_pipe.jpg)**
+**[Потерянная трубка](lost_pipe.jpg)**
 
 ![Потерянная трубка](lost_pipe.jpg)
 
-**[Загадочное письмо](https://raw.githubusercontent.com/Ula0807/one-day-in-the-shire/add9859dcc5d436adf32916a2ed216a2df5ed6dc/docs/joy/mysterious_letter.jpg)**
+**[Загадочное письмо](mysterious_letter.jpg)**
 
 ![Загадочное письмо](mysterious_letter.jpg)
 
-**[Необычная монета](https://raw.githubusercontent.com/Ula0807/one-day-in-the-shire/add9859dcc5d436adf32916a2ed216a2df5ed6dc/docs/joy/dragon_coin.jpg)**
+**[Необычная монета](dragon_coin.jpg)**
 
 ![Необычная монета](dragon_coin.jpg)
 
-**[Старая книга Бильбо](https://raw.githubusercontent.com/Ula0807/one-day-in-the-shire/add9859dcc5d436adf32916a2ed216a2df5ed6dc/docs/joy/bilbo_book.jpg)**
+**[Старая книга Бильбо](bilbo_book.jpg)**
 
 ![Старая книга Бильбо](bilbo_book.jpg)
 
-**[Деревянная овечка](https://raw.githubusercontent.com/Ula0807/one-day-in-the-shire/add9859dcc5d436adf32916a2ed216a2df5ed6dc/docs/joy/wooden_sheep.jpg)**
+**[Деревянная овечка](wooden_sheep.jpg)**
 
 ![Деревянная овечка](wooden_sheep.jpg)
 
