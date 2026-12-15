@@ -5,6 +5,7 @@ import {
   flock,
   fold,
   guests,
+  locationFor,
   objective,
   recipe,
   token,
@@ -26,6 +27,11 @@ export const goods = {
   ],
 }
 const label = (k) => items[k]?.[0] || goods[k][0]
+export function itemDetails(save, kind) {
+  const [name, description] = items[kind] || goods[kind]
+  const detail = goods[kind] ? 'Сюжетный предмет' : save.bag[kind]
+  return [name + ' · ' + detail, description]
+}
 const button = (text, handler) => {
   const b = document.createElement('button')
   // Ignore the synthetic click from the tap that opened the sheet.
@@ -45,7 +51,9 @@ const button = (text, handler) => {
 function storyTalk(script, name, done) {
   const dialog = el('storyTalk'),
     controls = el('replies')
-  const pages = lines[script]
+  // Merry is already hosting. Keep his invitation lines in this conversation.
+  const pages =
+    script === 'party' ? [...lines.party, ...lines.tihon] : lines[script]
   let index = 0
   function show() {
     const hero = index === 1 && ['pippin', 'teaEnd', 'plyusha'].includes(script)
@@ -91,7 +99,7 @@ function journal(save, people) {
           0,
         ) / 9
     if (o.id === 'flock') done = s.sheep.filter((v) => v === 2).length / 3
-    if (o.id === 'invite') done += s.invited.length / guests.length
+    if (o.id === 'invite') done += (s.invited.length - 1) / (guests.length - 1)
     html +=
       '<div class="chapter">' +
       icon(c.art) +
@@ -202,9 +210,11 @@ export function campaign({
   )
   const outside = clues(scene, obstacles),
     follow = shepherd(scene, save, player, notify, write)
+  const herd = follow(0, 0)
   let room,
     party,
-    herd = [],
+    street = [],
+    outdoorTargets = [],
     visitors = [],
     time = 0
   el('book').innerHTML = icon('book')
@@ -217,26 +227,30 @@ export function campaign({
   function refresh() {
     outside.update(s)
     party?.update(s)
-    for (const a of visitors) {
-      roots[a.id].rotation.z = 0
-      scene.add(roots[a.id])
-    }
+    const seats = [
+      [-1.28, -2.61],
+      [1.33, -1.47],
+      [-1.44, 0.36],
+      [1.69, 0.55],
+      [-0.3, -1.16],
+    ]
     visitors = []
-    if (!room) return
-    if (room.door.pub && s.q >= 4) {
-      const seats = [
-        [-1.28, -2.61],
-        [1.33, -1.47],
-        [-1.44, 0.36],
-        [1.69, 0.55],
-        [-0.3, -1.16],
-      ]
-      visitors = guests
-        .slice(0, s.q === 5 ? 5 : 1)
-        .map((id, i) => ({ ...people[id], x: seats[i][0], z: seats[i][1] }))
-    } else if (!room.door.pub && s.q === 1)
-      visitors = [{ ...people.ada, x: -0.18, z: -1.54 }]
-    for (const a of visitors) room.scene.add(roots[a.id])
+    for (const [i, id] of guests.entries()) {
+      const a = people[id],
+        root = roots[id]
+      a.location = locationFor(id, s)
+      if (!a.location) continue
+      a.walking = false
+      const [x, z] = a.location === 'study' ? [-0.18, -1.54] : seats[i]
+      a.x = x
+      a.z = z
+      if (a.location === room?.door.id) {
+        visitors.push(a)
+        if (root.parent !== room.scene) room.scene.add(root)
+      } else root.removeFromParent()
+    }
+    street = actors.filter((a) => !a.location)
+    outdoorTargets = [...street.filter((a) => a.kind !== 'hen'), ...herd]
   }
   refresh()
   function transition(next) {
@@ -245,16 +259,20 @@ export function campaign({
     refresh()
   }
   function actionable(o) {
-    if (!o || o.room !== room?.door.id) return []
+    if (!o) return []
     if (o.id === 'invite')
       return guests
-        .filter((id) => !s.invited.includes(id))
+        .filter(
+          (id) =>
+            !s.invited.includes(id) && people[id].location === room?.door.id,
+        )
         .map((id) => people[id])
+    if (o.room !== room?.door.id) return []
+    if (people[o.id])
+      return people[o.id].location === room?.door.id ? [people[o.id]] : []
     if (o.id === 'flock') return herd.filter((a, i) => !s.sheep[i])
     if (o.id === 'recipe') return []
-    const obj = room
-      ? visitors.find((a) => a.id === o.id) || party?.points[o.id]
-      : people[o.id] || outside.points[o.id]
+    const obj = room ? party?.points[o.id] : outside.points[o.id]
     return obj ? [obj] : []
   }
   function actions() {
@@ -282,6 +300,7 @@ export function campaign({
       )
       return entries.map((e) => ({
         ...e,
+        obj: a,
         key: 'quest/' + token(s) + '/' + id,
         quest: { id, o, expected: token(s) },
       }))
@@ -311,7 +330,7 @@ export function campaign({
         )
       else if (o.finish) notify('Задание выполнено · ' + chapters[s.q].title)
       else if (o.id === 'invite')
-        notify('Приглашено · ' + s.invited.length + ' / 5')
+        notify('Приглашено · ' + (s.invited.length - 1) + ' / 4')
       else notify(objective(save).goal)
     }
     input.reset()
@@ -319,6 +338,8 @@ export function campaign({
     else complete()
   }
   function hint(o) {
+    if (o.id === 'invite' && room && actionable(o).length)
+      return [people.ada, people.ada.name]
     if (room && room.door.id !== o.room) return [room.targets[0], 'Выход']
     if (o.room && !room)
       return [
@@ -334,20 +355,22 @@ export function campaign({
               !(save.until[h.id] > Date.now()),
           )
         : actionable(o)
+    if (o.id === 'invite' && !s.invited.includes('ada'))
+      points.push(entrances.find((e) => e.id === 'study'))
     const p = points.reduce(
       (best, a) =>
         !best || distance(a, player) < distance(best, player) ? a : best,
       null,
     )
+    if (p?.id === 'study') return [p, 'Дом Бильбо']
     return [p, p?.name || items[p?.kind]?.[0] || o.label]
   }
   function tick(dt) {
     time += dt
-    if (!room) herd = follow(dt, time)
+    if (!room) follow(dt, time)
     for (const [i, a] of visitors.entries()) {
-      const orig = people[a.id],
-        root = roots[a.id]
-      poses[actors.indexOf(orig)](orig, time, true)
+      const root = roots[a.id]
+      poses[actors.indexOf(a)](player, time, true)
       root.position.set(
         a.x,
         s.q === 5 ? 0.06 * Math.abs(Math.sin(time * 3 + i)) : 0,
@@ -394,8 +417,11 @@ export function campaign({
     perform,
     actions,
     tick,
+    get street() {
+      return street
+    },
     get extra() {
-      return room ? visitors : herd
+      return room ? visitors : outdoorTargets
     },
   }
 }

@@ -2,6 +2,12 @@ import { lines } from './dialogues.js'
 
 export const recipe = { apple: 3, honey: 1, mushroom: 3, mint: 2 }
 export const guests = ['tihon', 'plyusha', 'ruta', 'olh', 'ada']
+// The street has no room id. Derive locations on load as well as after each action.
+export function locationFor(id, s) {
+  if (s.q === 5 || (s.q === 4 && (id === 'tihon' || s.invited.includes(id))))
+    return 'tavern'
+  if (id === 'ada' && s.q >= 1) return 'study'
+}
 export const flock = [
   ['Облачко', 13.3, 8.1, 4.52, 7.46, 'у воды'],
   ['Пушинка', 0, -21, 5.57, 7.91, 'за таверной'],
@@ -130,7 +136,7 @@ export const chapters = [
       [
         'invite',
         'Пригласить',
-        'Выйдите в деревню и пригласите пятерых друзей.',
+        'Пригласите Фродо, Сэма и Пиппина в деревне и Бильбо у него дома. Мерри уже в таверне.',
       ],
     ],
   },
@@ -164,6 +170,8 @@ export function restoreStory(raw) {
 // Balances and one-off items come from milestones, never a second reward ledger.
 function sync(s) {
   const { q, step } = s
+  if (q === 4 && step >= 0 && !s.invited.includes('tihon'))
+    s.invited.unshift('tihon')
   if (q === 5) s.invited = [...guests]
   s.phase = q === 4 && step >= 0 ? 'Вечер' : phases[q]
   s.coins =
@@ -248,6 +256,7 @@ export function advance(save, expected, id) {
       if (s.q === 1)
         for (const [k, n] of Object.entries(recipe)) save.bag[k] -= n
       s.q++
+      if (s.q === 5) save.stats.completed++
       s.step = -1
     } else s.step++
   }

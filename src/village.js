@@ -1,24 +1,23 @@
-import { campaign, goods } from './campaign.js'
+import { campaign, goods, itemDetails } from './campaign.js'
 import { lines } from './dialogues.js'
 import { recipe, signal } from './story.js'
 import { Room, entrances } from './rooms.js'
 import { Vector3 } from 'three'
 import { icon } from './icons.js'
 import { figure } from './figures.js'
-import { cast, step, line, moments, bearing } from './actors.js'
+import { cast, step, line, moments, bearing, dialogueSpot } from './actors.js'
 import {
   items,
   harvest,
   nearby,
   take,
-  fresh,
   tend,
   distance,
   clearView,
 } from './play.js'
 import { gatherings } from './models.js'
 import { height } from './terrain.js'
-import { persist } from './storage.js'
+import { persist, newDay } from './storage.js'
 
 const el = (id) => document.getElementById(id)
 export function village(
@@ -36,12 +35,7 @@ export function village(
   const drawFinds = gatherings(scene)
   const actors = cast()
   const poses = actors.map((a) => figure(scene, a))
-  const targets = [
-    ...entrances,
-    ...harvest,
-    ...obstacles.benches,
-    ...actors.filter((a) => a.kind !== 'hen'),
-  ]
+  const targets = [...entrances, ...harvest, ...obstacles.benches]
   let seated = null,
     time = 0,
     speaker
@@ -93,15 +87,24 @@ export function village(
   }
   el('next').onclick = talk
   el('leave').onclick = () => chat.close()
-  function converse(a) {
+  function faceSpeaker(a) {
     input.reset()
-    speaker = a
-    speaker.wait = 1.6
+    const spot = dialogueSpot(player, a, room || obstacles, story.extra)
+    player.set(spot.x, room ? 0 : height(spot.x, spot.z), spot.z)
+    a.wait = 1.6
     a.walking = false
     a.yaw = bearing(a, player)
     hero.root.rotation.y = bearing(player, a)
     hero.animate(0, 0, false)
     poses[actors.indexOf(a)](player, time, true)
+    if (room) {
+      const root = room.scene.getObjectByName(a.id)
+      root.position.y = 0
+      root.rotation.z = 0
+      rig.update(player, 0)
+      redraw(room.scene)
+      return
+    }
     // Let both faces clear the bottom sheet, preferring the less obstructed side.
     const x = (a.x + player.x) / 2,
       z = (a.z + player.z) / 2
@@ -118,8 +121,6 @@ export function village(
       camera.lookAt(x, targetY + (camera.aspect < 1 ? 0.89 : 0.8), z)
     }
     redraw()
-    talk()
-    chat.showModal()
   }
   function sit(obj) {
     input.reset()
@@ -154,15 +155,8 @@ export function village(
     const slots = el('slots')
     for (const node of slots.children)
       node.setAttribute('aria-pressed', String(node.dataset.kind === kind))
-    const [name, desc] = items[kind] || goods[kind]
-    el('detail').innerHTML =
-      '<strong>' +
-      name +
-      ' · ' +
-      save.bag[kind] +
-      '</strong><p>' +
-      desc +
-      '</p>'
+    const [title, desc] = itemDetails(save, kind)
+    el('detail').innerHTML = '<strong>' + title + '</strong><p>' + desc + '</p>'
   }
   function bag() {
     input.reset()
@@ -194,7 +188,7 @@ export function village(
     })
   el('reset').onclick = () => el('confirm').showModal()
   el('erase').onclick = () => {
-    if (persist(fresh())) location.reload()
+    if (persist(newDay(save))) location.reload()
     else {
       el('confirm').close()
       el('options').close()
@@ -211,7 +205,13 @@ export function village(
       save,
       Date.now(),
     )
-    return [...story.actions(), ...list]
+    const quests = story.actions()
+    return [
+      ...quests,
+      ...list.filter(
+        (e) => !e.obj.lines || !quests.some((q) => q.obj === e.obj),
+      ),
+    ]
   }
   function update() {
     const list = available()
@@ -243,23 +243,22 @@ export function village(
     else if (obj.enter || obj.exit) crossDoor(obj)
     else if (entry.quest) {
       hero.root.rotation.y = bearing(player, obj)
+      if (obj.lines) faceSpeaker(obj)
       story.perform(entry)
-    } else if (room && obj.lines) {
+    } else if (obj.lines) {
+      faceSpeaker(obj)
       speaker = obj
-      input.reset()
       talk()
       chat.showModal()
     } else if (room) {
       hero.root.rotation.y = bearing(player, obj)
       hero.reach()
       notify(obj.use())
-    } else if (obj.lines) converse(obj)
-    else if (obj.actions) {
+    } else if (obj.actions) {
       const now = Date.now(),
         before = obj.ready
       const response = tend(save, obj, entry.label === 'Покормить', now)
       if (before !== obj.ready && obj.kind === 'sheep') {
-        save.story.pets++
         notify(lines.pet[Math.floor(Math.random() * lines.pet.length)])
       } else notify(response)
       if (before !== obj.ready) {
@@ -342,11 +341,12 @@ export function village(
       return
     }
     time += dt
-    for (const a of actors) step(a, player, dt)
+    for (const a of story.street) step(a, player, dt)
     const [talker, text] = moments(actors, time)
-    actors.forEach((a, i) => poses[i](player, time))
-    const happy = actors
-      .concat(story.extra)
+    actors.forEach((a, i) => {
+      if (!a.location) poses[i](player, time)
+    })
+    const happy = story.extra
       .filter((a) => a.joy > 0)
       .sort((a, b) => b.joy - a.joy)[0]
     const subject = happy || talker
@@ -373,11 +373,11 @@ export function village(
     )
   }
   function canMove(x, z) {
-    for (const a of room ? story.extra : actors) {
+    for (const a of room ? story.extra : story.street) {
       if (a.kind === 'hen') continue
       const next = (x - a.x) ** 2 + (z - a.z) ** 2
       if (
-        next < (a.kind === 'pony' ? 0.97 : 0.62) ** 2 &&
+        next < (a.kind === 'pony' ? 0.97 : a.lines ? 0.86 : 0.62) ** 2 &&
         next < distance(player, a) ** 2
       )
         return false

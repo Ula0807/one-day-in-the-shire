@@ -331,7 +331,8 @@ dialog button {
 }
 #reset,
 #erase {
-  background: #743c32;
+  background: #173d30;
+  border: 2px solid #d5ad61;
   color: #fff4da;
 }
 #inventory {

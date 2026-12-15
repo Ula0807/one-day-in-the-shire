@@ -19,6 +19,17 @@ export function restore(raw, now = Date.now()) {
     if (Number.isFinite(when) && when > now)
       data.until[id] = Math.min(when, now + delay)
   }
+  for (const key of Object.keys(data.stats))
+    if (valid(saved.stats?.[key])) data.stats[key] = saved.stats[key]
+  if (data.story.q === 5)
+    data.stats.completed = Math.max(1, data.stats.completed)
+  if (
+    saved.sound &&
+    typeof saved.sound === 'object' &&
+    !Array.isArray(saved.sound)
+  )
+    data.sound = saved.sound
+  if (Array.isArray(saved.achievements)) data.achievements = saved.achievements
   if (valid(saved.total)) data.total = saved.total
   if (['low', 'medium', 'high'].includes(saved.quality))
     data.quality = saved.quality
@@ -28,6 +39,23 @@ export function restore(raw, now = Date.now()) {
     if (/^[a-z]{1,15}$/.test(key) && valid(n)) data.lines[key] = n
   }
   return data
+}
+// Keep the v0.6 slot layout, including the lifetime sheep counter in story.
+export function newDay(save) {
+  const day = fresh()
+  const { quality, running, diagnostics, sound, total, stats, achievements } =
+    save
+  day.story.pets = save.story.pets
+  return {
+    ...day,
+    quality,
+    running,
+    diagnostics,
+    sound,
+    total,
+    stats: { ...stats },
+    achievements,
+  }
 }
 export function load() {
   try {
