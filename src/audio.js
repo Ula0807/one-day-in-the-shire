@@ -327,6 +327,7 @@ export function audioManager(save, write, player, rig, onPath, daylight) {
   })
   listen(events, 'quest-start', () => cue('quest_received', 0.45))
   listen(events, 'quest-end', () => cue('quest_completed', 0.49, 0.82))
+  listen(events, 'achievement', () => cue('coin_pickup', 0.38, 0.24))
   listen(events, 'reward', () => cue('coin_pickup', 0.38, 0.24))
   listen(events, 'item', () => cue('item_pickup', 0.39))
   return {

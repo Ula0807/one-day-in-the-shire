@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
     />
     <meta name="theme-color" content="#344638" />
-    <title>Один день в Шире — v0.10 «Красота Шира»</title>
+    <title>Один день в Шире — v0.11 «Маленькие радости Шира»</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
@@ -63,6 +63,11 @@
         <button class="dismiss" aria-label="Закрыть журнал">×</button>
       </form>
       <h3>Журнал заданий</h3>
+      <nav class="tabs">
+        <button type="button" aria-pressed="true">Задания</button
+        ><button type="button" aria-pressed="false">Достижения</button>
+      </nav>
+      <section id="awards" hidden></section>
       <div id="pages"></div>
     </dialog>
     <dialog id="storyTalk" aria-labelledby="storySpeaker">
@@ -90,11 +95,26 @@
       <form method="dialog">
         <h2 id="inv-title">Моя сумочка</h2>
         <button class="close" aria-label="Закрыть сумочку">×</button>
-        <div id="wallet"></div>
-        <div id="slots"></div>
-        <div id="detail"></div>
-        <small id="collected"></small>
+        <nav class="tabs">
+          <button type="button" aria-pressed="true">Предметы</button
+          ><button type="button" aria-pressed="false">Коллекция</button>
+        </nav>
+        <section id="collection" hidden></section>
+        <section id="resources">
+          <div id="wallet"></div>
+          <div id="slots"></div>
+          <div id="detail"></div>
+          <small id="collected"></small>
+        </section>
       </form>
+    </dialog>
+    <div id="joyNotice" role="status" hidden></div>
+    <dialog id="reader" aria-labelledby="readTitle">
+      <form method="dialog">
+        <button class="dismiss" aria-label="Закрыть">×</button>
+      </form>
+      <h2 id="readTitle"></h2>
+      <div id="paper"></div>
     </dialog>
     <dialog id="chat" aria-labelledby="speaker">
       <h2 id="speaker"></h2>
@@ -115,23 +135,29 @@
         </select>
         <fieldset id="sound">
           <legend>Звук</legend>
-          <label>Общая громкость
+          <label
+            >Общая громкость
             <input id="sound-master" type="range" min="0" max="100" />
             <span aria-hidden="true"></span>
           </label>
-          <label>Музыка
+          <label
+            >Музыка
             <input id="sound-music" type="range" min="0" max="100" />
             <span aria-hidden="true"></span>
           </label>
-          <label>Звуковые эффекты
+          <label
+            >Звуковые эффекты
             <input id="sound-effects" type="range" min="0" max="100" />
             <span aria-hidden="true"></span>
           </label>
-          <label>Окружающий мир
+          <label
+            >Окружающий мир
             <input id="sound-ambience" type="range" min="0" max="100" />
             <span aria-hidden="true"></span>
           </label>
-          <label class="meter"><input type="checkbox" id="sound-muted" /> Отключить звук</label>
+          <label class="meter"
+            ><input type="checkbox" id="sound-muted" /> Отключить звук</label
+          >
         </fieldset>
         <label class="meter"
           ><input type="checkbox" id="diag" /> Показывать статистику</label
@@ -159,7 +185,9 @@
       <form method="dialog">
         <h2>Начать новый день в Шире?</h2>
         <p>
-          Впереди снова утро, свежий пирог и хоббиты, которым непременно что-нибудь от вас понадобится. Текущий сюжетный прогресс, монеты и собранные предметы будут сброшены.
+          Впереди снова утро, свежий пирог и хоббиты, которым непременно
+          что-нибудь от вас понадобится. Текущий сюжетный прогресс, монеты и
+          обычные предметы будут сброшены. Достижения и коллекция сохранятся.
         </p>
         <button value="cancel">Отмена</button>
         <button id="erase" value="erase">Начать заново</button>

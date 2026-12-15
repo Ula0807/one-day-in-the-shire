@@ -200,6 +200,7 @@ export function campaign({
   notify,
   project,
   redraw,
+  joys,
 }) {
   const s = save.story,
     people = Object.fromEntries(
@@ -311,7 +312,7 @@ export function campaign({
     function complete() {
       const before = s.coins
       if (!advance(save, expected, id)) return
-      write()
+      joys.plot(script && obj.lines ? obj.id : null)
       refresh()
       if (s.q === 5) {
         tick(0)
