@@ -17,11 +17,18 @@ export const fold = { x: 5.5, z: 7.18 }
 const phases = [
   'Утро',
   'Позднее утро',
-  'День',
-  'Предзакатный свет',
+  'Полдень',
+  'Вторая половина дня',
   'Закат',
+  'Вечер',
   'Праздничная ночь',
 ]
+// The lanterns open the inn for guests. Starting the party completes the last quest.
+export function dayStage({ q, step }) {
+  if (q === 5) return 6
+  if (q === 4 && step === 5) return 5
+  return q
+}
 export const chapters = [
   {
     title: 'Дело о пропавшем пироге',
@@ -173,7 +180,7 @@ function sync(s) {
   if (q === 4 && step >= 0 && !s.invited.includes('tihon'))
     s.invited.unshift('tihon')
   if (q === 5) s.invited = [...guests]
-  s.phase = q === 4 && step >= 0 ? 'Вечер' : phases[q]
+  s.phase = phases[dayStage(s)]
   s.coins =
     chapters.slice(0, q).reduce((n, c) => n + c.reward, 0) +
     (q === 2 && step === 5 ? 50 : 0)

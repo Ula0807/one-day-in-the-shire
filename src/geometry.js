@@ -48,6 +48,7 @@ const simple = {
   limb: new T.CylinderGeometry(0.41, 1, 1, 5, 1, true),
   log: new T.CylinderGeometry(0.85, 1, 1, 7),
 }
+simple.lantern = simple.ball
 function gradient(geo, bottom, top) {
   const p = geo.attributes.position,
     colors = []
@@ -64,7 +65,7 @@ gradient(shapes.pane, 0xff9b37, 0xffebad)
 shapes.band = new T.CylinderGeometry(1, 1, 1, 14, 1, true)
 shapes.door = shapes.plank = shapes.disc
 shapes.iron = shapes.stack = shapes.box
-shapes.knob = shapes.ball
+shapes.lantern = shapes.knob = shapes.ball
 shapes.rim = shapes.ring
 shapes.sod = shapes.arch
 shapes.hoop = shapes.ring
@@ -126,6 +127,10 @@ export function builder(scene) {
     return {
       masonry: stone,
       pane,
+      lantern: new T.MeshLambertMaterial({
+        emissive: 0xffb335,
+        emissiveIntensity: 0,
+      }),
       apple,
       trunk: bark,
       limb: bark,
