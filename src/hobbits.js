@@ -1,3 +1,4 @@
+import { form } from './craft.js'
 import { portrait, portraits } from './portrait.js'
 import * as T from 'three'
 import { sculpt } from './models.js'
@@ -14,17 +15,30 @@ function surfaceAtlas() {
       const noise = ((x * 37 + y * 23 + x * y * 9) % 17) / 17
       let value = 248 + 6 * noise
       if (x >= 64 && x < 128) {
+        const warp = Math.sin(2.8 * x + 0.32 * Math.sin(y * 0.34))
+        const twill = Math.cos(1.47 * y - 0.95 * x)
         value =
-          217 +
-          12 * noise +
-          12 * Math.sin(x * 2.7 + y * 0.48) * Math.cos(y * 1.6)
-        const hem = Math.abs(y - 14 - Math.cos((u * Math.PI) / 8) * 4) < 1.9
-        if (hem || y === 5 || y === 23) value = 255
+          209 +
+          21 * noise +
+          15 * warp +
+          8 * twill +
+          9 * Math.sin(x * 0.71 + 0.02 * y)
+        if (y < 29) {
+          const braid = Math.abs(y - 15 - 6 * Math.cos((u * Math.PI) / 6))
+          if (braid < 2 || y === 5 || y === 24) value = 255
+          else value -= 19
+        }
+      } else if (x >= 192) {
+        // Worn hide with two rows of saddle stitching.
+        value = 201 + noise * 31 + 12 * Math.sin(y * 0.32 + x * 0.91)
+        if (u < 5 || u > 58) value -= 42
+        if ((Math.abs(u - 9) < 2 || Math.abs(u - 54) < 2) && y % 15 < 9)
+          value = 255
       } else if (x >= 128 && x < 192) {
         value =
           222 + 16 * Math.sin(y * 0.59 + 1.3 * Math.sin(x * 0.13)) + 12 * noise
       }
-      pixels[i] = pixels[i + 1] = pixels[i + 2] = value
+      pixels[i] = pixels[i + 1] = pixels[i + 2] = Math.min(255, value)
       pixels[i + 3] = 255
     }
   const map = new T.DataTexture(pixels, size, size)
@@ -99,6 +113,7 @@ const skin = 0xe7b18b,
   palm = 0xdfa984
 const sides = [-1, 1]
 const small = new T.SphereGeometry(1, 8, 5)
+const stud = new T.SphereGeometry(1, 6, 4)
 function tint(color, factor) {
   return new T.Color(color).multiplyScalar(factor)
 }
@@ -114,15 +129,40 @@ function garment(part, color, rows, opening = 0, fold = 0.025) {
     uv = [],
     colors = [],
     steps = 28
+  const [hem, w0, d0] = rows[0],
+    [next, w1, d1] = rows[1]
+  const lined = opening || fold > 0.04
+  if (lined) {
+    const border = Math.min(0.026, (next - hem) * 0.21)
+    for (const f of [1, 0.43]) {
+      const t = (border * f) / (next - hem)
+      rows.splice(1, 0, [
+        hem + border * f,
+        w0 + (w1 - w0) * t + 0.002,
+        d0 + (d1 - d0) * t + 0.002,
+      ])
+    }
+  }
   for (const [i, [y, w, d]] of rows.entries())
     for (let j = 0; j <= steps; j++) {
       const a = opening + ((tau - 2 * opening) * j) / steps
-      const pleat = 1 + fold * Math.cos(12 * a + 0.22 * i)
-      vertices.push(w * Math.sin(a) * pleat, y, d * Math.cos(a) * pleat)
-      colors.push(
-        ...tint(color, 0.94 + 0.06 * Math.cos(12 * a + 0.22 * i)).toArray(),
+      const t = (y - hem) / (rows.at(-1)[0] - hem)
+      const wave = Math.cos(
+        (opening ? 10 : 12) * a + 0.7 * Math.sin(4 * a) + t * 1.6,
       )
-      uv.push(j / steps, i / (rows.length - 1))
+      const pleat = 1 + fold * wave * (lined ? 1.64 - t : 0.58)
+      const seam = opening && (j === 0 || j === steps)
+      vertices.push(
+        w * Math.sin(a) * pleat,
+        y + (lined ? 0.008 * (1 - t) * Math.sin(5 * a) : 0),
+        d * Math.cos(a) * pleat,
+      )
+      const c = tint(color, 0.98 + 0.16 * wave - 0.09 * Math.sin(t * 7 + a * 2))
+      if (lined && i === 1) c.lerp(new T.Color(gold), 0.52)
+      else if (seam) c.lerp(new T.Color(gold), 0.21)
+      else if (lined && !i) c.multiplyScalar(0.47)
+      colors.push(...c.toArray())
+      uv.push(j / steps, t)
       if (i && j) {
         const n = i * (steps + 1) + j
         indices.push(n - steps - 2, n - steps - 1, n, n - steps - 2, n, n - 1)
@@ -134,8 +174,87 @@ function garment(part, color, rows, opening = 0, fold = 0.025) {
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
   geo.computeVertexNormals()
-  part.geometry(tile(geo, 1))
+  part.geometry(tile(geo, color === hide ? 3 : 1))
 }
+// Cuffs and gathered sleeves share the existing rigid arm and leg joints.
+function tailored(part, rows, color, s = 0) {
+  const g = form(rows, color, 10, 0, (p, c, a, t) => {
+    p.x += s * (0.071 - 0.18 * (p.y + 0.26))
+    const fold = Math.cos(5 * a + 2 * t)
+    p.z *= 1 + 0.052 * fold
+    c.multiplyScalar(0.96 + 0.15 * fold)
+  })
+  const { uv } = g.attributes
+  for (let i = 0; i < uv.count; i++)
+    uv.setXY(i, (i % 11) / 10, Math.floor(i / 11) / (rows.length - 1))
+  part.geometry(tile(g, 1))
+}
+
+function satchel(body) {
+  // A broad flat strap bends over the shoulder and follows the vest.
+  const path = new T.CatmullRomCurve3(
+    [
+      [-0.182, 0.94, 0.13],
+      [-0.117, 0.876, 0.215],
+      [0.04, 0.723, 0.224],
+      [0.199, 0.579, 0.174],
+      [0.264, 0.512, 0.138],
+    ].map((v) => new T.Vector3(...v)),
+  )
+  const g = new T.PlaneGeometry(1, 1, 2, 12)
+  const { position, uv } = g.attributes
+  const colors = []
+  for (let i = 0; i < position.count; i++) {
+    const p = path.getPoint(1 - uv.getY(i)),
+      u = uv.getX(i) - 0.5
+    position.setXYZ(
+      i,
+      p.x + u * 0.039,
+      p.y + u * 0.037,
+      p.z - 0.012 * Math.abs(u),
+    )
+    colors.push(...tint(hide, u ? 0.74 : 1.55).toArray())
+  }
+  g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  g.computeVertexNormals()
+  body.geometry(tile(g, 3))
+  body.block(gold, 0.112, 0.658, 0.218, 0.035, 0.025, 0.006, 0, 0.75)
+  body.block(hide, 0.112, 0.658, 0.226, 0.024, 0.016, 0.004, 0, 0.75)
+  const bag = form(
+    [
+      [0.395, 0.063, 0.043],
+      [0.408, 0.087, 0.063],
+      [0.545, 0.092, 0.063],
+      [0.577, 0.077, 0.054],
+      [0.58, 0],
+    ],
+    hide,
+    12,
+    0,
+    (p, c, a) => {
+      p.x *= 1 + 0.34 * Math.abs(Math.cos(a))
+      p.z *= 1 + 0.31 * Math.abs(Math.sin(a))
+      c.multiplyScalar(0.79 + 0.23 * Math.cos(a * 4))
+    },
+  )
+  body.geometry(tile(bag.translate(0.253, 0, 0.099), 0))
+  body.block(0x98603a, 0.253, 0.534, 0.162, 0.083, 0.045, 0.013, 0, -0.045)
+  stroke(
+    body,
+    0xd3985c,
+    [
+      [0.179, 0.504, 0.176],
+      [0.25, 0.493, 0.177],
+      [0.328, 0.497, 0.176],
+    ],
+    0.0036,
+    5,
+  )
+  body.block(hide, 0.255, 0.49, 0.18, 0.019, 0.046, 0.006, 0, 0)
+  body.block(gold, 0.255, 0.484, 0.188, 0.024, 0.018, 0.004, 0, 0)
+  body.block(0x724728, 0.255, 0.484, 0.193, 0.014, 0.009, 0.002, 0, 0)
+}
+
 // One continuous foot. Sections run from the toes to the heel, in leg space.
 // The sole follows the contact heights used by stepLeg.
 function makeFoot() {
@@ -197,24 +316,79 @@ export function hobbit(root, id) {
   portrait(head, p, portraits[id])
   body(skin, 0, 0.986, 0, 0.112, 0.128, 0.116)
   garment(body, p.vest, [
-    [0.436, 0.255, 0.188],
+    [woman || apron ? 0.545 : 0.436, 0.255, 0.188],
     [0.59, 0.248, 0.18],
     [0.744, 0.261, 0.2],
     [0.884, 0.269, 0.18],
     [0.94, 0.155, 0.132],
   ])
-  for (let j = 0; j < 4; j++)
-    body(gold, 0.024, 0.535 + j * 0.096, 0.191, 0.014, 0.014, 0.009)
+  if (!woman) {
+    stroke(
+      body,
+      tint(p.vest, 0.53),
+      [
+        [0.004, 0.468, 0.19],
+        [0.004, 0.61, 0.189],
+        [0.004, 0.735, 0.205],
+        [0.004, 0.866, 0.19],
+      ],
+      0.005,
+      5,
+    )
+    for (let j = 0; j < 4; j++)
+      body(
+        gold,
+        0.028,
+        0.498 + j * 0.102,
+        j === 2 ? 0.205 : 0.194,
+        0.017,
+        0.017,
+        0.011,
+        0,
+        0,
+        stud,
+      )
+  }
   for (const s of sides) {
     const leg = joint(root, s * 0.123, 0.445, 0, small)
     const arm = joint(root, s * 0.237, 0.89, 0, small)
-    leg(0x554331, 0, -0.1, 0.004, 0.119, 0.205, 0.117)
-    leg(0x69543e, 0, -0.223, 0.01, 0.114, 0.044, 0.111)
+    tailored(
+      leg,
+      [
+        [-0.267, 0.079, 0.084],
+        [-0.25, 0.107, 0.099, 0.006, 0x765e42],
+        [-0.217, 0.108, 0.107, 0.006, 0x806848],
+        [-0.21, 0.097, 0.097],
+        [-0.175, 0.118, 0.115],
+        [-0.024, 0.119, 0.119],
+        [0.089, 0.07, 0.07],
+        [0.093, 0],
+      ],
+      0x554331,
+    )
     leg(skin, 0, -0.292, 0, 0.072, 0.118, 0.074)
     leg.geometry(foot)
     const sleeve = apron || woman ? linen : p.coat
-    arm(sleeve, s * 0.042, -0.13, 0, 0.106, 0.183, 0.105, 0, s * 0.18)
-    arm(sleeve, s * 0.07, -0.256, 0.006, 0.083, 0.061, 0.09)
+    const cuff = tint(sleeve, apron || woman ? 0.85 : 1.36)
+    tailored(
+      arm,
+      [
+        [-0.303, 0.064, 0.065, 0.01],
+        [-0.291, 0.081, 0.082, 0.008, cuff],
+        [-0.254, 0.082, 0.084, 0.007, cuff],
+        [-0.244, 0.073, 0.078],
+        [-0.222, 0.098, 0.097],
+        [-0.181, 0.103, 0.105],
+        [-0.148, 0.098, 0.098],
+        [-0.123, 0.109, 0.106],
+        [-0.063, 0.107, 0.101],
+        [0.018, 0.083, 0.082],
+        [0.054, 0],
+      ],
+      sleeve,
+      s,
+    )
+    arm(gold, s * 0.104, -0.27, 0.079, 0.012, 0.012, 0.007)
     arm(skin, s * 0.076, -0.315, 0.013, 0.064, 0.084, 0.063)
     arm(palm, s * 0.083, -0.377, 0.028, 0.066, 0.071, 0.047)
     arm(skin, s * 0.039, -0.361, 0.065, 0.028, 0.044, 0.029, 0, -s * 0.35)
@@ -243,21 +417,18 @@ export function hobbit(root, id) {
       [
         [woman ? 0.181 : 0.348, 0.307, 0.223],
         [0.392, 0.285, 0.208],
-        [0.62, 0.231, 0.18],
+        [0.555, 0.266, 0.202],
+        [0.58, 0.263, 0.2],
+        [0.593, 0.24, 0.17],
       ],
       0,
       0.047,
     )
-    garment(
-      body,
-      gold,
-      [
-        [woman ? 0.207 : 0.361, 0.307, 0.225],
-        [woman ? 0.219 : 0.37, 0.305, 0.224],
-      ],
-      0,
-      0.047,
-    )
+    if (woman)
+      garment(body, hide, [
+        [0.542, 0.272, 0.211],
+        [0.577, 0.269, 0.207],
+      ])
   }
   if (!apron)
     garment(
@@ -284,14 +455,15 @@ export function hobbit(root, id) {
       0.32,
       0.031,
     )
-    body(gold, 0.005, 0.914, 0.213, 0.025, 0.047, 0.01, -0.15, -0.68)
+    body(0x89632e, 0, 0.912, 0.224, 0.036, 0.051, 0.011, 0, -0.68, small)
+    body(gold, 0.005, 0.914, 0.237, 0.025, 0.047, 0.01, -0.15, -0.68)
     stroke(
       body,
       0x765d32,
       [
-        [-0.018, 0.886, 0.225],
-        [0.006, 0.913, 0.226],
-        [0.028, 0.938, 0.222],
+        [-0.018, 0.886, 0.248],
+        [0.006, 0.913, 0.248],
+        [0.028, 0.938, 0.248],
       ],
       0.003,
     )
@@ -338,28 +510,17 @@ export function hobbit(root, id) {
           body,
           gold,
           [
-            [s * 0.046, 0.669 + j * 0.066, 0.2],
-            [-s * 0.044, 0.731 + j * 0.066, 0.204],
+            [s * 0.046, 0.603 + j * 0.073, 0.21],
+            [-s * 0.044, 0.674 + j * 0.073, 0.21],
           ],
-          0.004,
+          0.005,
+          2,
         )
   }
-  if (!apron) {
-    stroke(
-      body,
-      hide,
-      [
-        [-0.183, 0.933, 0.095],
-        [-0.12, 0.875, 0.194],
-        [0.064, 0.717, 0.21],
-        [0.217, 0.57, 0.13],
-        [0.274, 0.493, 0.05],
-      ],
-      0.022,
-    )
-    body.block(hide, 0.259, 0.492, 0.053, 0.085, 0.097, 0.083, 0, -0.08)
-    body.block(0x97653f, 0.259, 0.532, 0.13, 0.087, 0.045, 0.015, 0, -0.08)
-    body(gold, 0.26, 0.501, 0.145, 0.013, 0.017, 0.007)
+  if (!apron) satchel(body)
+  else {
+    body.block(0x67452b, -0.088, 0.462, 0.197, 0.075, 0.052, 0.009, 0, 0)
+    body.block(0xc19660, -0.088, 0.508, 0.206, 0.075, 0.007, 0.006, 0, 0)
   }
   if (id === 'ada') {
     stroke(
