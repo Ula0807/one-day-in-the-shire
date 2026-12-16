@@ -48,3 +48,45 @@ test('По ссылке видны вывеска и дверь, вход дос
   rig.update(p, 0.04)
   assert.equal(rig.viewingTavern, false)
 })
+
+test('У каждого дерева кора огибает ствол, а корни с мхом уходят в склон', () => {
+  const data = readFileSync(new URL('../src/tavern.bin', import.meta.url))
+  const { trees } = unpackTavern(Uint8Array.from(data).buffer)
+  for (const { x, z, geo } of trees) {
+    const { position, uv, color, normal } = geo.attributes
+    assert.ok(uv.array.every(Number.isFinite))
+    const used = new Set(geo.index.array)
+    const n = new Vector3()
+    const seamKey = (i) =>
+      [
+        ...new Vector3().fromBufferAttribute(position, i),
+        uv.getY(i),
+        ...new Vector3().fromBufferAttribute(normal, i),
+      ]
+        .map((v) => v.toFixed(5))
+        .join(',')
+    const starts = new Set(
+      [...used].filter((i) => uv.getX(i) === 0).map(seamKey),
+    )
+    let seams = 0,
+      roots = 0,
+      buried = 0
+    for (const i of used) {
+      assert.ok(Math.abs(n.fromBufferAttribute(normal, i).length() - 1) < 1e-5)
+      const u = uv.getX(i)
+      assert.ok(u >= 0 && u <= 1)
+      if (u === 1) {
+        assert.ok(starts.has(seamKey(i)), seamKey(i))
+        seams++
+      }
+      const dx = position.getX(i),
+        dz = position.getZ(i)
+      const h = height(x, z) - 0.09 + position.getY(i) - height(x + dx, z + dz)
+      if (h > 1.5) assert.equal(color.getX(i), 0)
+      if (Math.hypot(dx, dz) < 0.5 || color.getX(i) < 0.5) continue
+      if (h < 0) buried++
+      if (h > 0 && h < 0.08) roots++
+    }
+    assert.ok(seams > 10 && roots > 0 && buried > 0)
+  }
+})

@@ -47,7 +47,9 @@ async function start() {
     })
   // Preview links only set the initial viewpoint.
   const preview = new URLSearchParams(location.search)
-  if (preview.has('tavern')) {
+  if (preview.has('bark')) {
+    p.set(-4.32, height(-4.32, -10.64), -10.64)
+  } else if (preview.has('tavern')) {
     const z = -11.2
     p.set(0, height(0, z), z)
     rig.showTavern(p)

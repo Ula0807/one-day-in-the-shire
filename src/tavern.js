@@ -1,3 +1,4 @@
+import { shapeTree, treeMaterials } from './tavernTrees.js'
 import * as T from 'three'
 import { height } from './terrain.js'
 import { garden } from './tavernGarden.js'
@@ -59,12 +60,12 @@ export function unpackTavern(bytes) {
     height(-2.87, -11.12) - base,
     height(3.14, -11.11) - base,
   ])
-  const trees = anchors.map(([x, z]) => {
+  const trees = anchors.map(([x, z], species) => {
     const geo = mesh()
     const count = view.getUint16(cursor, true)
     cursor += 2
     const tips = Array.from({ length: count }, point)
-    return { geo, x, z, tips }
+    return { geo: shapeTree(geo, x, z, tips, species), x, z, tips }
   })
   if (cursor !== bytes.byteLength) throw Error('Повреждён файл таверны')
   return { inn, trees }
@@ -96,14 +97,16 @@ export function tavern(scene, b, x, y, z) {
       }`,
       )
   }
-  function place(geometry, name, x, y, z) {
-    const mesh = new T.Mesh(geometry, material)
+  function place(geometry, name, x, y, z, finish) {
+    const mesh = new T.Mesh(geometry, finish?.regular ?? material)
+    if (finish) mesh.userData.finish = finish
     mesh.position.set(x, y, z)
     mesh.castShadow = mesh.receiveShadow = true
     mesh.name = name
     scene.add(mesh)
   }
   place(model.inn, 'green-dragon', x, y, z)
+  const bark = treeMaterials()
   for (const tree of model.trees)
     place(
       tree.geo,
@@ -111,6 +114,7 @@ export function tavern(scene, b, x, y, z) {
       tree.x,
       height(tree.x, tree.z) - 0.09,
       tree.z,
+      bark,
     )
   garden(scene, model.trees, y, z)
   b.put('knob', 0xffc152, 0, 1.17, 0.368, 0.096)
