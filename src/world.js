@@ -1,6 +1,6 @@
 import { caskSpot } from './relics.js'
 import { barrel } from './goods.js'
-import { vegetables, mushroom } from './botany.js'
+import { plot, vegetables, mushroom } from './botany.js'
 import { flora } from './flora.js'
 import { pondWater } from './atmosphere.js'
 import { builder } from './geometry.js'
@@ -21,6 +21,12 @@ export function world(scene) {
     if (Math.hypot(x - 15.17, z - 4.21) < r + 0.32) {
       r *= 0.53
       z = 3.58
+    }
+    // Keep the landscape seed stable when omitting bushes from cultivated soil.
+    if (x > 11.5 - r && x < 14.77 + r && z > -7.08 - r && z < -1.6 + r) {
+      rand()
+      rand()
+      return
     }
     plants.crown(
       x,
@@ -58,7 +64,10 @@ export function world(scene) {
       }
     }
   }
-  function fence(x, z, u, v, count) {
+  // The scatter pass uses the original exclusion line to avoid changing
+  // the random stream for the rest of the map. Only the new rail is solid.
+  const gardenRails = []
+  function fence(x, z, u, v, count, garden = false) {
     let last
     for (let j = 0; j <= count; j++) {
       const px = x + ((u - x) * j) / count,
@@ -82,8 +91,15 @@ export function world(scene) {
         const [a, h, c] = last
         for (const dy of [0.31, 0.71])
           stick(0xc8ad8e, [a, h + dy, c], [px, y + dy, pz], 0.068)
-        for (let i = 0; i < 5; i++)
-          obstacles.add(px + ((a - px) * i) / 4, pz + ((c - pz) * i) / 4, 0.125)
+        for (let i = 0; i < 5; i++) {
+          const ax = px + ((a - px) * i) / 4,
+            az = pz + ((c - pz) * i) / 4
+          if (garden) {
+            const f = (j - i / 4) / count
+            gardenRails.push([obstacles.circles.length, ax, az])
+            obstacles.add(12 + 3 * f, -1 - 4 * f, 0.125)
+          } else obstacles.add(ax, az, 0.125)
+        }
       }
       last = [px, y, pz]
     }
@@ -93,7 +109,7 @@ export function world(scene) {
   fence(-9, 3, -6.8, 3.8, 2)
   fence(2.6, 4.1, 3.7, 8.6, 3)
   fence(6.6, 0.1, 10, -1, 3)
-  fence(12, -1, 15, -5, 3)
+  fence(15.06, -1.52, 15.18, -7.18, 3, true)
   fence(-8, -5, -5, -6, 2)
   fence(3, -9, 7, -8, 3)
   for (let i = 0; i < 3; i++)
@@ -103,7 +119,7 @@ export function world(scene) {
       const x = 12 + i * 0.78,
         z = -2 - j * 0.52,
         y = height(x, z)
-      put('leaf', 0x83532f, x, y, z, 0.44, 0.14, 0.45)
+
       b.model(
         'bed-' + (i % 2),
         () => vegetables(i % 2),
@@ -114,6 +130,7 @@ export function world(scene) {
         j * 0.7,
       )
     }
+  b.model('furrow', () => plot(height), 0, 0, 0)
   pondWater(scene, b, plants, obstacles)
   for (const p of [
     [-9, 1, 1.6],
@@ -207,7 +224,9 @@ export function world(scene) {
   }
   // Same bark, cutout clusters, wind and quality settings as the orchard.
   // Place the riddle landmarks after the seeded landscape has been generated.
-  plants.tree(13.7, 6.65, 1.18, false, 0.85)
+  for (const [i, x, z] of gardenRails)
+    Object.assign(obstacles.circles[i], { x, z })
+  const oak = plants.tree(13.7, 6.65, 1.18, false, 0.85)
   shade(13.7, 6.65, 2.77)
   shade(14.62, 5.46, 0.82)
   shade(15.44, 3.8, 0.72)
@@ -228,7 +247,7 @@ export function world(scene) {
   b.model('oak-barrel', barrel, x, height(x, z) + lift, z, scale)
   shade(x, z, 1)
   plants.finish()
-  finish()
+  finish(undefined, { oak })
   obstacles.onPath = onPath
   return obstacles
 }

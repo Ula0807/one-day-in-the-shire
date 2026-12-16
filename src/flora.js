@@ -1,3 +1,4 @@
+import { oak } from './oak.js'
 import * as T from 'three'
 import { maps, wind, clock } from './materials.js'
 import { height } from './terrain.js'
@@ -71,6 +72,7 @@ export function flora(scene, b) {
         Math.hypot(x - 18.4, z + 11.27) < 0.26)
     )
       return
+    if (tile && x > 11.45 && x < 14.91 && z > -7.25 && z < -1.42) return
     const group = tile === 0 ? 'canopy' : 'meadow'
     const key = group + ':' + Math.floor(x / 10) + ':' + Math.floor(z / 10)
     if (!patches.has(key)) patches.set(key, [])
@@ -117,9 +119,13 @@ export function flora(scene, b) {
       [0x9ca16c, 0xc0c97c, 0xffed96],
       [0x79a599, 0xacc896, 0xd8e3b1],
     ])
+    const lift = apple
+      ? 0.68 + 0.1 * Math.sin(x + z)
+      : 0.93 + 0.18 * Math.cos(3 * x + z) + Math.max(0, 1 - s)
+    const tips = []
     const base = [x, y - 0.16, z],
-      fork = [x + (0.14 - lean * 0.55) * s, y + s * 1.48, z + 0.03]
-    stick(wood, base, fork, (lean ? 0.34 : 0.26) * s, 'trunk')
+      fork = [x + (0.14 - lean * 0.55) * s, y + lift + s * 1.48, z + 0.03]
+    if (!lean) stick(wood, base, fork, 0.26 * s, 'trunk')
     if (!far)
       for (let i = 0; i < 5; i++) {
         const a = 1.257 * i,
@@ -142,13 +148,14 @@ export function flora(scene, b) {
       // Let the quest oak spread out over the pond, clear of the short camera boom.
       const u = x + Math.sin(t) * d - lean * s * 2.48,
         v = z + Math.cos(t) * d,
-        h = y + s * (2.25 + level * (top - 2) + 0.55 * rand())
+        h = y + lift + s * (2.25 + level * (top - 2) + 0.55 * rand())
       const elbow = [
         x + (u - x) * 0.49 - lean * 0.21,
-        y + s * (1.7 + level * 0.92),
+        y + lift + s * (1.7 + level * 0.92),
         z + (v - z) * 0.64,
       ]
-      if (!far) {
+      if (lean) tips.push(new T.Vector3(u, h, v))
+      else if (!far) {
         stick(wood, fork, elbow, s * 0.115, 'limb')
         stick(wood, elbow, [u, h, v], s * 0.074, 'limb')
       } else stick(wood, fork, [u, h, v], s * 0.1, 'limb')
@@ -163,37 +170,50 @@ export function flora(scene, b) {
       )
       if (apple) {
         for (let j = 0; j < 3; j++) {
-          const ax = u + Math.sin(t + j) * 0.5,
-            az = v + Math.cos(t + j) * 0.53,
-            ay = h - size * (0.23 + rand() * 0.12)
+          // Keep the original fruit count and seeded variation. The model
+          // includes its own short stem, ending at (0.18, 1.34, 0.04).
+          const f = 0.24 + j * 0.255 + rand() * 0.1
           const radius = 0.068 + rand() * 0.04
+          const ax = T.MathUtils.lerp(elbow[0], u, f),
+            az = T.MathUtils.lerp(elbow[2], v, f)
+          const ay = T.MathUtils.lerp(elbow[1], h, f)
+          const a = t + 1.9 * j,
+            dx = 0.19 * Math.sin(a),
+            dz = 0.19 * Math.cos(a)
+          stick(
+            wood,
+            [ax, ay, az],
+            [ax + dx, ay - 0.058, az + dz],
+            0.034,
+            'limb',
+          )
           put(
             'apple',
             pick([0xe24b2c, 0xb51b0c, 0xe57129]),
-            ax,
-            ay,
-            az,
-            radius,
-            radius,
+            ax + dx - 0.18 * radius,
+            ay - 0.058 - 1.31 * radius,
+            az + dz - 0.04 * radius,
             radius,
           )
-          stick(wood, [u, h, v], [ax + 0.04, ay + 0.18, az], 0.024, 'limb')
           put(
             'bud',
             0x719233,
-            ax + 0.084,
-            ay + 0.156,
-            az,
-            0.114,
-            0.028,
-            0.052,
+            ax + dx + 0.056,
+            ay - 0.092,
+            az + dz,
+            0.088,
+            0.021,
+            0.044,
             0,
-            t,
+            a,
             0.48,
           )
-          stick(wood, [ax, ay + 0.04, az], [ax + 0.04, ay + 0.18, az], 0.011)
         }
       }
+    }
+    if (lean) {
+      put('oak', wood, 0, 0, 0, 1)
+      return oak(base, fork, tips)
     }
   }
   const depth = new T.MeshDepthMaterial({
