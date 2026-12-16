@@ -1,3 +1,4 @@
+import { loadTavern } from './tavern.js'
 import { loadPony } from './pony.js'
 import { audioManager } from './audio.js'
 import { loadMaterials, clock } from './materials.js'
@@ -16,7 +17,7 @@ import { village } from './village.js'
 const canvas = document.querySelector('canvas'),
   status = document.querySelector('#status')
 async function start() {
-  await Promise.all([loadMaterials(), loadPony()])
+  await Promise.all([loadMaterials(), loadPony(), loadTavern()])
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -44,9 +45,13 @@ async function start() {
       save.running = running
       write()
     })
-  // Dedicated test links for the garden and the pony at the orchard.
+  // Preview links only set the initial viewpoint.
   const preview = new URLSearchParams(location.search)
-  if (preview.has('pony')) {
+  if (preview.has('tavern')) {
+    const z = -11.2
+    p.set(0, height(0, z), z)
+    rig.showTavern(p)
+  } else if (preview.has('pony')) {
     p.set(-1.85, height(-1.85, 5.68), 5.68)
     hero.root.rotation.y = Math.PI + 1.08
     rig.orbit(-49, 18)
@@ -128,7 +133,7 @@ async function start() {
       audio.move(dt, Math.hypot(p.x - oldX, p.z - oldZ), fast)
       hero.animate(dt, speed, game.seated)
       rig.update(p, dt, game.seated)
-      game.tick(dt,elapsed)
+      game.tick(dt, elapsed)
       // Limit idle animation updates while keeping input responsive.
       if (speed || previous.angleTo(camera.quaternion) > 0.0001) settle = 0.65
       const quality = scene.userData.quality
@@ -137,17 +142,20 @@ async function start() {
         time - drawn >= (diag.checked ? 0 : quality.low ? 100 : 1000 / 15)
       ) {
         clock.value = time / 1000
-        if (!game.room) obstacles.animateGarden(clock.value, p, quality, daylight.birds)
+        if (!game.room)
+          obstacles.animateGarden(clock.value, p, quality, daylight.birds)
         drawn = time
         if (!game.room)
           for (const mesh of plants) {
             const { leaves, count, core, reach } = mesh.userData.plants
             // Keep the silhouette stable. Only skip a patch after every blade has faded.
-            reach.value = quality.range
+            reach.value =
+              rig.viewingTavern && mesh.name === 'meadow:tavern'
+                ? 28
+                : quality.range
             mesh.visible =
               leaves ||
-              mesh.boundingSphere.distanceToPoint(camera.position) <
-                quality.range
+              mesh.boundingSphere.distanceToPoint(camera.position) < reach.value
             mesh.count = leaves
               ? quality.low
                 ? core

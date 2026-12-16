@@ -1,3 +1,4 @@
+import { tavern } from './tavern.js'
 import * as T from 'three'
 import { basket, barrel, frameLamp } from './goods.js'
 import { smoke } from './atmosphere.js'
@@ -21,10 +22,10 @@ export function house(
   plants,
   scene,
 ) {
-  const { frame, put, stick, rand, pick } = b
+  const { frame, put, rand, pick } = b
   const y = height(x, z) - 0.1,
     w = pub ? 4.6 : 3.58,
-    h = pub ? 3.55 : 2.88 + Math.sin(x) * 0.13
+    h = pub ? 4.53 : 2.88 + Math.sin(x) * 0.13
   const local = (u, v) => [
     x + Math.cos(a) * u + Math.sin(a) * v,
     z - Math.sin(a) * u + Math.cos(a) * v,
@@ -123,34 +124,40 @@ export function house(
       -t,
     )
   }
-  put('plank', wood, 0, r + 0.04, 0.08, r + 0.14, r + 0.14, 1)
-  put('door', paint, 0, r + 0.04, 0.105, r, r, 1)
-  for (let j = -5; j <= 5; j++) {
-    const u = (j * r) / 6
-    put(
-      'box',
-      0x42281b,
-      u,
-      r + 0.04,
-      0.11,
-      0.015,
-      2 * Math.sqrt(r * r - u * u),
-      0.015,
-    )
+  if (!pub) {
+    put('plank', wood, 0, r + 0.04, 0.08, r + 0.14, r + 0.14, 1)
+    put('door', paint, 0, r + 0.04, 0.105, r, r, 1)
+    for (let j = -5; j <= 5; j++) {
+      const u = (j * r) / 6
+      put(
+        'box',
+        0x42281b,
+        u,
+        r + 0.04,
+        0.11,
+        0.015,
+        2 * Math.sqrt(r * r - u * u),
+        0.015,
+      )
+    }
+    put('ring', oak, 0, r + 0.04, 0.13, r, r, 1.35)
+    put('rim', brass, 0, r + 0.04, 0.125, 0.139, 0.139, 0.3)
+    put('knob', brass, 0, r + 0.04, 0.2, 0.1)
   }
-  put('ring', oak, 0, r + 0.04, 0.13, r, r, 1.35)
-  put('rim', brass, 0, r + 0.04, 0.125, 0.139, 0.139, 0.3)
-  put('knob', brass, 0, r + 0.04, 0.2, 0.1)
   for (const s of [-1, 1]) {
     const u = s * w * 0.59
-    put('plank', 0x533523, u, 1.23, 0.08, 0.56, 0.56, 1)
-    put('pane', 0xfffcf0, u, 1.23, 0.113, 0.46, 0.46, 1)
-    for (const side of [-1, 1])
-      put('box', wood, u + side * 0.24, 1.23, 0.158, 0.024, 0.76, 0.045)
-    put('ring', oak, u, 1.23, 0.15, 0.51, 0.51, 1.3)
-    put('box', wood, u, 1.23, 0.14, 0.064, 0.95, 0.07)
-    put('box', wood, u, 1.23, 0.14, 0.95, 0.064, 0.07)
-    put('box', oak, u, 0.62, 0.22, 1.25, 0.25, 0.36)
+    if (pub)
+      put('pane', new T.Color(3.9, 2.65, 1.24), u, 1.32, 0.192, 0.51, 0.51, 1)
+    else {
+      put('plank', 0x533523, u, 1.23, 0.08, 0.56, 0.56, 1)
+      put('pane', 0xfffcf0, u, 1.23, 0.113, 0.46, 0.46, 1)
+      for (const side of [-1, 1])
+        put('box', wood, u + side * 0.24, 1.23, 0.158, 0.024, 0.76, 0.045)
+      put('ring', oak, u, 1.23, 0.15, 0.51, 0.51, 1.3)
+      put('box', wood, u, 1.23, 0.14, 0.064, 0.95, 0.07)
+      put('box', wood, u, 1.23, 0.14, 0.95, 0.064, 0.07)
+      put('box', oak, u, 0.62, 0.22, 1.25, 0.25, 0.36)
+    }
     for (let i = 0; i < 4; i++) {
       const [px, pz] = local(u - 0.45 + 0.3 * i, 0.38)
       plants.spray(0, px, y + 0.66, pz, 0.54, 0.35, 0x98b876, a)
@@ -180,26 +187,27 @@ export function house(
         rand() * 0.28,
       )
     }
-    const lx = s * (r + 0.3)
+    const lx = s * (pub ? 1.86 : r + 0.3)
     put('iron', 0x59432b, lx, 1.93, 0.245, 0.051, 0.056, 0.4)
     b.model('lamp-frame', frameLamp, lx, 1.67, 0.38)
     put('lantern', 0xffcc62, lx, 1.67, 0.38, 0.111, 0.134, 0.111)
   }
-  for (const dy of [-0.48, 0.48]) {
-    const side = x > 0 ? 1 : -1
-    put(
-      'iron',
-      0x352a1e,
-      side * r * 0.639,
-      r + 0.04 + dy,
-      0.143,
-      0.4,
-      0.066,
-      0.048,
-    )
-    for (const dx of [0.49, 0.72, 0.81])
-      put('knob', 0xcda654, dx * r * side, r + 0.04 + dy, 0.178, 0.028)
-  }
+  if (!pub)
+    for (const dy of [-0.48, 0.48]) {
+      const side = x > 0 ? 1 : -1
+      put(
+        'iron',
+        0x352a1e,
+        side * r * 0.639,
+        r + 0.04 + dy,
+        0.143,
+        0.4,
+        0.066,
+        0.048,
+      )
+      for (const dx of [0.49, 0.72, 0.81])
+        put('knob', 0xcda654, dx * r * side, r + 0.04 + dy, 0.178, 0.028)
+    }
   // Alternate a bench and a coopered barrel between gardens.
   const side = x < 0 ? -1 : 1
   function furniture(u, v, bench) {
@@ -209,29 +217,40 @@ export function house(
     if (bench) {
       const start = obstacles.circles.length
       for (const k of [-1, 1]) {
-        put('box', oak, u, bottom + 0.44, v + 0.12 * k, 1.59, 0.094, 0.21)
-        put(
-          'box',
-          oak,
-          u,
-          bottom + 0.75 + 0.095 * k,
-          v - 0.2,
-          1.58,
-          0.154,
-          0.075,
-        )
-        for (const zOff of [-0.16, 0.16])
+        if (!pub) {
+          put('box', oak, u, bottom + 0.44, v + 0.12 * k, 1.59, 0.094, 0.21)
+          put(
+            'box',
+            oak,
+            u,
+            bottom + 0.75 + 0.095 * k,
+            v - 0.2,
+            1.58,
+            0.154,
+            0.075,
+          )
+          for (const zOff of [-0.16, 0.16])
+            put(
+              'box',
+              wood,
+              u + 0.59 * k,
+              bottom + 0.18,
+              v + zOff,
+              0.11,
+              0.59,
+              0.109,
+            )
           put(
             'box',
             wood,
             u + 0.59 * k,
-            bottom + 0.18,
-            v + zOff,
-            0.11,
-            0.59,
-            0.109,
+            bottom + 0.62,
+            v - 0.25,
+            0.09,
+            0.63,
+            0.1,
           )
-        put('box', wood, u + 0.59 * k, bottom + 0.62, v - 0.25, 0.09, 0.63, 0.1)
+        }
         obstacles.add(...local(u + 0.39 * k, v), 0.41)
       }
       obstacles.benches.push({
@@ -245,7 +264,7 @@ export function house(
         parts: obstacles.circles.slice(start),
       })
     } else {
-      b.model('oak-barrel', barrel, u, bottom + 0.381, v, 0.855)
+      if (!pub) b.model('oak-barrel', barrel, u, bottom + 0.381, v, 0.855)
       obstacles.add(px, pz, 0.35)
     }
   }
@@ -274,39 +293,23 @@ export function house(
       0.4,
     )
   const chimney = w * (x < 0 ? 0.47 : -0.44)
-  put('stack', 0xfff6e1, chimney, h - 0.08, -1.15, 0.62, 1.93, 0.65)
-  put('box', wood, chimney, h + 0.91, -1.15, 0.79, 0.18, 0.81)
-  for (const u of [-0.16, 0.16])
-    put('post', 0x9d482c, chimney + u, h + 1.14, -1.15, 0.13, 0.36, 0.13)
+  if (!pub) {
+    put('stack', 0xfff6e1, chimney, h - 0.08, -1.15, 0.62, 1.93, 0.65)
+    put('box', wood, chimney, h + 0.91, -1.15, 0.79, 0.18, 0.81)
+    for (const u of [-0.16, 0.16])
+      put('post', 0x9d482c, chimney + u, h + 1.14, -1.15, 0.13, 0.36, 0.13)
+  }
   const [sx, sz] = local(chimney, -1.15)
   smoke(scene, sx, y + h + 1.25, sz)
   if (pub) {
-    // A deep timber porch with a pitched roof and painted dragon sign.
-    for (const s of [-1, 1]) {
-      put('box', 0x823b25, s * 2.15, 3.15, 0.8, 4.62, 0.24, 3, 0, 0, -s * 0.29)
-      stick(wood, [0, 3.85, 2.24], [s * 4.38, 2.55, 2.24], 0.16)
-      for (const u of [1.65, 3.74]) {
-        stick(wood, [u * s, -0.6, 2], [u * s, 2.76, 2], 0.14)
-        obstacles.add(...local(u * s, 2), 0.2, true)
-      }
-    }
-    for (let j = -4; j <= 4; j++) {
-      if (Math.abs(j) < 3) continue
-      put('box', wood, j * 0.91, 2.39, 2, 0.091, 0.66, 0.147)
-      put('box', oak, j * 0.91, 2.02, 2, 0.95, 0.097, 0.141)
-    }
-    put('box', wood, 0, 2.74, 2, 8.2, 0.23, 0.23)
-    put('box', oak, 0, 3.15, 2.3, 2.39, 0.83, 0.15)
-    for (const s of [-1, 1]) {
-      put('iron', 0x563925, s * 1.12, 3.22, 2.385, 0.062, 0.957, 0.054)
-      for (const j of [-1, 1])
-        put('knob', brass, s * 1.12, 3.15 + j * 0.31, 2.417, 0.036)
-    }
+    for (const s of [-1, 1])
+      for (const u of [1.65, 3.74]) obstacles.add(...local(u * s, 2), 0.2, true)
+    tavern(scene, b, x, y, z)
     const sign = new T.Mesh(
-      new T.PlaneGeometry(2.15, 0.728),
+      new T.PlaneGeometry(2.26, 0.715),
       new T.MeshLambertMaterial({ map: signArt() }),
     )
-    sign.position.set(x, y + 3.15, z + 2.38)
+    sign.position.set(x, y + 3.12, z + 2.744)
     scene.add(sign)
   }
   frame()

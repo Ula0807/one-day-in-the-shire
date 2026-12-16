@@ -443,6 +443,7 @@ export function village(
     aside.hidden = true
     if (
       subject &&
+      !rig.viewingTavern &&
       distance(subject, player) < 6 &&
       clearView(player, subject, obstacles.circles)
     ) {

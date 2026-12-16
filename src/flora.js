@@ -4,12 +4,12 @@ import { maps, wind, clock } from './materials.js'
 import { height } from './terrain.js'
 
 // Six cutouts share one atlas. Each patch is instanced, with coarse distance culling.
-export function flora(scene, b) {
+export function flora(scene, b, atlas = maps.plants) {
   const { rand, pick, stick, put } = b
   const patches = new Map(),
     dummy = new T.Object3D()
   const mat = new T.MeshLambertMaterial({
-    map: maps.plants,
+    map: atlas,
     alphaTest: 0.31,
     alphaToCoverage: true,
     side: T.DoubleSide,
@@ -74,7 +74,10 @@ export function flora(scene, b) {
       return
     if (tile && x > 11.45 && x < 14.91 && z > -7.25 && z < -1.42) return
     const group = tile === 0 ? 'canopy' : 'meadow'
-    const key = group + ':' + Math.floor(x / 10) + ':' + Math.floor(z / 10)
+    const key =
+      atlas === maps.plants
+        ? group + ':' + Math.floor(x / 10) + ':' + Math.floor(z / 10)
+        : group + ':tavern'
     if (!patches.has(key)) patches.set(key, [])
     dummy.rotation.set(tilt, angle, 0, 'YXZ')
     dummy.scale.set(w, h, 1)
@@ -218,7 +221,7 @@ export function flora(scene, b) {
   }
   const depth = new T.MeshDepthMaterial({
     depthPacking: T.RGBADepthPacking,
-    map: maps.plants,
+    map: atlas,
     alphaTest: 0.43,
     side: T.DoubleSide,
   })

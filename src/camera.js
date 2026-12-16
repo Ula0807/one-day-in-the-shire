@@ -4,11 +4,22 @@ export function follow(camera, obstacles) {
   const target = new T.Vector3(),
     desired = new T.Vector3()
   let room, outsidePitch, panorama
+  let overview,
+    blend = 0
   let yaw = 0,
     pitch = 0.146,
     dist = 0
   return {
+    showTavern(p) {
+      overview = p.clone()
+      blend = 1
+    },
+    get viewingTavern() {
+      return !!overview
+    },
     transition(next, angle, p) {
+      overview = null
+      blend = 0
       if (next) outsidePitch = pitch
       room = next
       pitch = room ? 0.158 : outsidePitch
@@ -31,6 +42,7 @@ export function follow(camera, obstacles) {
       panorama = null
     },
     orbit(dx, dy) {
+      overview = null
       if (panorama) panorama.turning = false
       yaw -= dx * 0.006
       pitch = T.MathUtils.clamp(pitch + dy * 0.004, -0.08, 1.14)
@@ -85,7 +97,18 @@ export function follow(camera, obstacles) {
         target.y + Math.tan(pitch) * dist + (length - dist) * 0.77,
       )
       camera.position.set(x, y, z)
-      camera.lookAt(target)
+      if (blend) {
+        if (seated || (overview && !overview.equals(p))) overview = null
+        if (!overview) blend = Math.max(0, blend - dt * 2.4)
+        const wide = camera.aspect > 1
+        const reach = T.MathUtils.clamp(9.2 / camera.aspect - 1.35, 7.7, 19)
+        camera.position.lerp(
+          desired.set(0, wide ? 3.68 : 5.7, -11.2 + reach),
+          blend,
+        )
+        desired.set(0, wide ? 1.68 : 1.74, -13.1)
+        camera.lookAt(desired.lerp(target, 1 - blend))
+      } else camera.lookAt(target)
     },
   }
 }

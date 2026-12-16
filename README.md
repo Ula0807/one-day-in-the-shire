@@ -1,5 +1,7 @@
 # Один день в Шире — 0.13 «Живописный Шир»
 
+[К таверне «Зелёный дракон»](https://ula0807.github.io/one-day-in-the-shire/?tavern=1) · [Снимок и описание](docs/tavern.md)
+
 [Пони в яблоневом саду — видео и сравнение](docs/pony/README.md). Для старта рядом с пони добавьте к адресу игры `?pony=1`.
 
 [Открыть сад в игре](https://ula0807.github.io/one-day-in-the-shire/?garden=1) · [Сравнить кадры](docs/painterly/natural.md) · [Проверки](docs/painterly/report.md) · [План](ROADMAP.md). Для начального вида на сад добавьте к адресу игры `?garden=1`. Ссылка Safari ниже ведёт на стабильную игру.

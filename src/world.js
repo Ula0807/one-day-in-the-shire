@@ -48,7 +48,11 @@ export function world(scene) {
   function tree(x, z, s, apple = false) {
     obstacles.add(x, z, 0.26 * s, true)
     shade(x, z, 2.52 * s)
-    plants.tree(x, z, s, apple)
+    if ((x === -5 && z === -10) || (x === 6 && z === -13)) {
+      // The new silhouettes replace these two trees, not their collision or
+      // shade. Preserve the seed consumed by the old palette, top & 11 limbs.
+      for (let j = 0; j < 2 + 11 * 4; j++) rand()
+    } else plants.tree(x, z, s, apple)
     if (Math.hypot(x, z) > 25) return
     for (let i = 0; i < 9; i++) {
       const u = x + Math.sin(i * 2.4) * (0.55 + rand()),
