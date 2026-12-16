@@ -65,6 +65,12 @@ export function flora(scene, b) {
     tilt = 0,
     extra = false,
   ) {
+    if (
+      tile &&
+      (Math.hypot(x + 5.84, z - 12.06) < 0.39 ||
+        Math.hypot(x - 18.4, z + 11.27) < 0.26)
+    )
+      return
     const group = tile === 0 ? 'canopy' : 'meadow'
     const key = group + ':' + Math.floor(x / 10) + ':' + Math.floor(z / 10)
     if (!patches.has(key)) patches.set(key, [])

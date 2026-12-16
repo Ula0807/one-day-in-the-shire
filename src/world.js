@@ -1,3 +1,5 @@
+import { caskSpot } from './relics.js'
+import { barrel } from './goods.js'
 import { vegetables, mushroom } from './botany.js'
 import { flora } from './flora.js'
 import { pondWater } from './atmosphere.js'
@@ -222,6 +224,9 @@ export function world(scene) {
       i % 2 ? 0xa9d56a : 0x669946,
     )
   }
+  const { x, z, scale, lift } = caskSpot
+  b.model('oak-barrel', barrel, x, height(x, z) + lift, z, scale)
+  shade(x, z, 1)
   plants.finish()
   finish()
   obstacles.onPath = onPath
