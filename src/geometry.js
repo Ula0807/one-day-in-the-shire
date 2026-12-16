@@ -122,6 +122,7 @@ export function builder(scene) {
         emissiveIntensity: 0,
       }),
       apple,
+      oak: bark,
       trunk: bark,
       limb: bark,
       log: wood,

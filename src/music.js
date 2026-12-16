@@ -141,7 +141,7 @@ export function soundtrack(ctx, output, base) {
         timer = setInterval(update, 180)
         // Authorize both elements during the first gesture on WebKit.
         const spare = other(current || decks[0])
-        if (!spare.name) {
+        if (!spare.name && !spare.media.src) {
           spare.media.src = base + 'sfx/button_click.wav'
           spare.media.play().catch(() => {})
         }
@@ -155,6 +155,12 @@ export function soundtrack(ctx, output, base) {
       )
         begin(current, current.name)
       else update()
+    },
+    fadeOut() {
+      clearInterval(timer)
+      timer = null
+      pending = null
+      for (const d of decks) ramp(d.volume, 0, ctx.currentTime, 0.39)
     },
     suspend() {
       clearInterval(timer)

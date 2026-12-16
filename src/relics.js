@@ -46,6 +46,9 @@ function rest() {
   )
 }
 
+// The barrel is part of the landscape and stays after the coin is taken.
+export const caskSpot = { x: -14.98, z: -13.49, scale: 0.855, lift: 0.36 }
+
 export function relics(scene, save) {
   const shade = new T.MeshBasicMaterial({
     map: haze(),
@@ -72,6 +75,7 @@ export function relics(scene, save) {
     ;(room?.scene || scene).add(root)
     if (!room) roots.push(root)
     const radius = {
+      dragon_coin: 0.63,
       scarecrow: 0.38,
       grave: 0.55,
       wooden_sheep: 0.45,
@@ -85,6 +89,8 @@ export function relics(scene, save) {
       id === 'mysterious_ring' || id === 'dragon_coin' ? metal : finish,
     )
     mesh.name = id
+    if (id === 'dragon_coin')
+      mesh.geometry.translate(0, -0.127, 0).rotateZ(0.2).rotateX(-0.59)
     // Scale, shadow width and local height of the lowest contact point.
     // The parent and action radius stay in world units.
     const dimensions = {
@@ -92,7 +98,7 @@ export function relics(scene, save) {
       lost_pipe: [0.55, 0.67, 0],
       mysterious_letter: [0.65, 0.91, 0],
       mysterious_ring: [0.35, 0.437, 0.009],
-      dragon_coin: [0.34, 0.51, 0.0033],
+      dragon_coin: [0.34, 0.51, -0.0357],
       wooden_sheep: [0.73, 0.54, 0],
       bilbo_book: [0.6, 0.59, 0.0023],
     }[id]
@@ -105,7 +111,14 @@ export function relics(scene, save) {
         shade,
       )
       shadow.position.y = bottom + 0.003 / scale
-      if (['gandalf_hat', 'lost_pipe', 'mysterious_letter'].includes(id)) {
+      if (
+        [
+          'gandalf_hat',
+          'lost_pipe',
+          'mysterious_letter',
+          'mysterious_ring',
+        ].includes(id)
+      ) {
         mesh.rotation.z = (height(x + 0.25, z) - height(x - 0.25, z)) * 2
         mesh.rotation.x = (height(x, z - 0.25) - height(x, z + 0.25)) * 2
       }
@@ -136,8 +149,14 @@ export function relics(scene, save) {
     list.push(target)
   }
   place('gandalf_hat', -4.7, -21.5, 0.0151)
-  place('mysterious_ring', 18.5, -11.6, 0.17, nest())
-  place('lost_pipe', -5.8, 11.67, 0.0028)
+  place(
+    'mysterious_ring',
+    18.4,
+    -11.27,
+    0.0098,
+    nest().translate(0.1, 0.04, -0.33),
+  )
+  place('lost_pipe', -5.84, 12.06, 0.0075)
   place(
     'mysterious_letter',
     9.3,
@@ -145,7 +164,12 @@ export function relics(scene, save) {
     -0.0088,
     stone(0.173, 0.118, 0.139).translate(-0.232, 0.074, -0.129),
   )
-  place('dragon_coin', 11.6, 8.35, 0.17, nest())
+  place(
+    'dragon_coin',
+    caskSpot.x,
+    caskSpot.z,
+    caskSpot.lift + 0.4325 * caskSpot.scale,
+  )
   place('wooden_sheep', 6.91, 8.87, 0.472, stump())
   place('grave', -14.91, 0.92)
   place('scarecrow', 12.7, -7.82)

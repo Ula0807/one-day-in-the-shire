@@ -21,7 +21,7 @@ import {
 } from './play.js'
 import { gatherings } from './models.js'
 import { height } from './terrain.js'
-import { persist, newDay } from './storage.js'
+import { replaceProgress, newGame, newDay } from './storage.js'
 
 const el = (id) => document.getElementById(id)
 export function village(
@@ -41,7 +41,8 @@ export function village(
   const actors = cast()
   const poses = actors.map((a) => figure(scene, a))
   const targets = [...entrances, ...harvest, ...obstacles.benches]
-  let seated = null,
+  let quiet = false,
+    seated = null,
     time = 0,
     speaker
   const rooms = new Map()
@@ -169,9 +170,13 @@ export function village(
   function sit(obj) {
     input.reset()
     if (seated) {
+      if (quiet) rig.leaveView()
+      quiet = false
       player.copy(seated)
       seated = null
     } else {
+      quiet = obj.id === 'quiet'
+      if (quiet) rig.faceVillage(obj.a)
       seated = player.clone()
       player.set(
         obj.x + 0.095 * Math.sin(obj.a),
@@ -231,17 +236,30 @@ export function village(
       pressed = null
     })
   el('reset').onclick = () => el('confirm').showModal()
-  el('erase').onclick = () => {
+  el('restart').onclick = () => el('warning').showModal()
+  let restarting = false
+  function reset(dialog, create) {
+    if (restarting || !el(dialog).open) return
+    restarting = true
+    input.reset()
     joy.pause()
-    if (persist(newDay(save))) location.reload()
+    audio.reset()
+    if (replaceProgress(save, create(save))) location.reload()
     else {
-      el('confirm').close()
+      restarting = false
+      el(dialog).close()
       el('options').close()
       notify('Хранилище браузера недоступно')
     }
   }
+  el('erase').onclick = () => reset('confirm', newDay)
+  el('deleteProgress').onclick = () => reset('warning', newGame)
   function available() {
-    if (seated) return [{ label: 'Встать', key: 'stand' }]
+    const radioLabel = audio.broadcasting ? 'Выключить радио' : 'Включить радио'
+    if (seated) {
+      const stand = { label: 'Встать', key: 'stand' }
+      return quiet ? [{ label: radioLabel, key: 'quiet/1' }, stand] : [stand]
+    }
     const list = nearby(
       player,
       rig.yaw,
@@ -250,6 +268,8 @@ export function village(
       save,
       Date.now(),
     )
+    for (const entry of list)
+      if (entry.key === 'quiet/1') entry.label = radioLabel
     const quests = story.actions()
     return [
       ...quests,
@@ -284,7 +304,8 @@ export function village(
     const entry = available().find((a) => a.key === key)
     if (!entry || selected?.key !== key) return
     const { obj } = entry
-    if (key === 'stand' || obj.bench) sit(obj)
+    if (key === 'quiet/1') audio.toggleRadio(joy.log.heard, notify)
+    else if (key === 'stand' || obj.bench) sit(obj)
     else if (obj.enter || obj.exit) crossDoor(obj)
     else if (entry.quest) {
       hero.root.rotation.y = bearing(player, obj)
@@ -336,7 +357,7 @@ export function village(
           : items[obj.kind][0] + ' +1',
       )
     }
-    choice = null
+    choice = key === 'quiet/1' ? key : null
     update()
   }
   act.onpointerdown = (e) => {

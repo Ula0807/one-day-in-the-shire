@@ -86,7 +86,10 @@ export function joyUI(save, write, input) {
     list.replaceChildren(
       line(
         'h4',
-        'Получено: ' + Object.keys(awards).filter(unlocked).length + ' из 21',
+        'Получено: ' +
+          Object.keys(awards).filter(unlocked).length +
+          ' из ' +
+          Object.keys(awards).length,
       ),
     )
     for (const [id, data] of Object.entries(awards)) {

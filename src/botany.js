@@ -1,5 +1,6 @@
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
-import { form, arc, surface, combine, tau } from './craft.js'
+import { tint, form, arc, surface, combine, tau } from './craft.js'
 const { cos, sin, PI } = Math
 const stem = 0x508131
 // A folded blade with a raised midrib, tapered tip and serrated margin.
@@ -281,7 +282,7 @@ export function vegetables(orange) {
       12,
       2,
       (p, c, a, t) => {
-        const d = 1 + 0.087 * cos(6 * a)
+        const d = 1 + (orange ? 0.087 : 0.015) * cos(6 * a)
         p.x *= d
         p.z *= d
         c.multiplyScalar(0.38 + 0.6 * t + 0.22 * cos(a * 6))
@@ -293,13 +294,82 @@ export function vegetables(orange) {
       orange ? 0.163 : 0.205,
       orange ? 0.047 : 0.121,
       orange ? 0.182 : j % 2 ? 0.13 : 0.245,
-      2.4 * j,
+      0,
       0x326128,
       orange ? 0x9ab933 : 0x99bf51,
       false,
-      3,
+      5,
     )
-    arr.push(leaf.translate(0, orange ? 0.235 : 0.095, 0))
+    const v = leaf.attributes.position
+    for (let i = 0; i < v.count; i++) {
+      const t = (Math.floor(i / 3) % 6) / 5
+      const curl = sin(PI * t)
+      if (!orange) {
+        const side = (i % 3) - 1
+        const reach = 0.086 + 0.157 * sin(t * 2.35) + (j % 2 ? 0.037 : 0) * t
+        v.setXYZ(
+          i,
+          side * 0.144 * Math.pow(curl, 0.43),
+          -0.06 + 0.268 * t + 0.028 * sin(PI * t) + 0.014 * side * side,
+          reach - 0.036 * side * side * curl,
+        )
+        continue
+      }
+      const r = 1 + 0.16 * curl
+      v.setXYZ(
+        i,
+        v.getX(i) * r,
+        v.getY(i) + 0.026 * curl - 0.037 * t * t + 0.009 * sin(j * 4 + t * 8),
+        v.getZ(i) * r,
+      )
+    }
+    leaf.computeVertexNormals()
+    arr.push(leaf.rotateY(j * 2.4).translate(0, orange ? 0.235 : 0.095, 0))
   }
   return combine(arr)
+}
+
+// One contiguous strip per row, with the troughs following the ground.
+export function plot(height) {
+  const pos = [],
+    uv = [],
+    rgb = [],
+    index = [],
+    clods = []
+  const profile = [
+    -0.056, 0.057, 0.091, 0.119, 0.132, 0.11, 0.083, 0.045, -0.06,
+  ]
+  for (let row = 0; row < 4; row++) {
+    for (let j = 0; j <= 32; j++) {
+      for (let i = 0; i < 9; i++) {
+        const n = pos.length / 3,
+          a = sin(12.37 * n + sin(n) * 9)
+        const x = 12 + 0.78 * row + (i - 4) * 0.105 + 0.022 * a
+        const z =
+          -1.52 -
+          j * 0.176 +
+          0.026 * cos(n * 2) -
+          Math.cos((Math.PI * j) / 32) * 0.055 * Math.abs(i - 4)
+        const y =
+          height(x, z) + (j === 0 || j === 32 ? -0.043 : profile[i] + 0.024 * a)
+        pos.push(x, y, z)
+        uv.push(i / 8, (j % 9) / 8)
+        rgb.push(
+          ...new T.Color(0x98603b)
+            .multiplyScalar(0.69 + 0.27 * a + 0.19 * sin(i * 2))
+            .toArray(),
+        )
+        if (i && j) index.push(n - 10, n - 9, n, n - 10, n, n - 1)
+        if (j && j < 32 && (i === 1 || i === 7) && a > 0) {
+          const g = new T.IcosahedronGeometry(0.026 + a * 0.023)
+          clods.push(
+            tint(mergeVertices(g), a > 0.5 ? 0x805136 : 0xab734a, 2)
+              .scale(1, 0.7, 0.9)
+              .translate(x, y, z),
+          )
+        }
+      }
+    }
+  }
+  return combine(surface(pos, uv, index, rgb, 2), ...clods)
 }

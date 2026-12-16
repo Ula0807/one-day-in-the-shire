@@ -30,9 +30,9 @@ const repeat = (n, f) => {
 }
 const ids = Object.keys(finds)
 
-test('21 условие, 14 открытых описаний, комплект из 29 прозрачных PNG и девять объёмных моделей', () => {
+test('22 условия, 14 открытых описаний, комплект из 30 прозрачных PNG и девять объёмных моделей', () => {
   const keys = Object.keys(awards)
-  assert.equal(keys.length, 21)
+  assert.equal(keys.length, 22)
   assert.deepEqual(Object.keys(progress(run().save)), keys)
   assert.ok(
     Object.values(awards).every((a, i) => a.length === (i < 14 ? 3 : 2)),

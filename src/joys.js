@@ -74,7 +74,7 @@ function read(save) {
     j[field] = Number.isSafeInteger(n) && n >= 0 ? n : 0
   }
   if (j.scare >= scripts.length) j.scare = 0
-  for (const field of ['tea', 'grave', 'restart'])
+  for (const field of ['tea', 'grave', 'restart', 'listened'])
     j[field] = raw?.[field] === true
   j.night = Number.isFinite(raw?.night) ? Math.max(0, raw.night) : 0
   if (!raw) {
@@ -122,6 +122,7 @@ export function progress(save) {
     silent_companion: [+j.grave, 1],
     my_precious: [+j.found.includes('mysterious_ring'), 1],
     keeper_of_wonders: [j.found.length, collection.length],
+    own_wave: [+j.listened, 1],
   }
 }
 
@@ -156,6 +157,11 @@ export function joys(save, write, announce) {
   return {
     talk,
     commit,
+    heard() {
+      if (j.listened) return
+      j.listened = true
+      commit()
+    },
     plot(id) {
       credit(j, save.story)
       if (guests.includes(id)) add(j.people, id)
