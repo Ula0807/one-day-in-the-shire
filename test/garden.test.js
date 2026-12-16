@@ -55,3 +55,34 @@ test('Пение у сада меняет сторону при повороте
   assert.ok(environment(-3, 1, Math.PI).birds[1] > 0)
   assert.equal(environment(-3, 1, 0, null, 0).birds[0], 0)
 })
+
+test('Птицы опираются на лапки, поворачивая голову, кролик поднимает уши', () => {
+  const near = { x: -4, z: 2 },
+    far = { x: 0, z: 6 }
+  animate(2, far, {}, 1)
+  const animal = (name) =>
+    scene.getObjectByName(name).children.find((m) => m.isSkinnedMesh)
+  const birds = ['tit', 'robin'].map(animal)
+  const starts = birds.map((m) => m.skeleton.bones[1].quaternion.clone())
+  const ear = animal('cottontail').skeleton.bones[2]
+  const height = ear.position.y
+  animate(4.5, near, {}, 1)
+  assert.ok(ear.position.y > height)
+  birds.forEach(({ geometry, skeleton }, i) => {
+    const { skinWeight, skinIndex, position } = geometry.attributes
+    assert.ok(starts[i].angleTo(skeleton.bones[1].quaternion) > 0.04)
+    let blend = 0,
+      feet = 0
+    for (let j = 0; j < position.count; j++) {
+      const w = skinWeight.getX(j)
+      assert.ok(Math.abs(w + skinWeight.getY(j) - 1) < 1e-5)
+      if (w > 0 && w < 1) blend++
+      if (position.getY(j) < 0.03) {
+        assert.equal(w, 1)
+        assert.equal(skinIndex.getX(j), 0)
+        feet++
+      }
+    }
+    assert.ok(blend > 0 && feet > 0)
+  })
+})

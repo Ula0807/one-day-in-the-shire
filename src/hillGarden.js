@@ -121,10 +121,10 @@ function woodwork(parts) {
     let x = side * 2.112
     for (const [r, z, col] of [
       [0.62, 0.21, 0x684128],
-      [0.576, 0.276, 0xffdb94],
-      [0.463, 0.205, 0xf5c265],
+      [0.576, 0.276, 0xd3ac79],
+      [0.463, 0.205, 0xb98c56],
     ])
-      beam(curve(x, 1.23, z, r), 0.036, col, 28)
+      beam(curve(x, 1.23, z, r), 0.026, col, 28)
     for (let i = -3; i <= 3; i++) {
       const a = i * 0.39
       beam(
@@ -178,26 +178,11 @@ function woodwork(parts) {
   }
   for (const [r, z, col] of [
     [1.29, 0.21, 0x644025],
-    [1.24, 0.249, 0xffdc9a],
+    [1.24, 0.249, 0xbb9367],
     [1.075, 0.228, 0x9a6133],
-    [0.907, 0.158, 0xe8a947],
   ]) {
     const a = Math.asin(0.88 / r)
-    beam(curve(0, 1.01, z, r, -a, PI + a), 0.028, col, 38)
-  }
-  for (let i = -12; i <= 12; i++) {
-    let t = i * 0.118
-    parts.push(
-      tint(
-        new T.OctahedronGeometry(0.034).setIndex(
-          Array.from({ length: 24 }, (_, i) => i),
-        ),
-        gold,
-      )
-        .scale(0.76, 1.6, 0.6)
-        .rotateZ(-t)
-        .translate(0.848 * sin(t), 1.01 + 0.848 * cos(t), 0.133),
-    )
+    beam(curve(0, 1.01, z, r, -a, PI + a), 0.02, col, 38)
   }
 }
 // A double row of irregular split sandstone, with mossy caps.
@@ -371,6 +356,7 @@ export function hillGarden(scene, obstacles, shade) {
   lod.addLevel(new T.Group(), 16, 0.13)
   group.add(lod)
   shade(...gardenPoint(-1.34, 1.12), 0.51)
+  for (const x of [-1.43, -1.26]) shade(...gardenPoint(x, 1.12), 0.34)
   obstacles.add(...gardenPoint(-1.34, 1.12), 0.118)
   const detail = new T.Mesh(combine(parts), finish)
   detail.castShadow = detail.receiveShadow = true
@@ -387,26 +373,26 @@ function flowers(parts, plants, rand) {
         [0, 0],
         [0.019, 0.044, 0.044, 0, 0x972745],
         [0.051, 0.075],
-        [0.063, 0.092, 0.092, 0, 0xffdbbd],
+        [0.063, 0.092, 0.092, 0, 0xffdfcc],
         [0.043, 0.056],
         [0.012, 0, 0, 0, 0x972745],
       ],
       col,
-      10,
+      15,
       0,
       (p, clr, a, t) => {
         const k = cos(a * 5) * sin(t * PI)
-        p.x *= 1 + k * 0.15
-        p.z *= 1 + k * 0.15
+        p.x *= 1 + k * 0.075
+        p.z *= 1 + k * 0.075
         p.y += 0.008 * k
       },
     )
     const core = form(
       [
         [0, 0],
-        [0.04, 0.024],
-        [0.072, 0.013],
-        [0.084, 0],
+        [0.04, 0.013],
+        [0.062, 0.008],
+        [0.072, 0],
       ],
       gold,
       5,
@@ -447,7 +433,7 @@ function flowers(parts, plants, rand) {
         x + lean * t * t + 0.052 * sin(a),
         y + h * t,
         z + 0.055 * cos(a),
-        1.43 - t * 0.73,
+        1.14 - t * 0.61,
         palette[i % 5],
         a,
       )
@@ -495,7 +481,7 @@ function flowers(parts, plants, rand) {
           x,
           y - 0.04,
           z + 0.107,
-          0.64 + rand() * 0.6,
+          0.43 + rand() * 0.43,
           palette[(k >> 3) % 5],
           side * 0.39,
         )
