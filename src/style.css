@@ -855,3 +855,45 @@ body:has(#toast:not([hidden])) #guide {
     padding: 3px 0;
   }
 }
+
+.danger-zone {
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid #deb96a66;
+}
+#restart,
+#deleteProgress {
+  color: #fff1d5;
+  background: #763930;
+  border: 1px solid #ebae74;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.3;
+}
+#warning {
+  width: min(92vw, 420px);
+  padding: 20px;
+}
+#warning h2 {
+  margin-top: 0;
+}
+#warning button {
+  width: 100%;
+  justify-content: center;
+}
+#deleteProgress {
+  margin-top: 13px;
+}
+@media (max-width: 800px) {
+  #metrics:not([hidden]) ~ #guide {
+    top: calc(var(--t) + 85px);
+  }
+  #metrics {
+    max-width: calc(100vw - var(--l) - var(--r));
+    font-size: 11px;
+  }
+  #guide {
+    max-width: calc(100vw - var(--l) - var(--r));
+    width: max-content;
+  }
+}

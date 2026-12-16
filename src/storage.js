@@ -65,6 +65,18 @@ export function newDay(save) {
     achievements,
   }
 }
+export function newGame({ quality, running, diagnostics, sound }) {
+  return { ...fresh(), quality, running, diagnostics, sound: { ...sound } }
+}
+
+// Late pagehide / dialog callbacks still hold the previous object until reload.
+const retired = new WeakSet()
+export function replaceProgress(save, next) {
+  if (retired.has(save) || !persist(next)) return false
+  retired.add(save)
+  return true
+}
+
 export function load() {
   try {
     return restore(localStorage.getItem(slot))
@@ -73,6 +85,7 @@ export function load() {
   }
 }
 export function persist(save) {
+  if (retired.has(save)) return false
   try {
     localStorage.setItem(slot, JSON.stringify(save))
     return true

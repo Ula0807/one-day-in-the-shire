@@ -1,5 +1,28 @@
 import { ramp } from './music.js'
 
+// Validate the browser's actual played ranges for this particular load.
+// Small rounding differences at MP3 frame boundaries are allowed.
+export function fullPlay(media) {
+  const { duration, played } = media
+  if (
+    !media.ended ||
+    media.error ||
+    media.seeking ||
+    media.muted ||
+    media.volume === 0 ||
+    media.playbackRate !== 1 ||
+    !Number.isFinite(duration) ||
+    duration <= 0
+  )
+    return false
+  let through = 0
+  for (let i = 0; i < played.length; i++) {
+    if (played.start(i) > through + 0.065) return false
+    through = played.end(i)
+  }
+  return through >= duration - 0.09 && media.currentTime >= duration - 0.09
+}
+
 // A single, lazy stream. The village decks are paused before the first
 // sample of the song and resume at their old position after the fade.
 export function receiverAudio(ctx, bus, music, base, allowed) {
@@ -53,10 +76,20 @@ export function receiverAudio(ctx, bus, music, base, allowed) {
   media.onerror = () => {
     if (media.error && session?.started) fail(session)
   }
+  media.onseeking = () => {
+    if (session?.started) session.invalid = true
+  }
+  media.onratechange = media.onvolumechange = () => {
+    if (
+      session?.started &&
+      (media.playbackRate !== 1 || media.volume === 0 || media.muted)
+    )
+      session.invalid = true
+  }
   media.onended = () => {
     if (!session?.started || !media.ended) return
     const s = session
-    const completed = audible() && s.inside()
+    const completed = audible() && s.inside() && !s.invalid && fullPlay(media)
     stop(false)
     if (completed) s.complete()
   }

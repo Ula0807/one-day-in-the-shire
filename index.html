@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
     />
     <meta name="theme-color" content="#344638" />
-    <title>Один день в Шире — v0.11 «Маленькие радости Шира»</title>
+    <title>Один день в Шире — v0.12 «Тихий уголок Шира»</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
@@ -179,6 +179,9 @@
         </details>
         <button>Вернуться в игру</button>
         <button id="reset" type="button">Начать новый день</button>
+        <div class="danger-zone">
+          <button id="restart" type="button">Начать игру заново</button>
+        </div>
       </form>
     </dialog>
     <dialog id="confirm">
@@ -191,6 +194,24 @@
         </p>
         <button value="cancel">Отмена</button>
         <button id="erase" value="erase">Начать заново</button>
+      </form>
+    </dialog>
+    <dialog
+      id="warning"
+      aria-labelledby="warning-title"
+      aria-describedby="warning-text"
+    >
+      <form method="dialog">
+        <h2 id="warning-title">Начать игру заново?</h2>
+        <p id="warning-text">
+          Весь игровой прогресс, достижения, коллекция, монеты и пройденные
+          задания будут удалены. Настройки графики и звука сохранятся. Это
+          действие нельзя отменить.
+        </p>
+        <button value="cancel" autofocus>Отмена</button>
+        <button type="button" id="deleteProgress">
+          Удалить прогресс и начать заново
+        </button>
       </form>
     </dialog>
     <div id="status">Загружаем деревню…</div>

@@ -21,7 +21,7 @@ import {
 } from './play.js'
 import { gatherings } from './models.js'
 import { height } from './terrain.js'
-import { persist, newDay } from './storage.js'
+import { replaceProgress, newGame, newDay } from './storage.js'
 
 const el = (id) => document.getElementById(id)
 export function village(
@@ -236,15 +236,24 @@ export function village(
       pressed = null
     })
   el('reset').onclick = () => el('confirm').showModal()
-  el('erase').onclick = () => {
+  el('restart').onclick = () => el('warning').showModal()
+  let restarting = false
+  function reset(dialog, create) {
+    if (restarting || !el(dialog).open) return
+    restarting = true
+    input.reset()
     joy.pause()
-    if (persist(newDay(save))) location.reload()
+    audio.reset()
+    if (replaceProgress(save, create(save))) location.reload()
     else {
-      el('confirm').close()
+      restarting = false
+      el(dialog).close()
       el('options').close()
       notify('Хранилище браузера недоступно')
     }
   }
+  el('erase').onclick = () => reset('confirm', newDay)
+  el('deleteProgress').onclick = () => reset('warning', newGame)
   function available() {
     const radioLabel = audio.broadcasting ? 'Выключить радио' : 'Включить радио'
     if (seated) {
@@ -295,7 +304,7 @@ export function village(
     const entry = available().find((a) => a.key === key)
     if (!entry || selected?.key !== key) return
     const { obj } = entry
-    if (key === 'quiet/1') audio.toggleRadio(() => {}, notify)
+    if (key === 'quiet/1') audio.toggleRadio(joy.log.heard, notify)
     else if (key === 'stand' || obj.bench) sit(obj)
     else if (obj.enter || obj.exit) crossDoor(obj)
     else if (entry.quest) {
