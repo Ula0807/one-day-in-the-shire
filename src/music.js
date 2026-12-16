@@ -156,6 +156,12 @@ export function soundtrack(ctx, output, base) {
         begin(current, current.name)
       else update()
     },
+    fadeOut() {
+      clearInterval(timer)
+      timer = null
+      pending = null
+      for (const d of decks) ramp(d.volume, 0, ctx.currentTime, 0.39)
+    },
     suspend() {
       clearInterval(timer)
       timer = null

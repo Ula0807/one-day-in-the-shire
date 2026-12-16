@@ -1,3 +1,4 @@
+import { corner, quietCorner } from './corner.js'
 import { caskSpot } from './relics.js'
 import { barrel } from './goods.js'
 import { plot, vegetables, mushroom } from './botany.js'
@@ -21,6 +22,11 @@ export function world(scene) {
     if (Math.hypot(x - 15.17, z - 4.21) < r + 0.32) {
       r *= 0.53
       z = 3.58
+    }
+    if (Math.hypot(x - corner.x, z - corner.z) < 1.36 + r) {
+      rand()
+      rand()
+      return
     }
     // Keep the landscape seed stable when omitting bushes from cultivated soil.
     if (x > 11.5 - r && x < 14.77 + r && z > -7.08 - r && z < -1.6 + r) {
@@ -246,6 +252,7 @@ export function world(scene) {
   const { x, z, scale, lift } = caskSpot
   b.model('oak-barrel', barrel, x, height(x, z) + lift, z, scale)
   shade(x, z, 1)
+  quietCorner(scene, obstacles, shade)
   plants.finish()
   finish(undefined, { oak })
   obstacles.onPath = onPath

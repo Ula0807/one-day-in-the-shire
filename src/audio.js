@@ -1,3 +1,5 @@
+import { receiverAudio } from './radio.js'
+import { corner } from './corner.js'
 import { events } from './story.js'
 import { pond } from './terrain.js'
 import { ramp, soundtrack } from './music.js'
@@ -192,6 +194,7 @@ function createMixer(base) {
   }
   return {
     ctx,
+    radio: (allowed) => receiverAudio(ctx, buses.music, music, base, allowed),
     walk(surface) {
       if (!surface) {
         stride++
@@ -230,6 +233,7 @@ export function audioManager(save, write, player, rig, onPath, daylight) {
   const settings = (save.sound = preferences(save.sound))
   const step = footsteps()
   let mixer,
+    radio,
     room,
     fire,
     surface,
@@ -237,6 +241,9 @@ export function audioManager(save, write, player, rig, onPath, daylight) {
     hidden = document.hidden,
     disposed = false
   const enabled = () => !hidden && settings.master && !settings.muted
+  const allowed = () => enabled() && settings.music && !disposed
+  const radius = () => Math.hypot(player.x - corner.x, player.z - corner.z)
+  const inside = () => !room && radius() <= 5
   function spatial() {
     if (!mixer) return
     mixer.ambience(
@@ -262,22 +269,26 @@ export function audioManager(save, write, player, rig, onPath, daylight) {
       spatial()
     }
     if (mixer.ctx.state !== 'running') mixer.ctx.resume().catch(() => {})
-    if (settings.music) mixer.music.resume()
+    if (settings.music && !radio?.busy) mixer.music.resume()
   }
   function visibility(off) {
     if (hidden === off) return
     hidden = off
+    radio?.hold(off)
     if (off) mixer?.suspend()
     else if (mixer && enabled()) {
       // A quick return may precede the asynchronous 'suspended' state change.
       mixer.ctx.resume().catch(() => {})
-      if (settings.music) mixer.music.resume()
+      if (settings.music && !radio?.busy) mixer.music.resume()
     }
   }
   function change(key, value) {
     settings[key] = value
     mixer?.volumes(settings)
-    if (!enabled() || !settings.music) mixer?.music.suspend()
+    if (!enabled() || !settings.music) {
+      radio?.stop(false)
+      mixer?.music.suspend()
+    }
     if (enabled()) wake()
     spatial()
     write()
@@ -322,6 +333,7 @@ export function audioManager(save, write, player, rig, onPath, daylight) {
     else {
       disposed = true
       controller.abort()
+      radio?.dispose()
       mixer?.dispose()
     }
   })
@@ -331,7 +343,19 @@ export function audioManager(save, write, player, rig, onPath, daylight) {
   listen(events, 'reward', () => cue('coin_pickup', 0.38, 0.24))
   listen(events, 'item', () => cue('item_pickup', 0.39))
   return {
+    get broadcasting() {
+      return !!radio?.active
+    },
+    toggleRadio(complete, notify) {
+      if (radio?.active) return radio.stop()
+      if (!allowed()) return notify('Включите музыку и звук в настройках')
+      wake()
+      if (!mixer) return notify('Радио недоступно в этом браузере')
+      radio ??= mixer.radio(allowed)
+      if (inside()) radio.start(inside, complete, notify)
+    },
     transition(next) {
+      radio?.stop(false)
       room = next?.door.id
       fire = next?.targets.find((t) => t.id === 'fire')
       surface = undefined
@@ -346,6 +370,7 @@ export function audioManager(save, write, player, rig, onPath, daylight) {
     },
     move(dt, distance, running) {
       if (!mixer || !enabled()) return
+      if (radio?.active) radio.move(radius())
       elapsed += dt
       if (elapsed >= 0.1) {
         spatial()
