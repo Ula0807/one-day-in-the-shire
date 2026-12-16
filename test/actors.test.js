@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+import { loadPony } from '../src/pony.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene } from 'three'
@@ -46,7 +48,9 @@ test('Pony watches a visitor, then goes back to grazing', () => {
   for (let i = 0; i < 60; i++) step(a, away, 0.05)
   assert.ok(distance(a, origin) > 0)
 })
-test('Build and pose all procedural models without a WebGL context', () => {
+test('Build and pose all procedural models without a WebGL context', async () => {
+  const bytes = await readFile(new URL('../src/pony.bin', import.meta.url))
+  await loadPony(Uint8Array.from(bytes).buffer)
   const scene = new Scene()
   for (const a of cast()) {
     const pose = figure(scene, a)
@@ -75,4 +79,49 @@ test('При разговоре Ульяна отступает только д�
     assert.ok(distance(spot, circles[0]) > 0.56)
     assert.equal(dialogueSpot(away, a, { circles }, [a]), away)
   }
+})
+
+test('Пони переносит ноги по очереди и поднимает голову при приближении', async () => {
+  const bytes = await readFile(new URL('../src/pony.bin', import.meta.url))
+  await loadPony(Uint8Array.from(bytes).buffer)
+  const scene = new Scene()
+  const actor = cast().find((a) => a.kind === 'pony')
+  const pose = figure(scene, actor)
+  const { skeleton, geometry } = scene.getObjectByName('chestnut')
+  const { skinWeight, skinIndex } = geometry.attributes
+  for (let i = 0; i < skinWeight.count; i++) {
+    let total = 0
+    for (let j = 0; j < 4; j++) {
+      total += skinWeight.getComponent(i, j)
+      assert.ok(skinIndex.getComponent(i, j) < skeleton.bones.length)
+    }
+    assert.ok(Math.abs(total - 1) < 1e-6)
+  }
+  const feet = skeleton.bones.filter((b) => b.name.startsWith('fetlock'))
+  assert.equal(feet.length, 4)
+  const observer = { x: actor.x + 4, z: actor.z }
+  actor.walking = true
+  for (let i = 0; i < 4; i++) {
+    actor.phase = (0.815 + 0.25 * i) * 2 * Math.PI
+    pose(observer, i + 1)
+    const raised = feet.filter(
+      (f) =>
+        f.rotation.x + f.parent.rotation.x + f.parent.parent.rotation.x > 0.2,
+    )
+    assert.equal(raised.length, 1)
+    assert.equal(
+      raised[0].parent.parent.name,
+      ['hip-1', 'shoulder-1', 'hip1', 'shoulder1'][i],
+    )
+  }
+  actor.walking = false
+  actor.phase = 0
+  const head = scene.getObjectByName('poll')
+  const at = (Math.PI * 2.5) / 1.18
+  pose(observer, at)
+  scene.updateMatrixWorld(true)
+  const low = head.matrixWorld.elements[13]
+  pose(actor, at + 0.5)
+  scene.updateMatrixWorld(true)
+  assert.ok(head.matrixWorld.elements[13] > low + 0.55)
 })

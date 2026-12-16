@@ -1,3 +1,4 @@
+import { loadPony } from './pony.js'
 import { audioManager } from './audio.js'
 import { loadMaterials, clock } from './materials.js'
 import * as T from 'three'
@@ -15,7 +16,7 @@ import { village } from './village.js'
 const canvas = document.querySelector('canvas'),
   status = document.querySelector('#status')
 async function start() {
-  await loadMaterials()
+  await Promise.all([loadMaterials(), loadPony()])
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -43,8 +44,13 @@ async function start() {
       save.running = running
       write()
     })
-  // Optional preview framing, normal spawn and save untouched.
-  if (new URLSearchParams(location.search).has('garden')) rig.orbit(-103,-13)
+  // Dedicated test links for the garden and the pony at the orchard.
+  const preview = new URLSearchParams(location.search)
+  if (preview.has('pony')) {
+    p.set(-1.85, height(-1.85, 5.68), 5.68)
+    hero.root.rotation.y = Math.PI + 1.08
+    rig.orbit(-49, 18)
+  } else if (preview.has('garden')) rig.orbit(-103, -13)
   const dialog = ui(input, graphics(renderer, sun, scene, camera), save, write)
   const audio = audioManager(save, write, p, rig, obstacles.onPath, daylight)
   const game = village(

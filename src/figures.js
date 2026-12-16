@@ -1,3 +1,4 @@
+import { pony } from './pony.js'
 import { haze } from './roomPatterns.js'
 import { animal } from './animals.js'
 import { finish } from './craft.js'
@@ -18,12 +19,12 @@ let pawShade
 const disk = new T.CircleGeometry(1, 14)
 export function figure(scene, actor) {
   const { id, kind } = actor
+  if (kind === 'pony') return pony(scene, actor)
   const root = new T.Group()
   root.name = id
   scene.add(root)
   const rig = kind === 'person' ? hobbit(root, id) : animal(root, id, kind)
-  const hen = kind === 'hen',
-    pony = kind === 'pony'
+  const hen = kind === 'hen'
   const { body, head, legs, arms, eyes } = rig
   bindFigure(
     root,
@@ -39,7 +40,7 @@ export function figure(scene, actor) {
   shadow.rotation.x = -Math.PI / 2
   shadow.position.y = 0.024
   shadow.scale.setScalar(hen ? 0.17 : 0.31)
-  if (!arms && !hen) shadow.scale.y = pony ? 0.62 : 0.44
+  if (!arms && !hen) shadow.scale.y = 0.44
   if (!arms) shadow.scale.multiplyScalar(1.48)
   root.add(shadow)
   const headY = head.position.y
@@ -79,11 +80,11 @@ export function figure(scene, actor) {
       head.rotation.z = 0.24 * Math.sin(a.joy * 6)
     } else {
       head.rotation.z = 0
-      if (!a.walking && (!pony || d > 2.08)) {
+      if (!a.walking) {
         const graze = hen
           ? Math.max(0, Math.sin(7 * t))
           : 0.5 + 0.5 * Math.sin(breath * 0.59)
-        head.rotation.x += graze * (hen ? 2.45 : pony ? 1.42 : 1.75)
+        head.rotation.x += graze * (hen ? 2.45 : 1.75)
       }
     }
   }

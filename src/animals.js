@@ -6,7 +6,6 @@ const { sin, cos, PI } = Math
 const black = 0x251919,
   hoof = 0x43332a,
   milk = 0xfff0ce,
-  ginger = 0xac532a,
   amber = 0xeaa02d
 const small = new T.SphereGeometry(1, 8, 6)
 function eyes(h, x, y, z, r, tilt) {
@@ -37,157 +36,6 @@ function eyes(h, x, y, z, r, tilt) {
     iris(0x19151c, 0.24, 0, 0.1, 0.76, 0.9)
     h(0xfff9d9, ...at(0.46 * r, -0.27 * r, 0.48 * r), r * 0.255)
     h(0xffd697, ...at(0.41 * r, 0.32 * r, -0.42 * r), r * 0.116)
-  }
-}
-function pony(b, h) {
-  const dark = 0x5d291d,
-    coffee = 0x391e1a
-  b.geometry(
-    form(
-      [
-        [0.465, 0, 0],
-        [0.5, 0.18, 0.39],
-        [0.578, 0.272, 0.532],
-        [0.725, 0.335, 0.639],
-        [0.884, 0.319, 0.614],
-        [1.015, 0.247, 0.526],
-        [1.084, 0.154, 0.392],
-        [1.105, 0, 0],
-      ],
-      ginger,
-      18,
-      2,
-      (p, c, a, t) => {
-        p.y += 0.078 * Math.pow(p.z / 0.65, 2)
-        c.multiplyScalar(0.63 + 0.55 * t)
-      },
-    ),
-  )
-  h.geometry(
-    form(
-      [
-        [-0.18, 0.018, 0.02, 0.127],
-        [-0.123, 0.17, 0.184, 0.128],
-        [-0.045, 0.225, 0.236, 0.13],
-        [0.16, 0.214, 0.236, 0.143],
-        [0.36, 0.178, 0.192, 0.208],
-        [0.56, 0.158, 0.17, 0.285],
-        [0.66, 0.08, 0.096, 0.29],
-      ],
-      ginger,
-      14,
-      2,
-    ),
-  )
-  // Muzzle, cheeks and brow share one continuous profile.
-  h.geometry(
-    form(
-      [
-        [0.234, 0.01, 0.01, 0.662],
-        [0.255, 0.115, 0.114, 0.659],
-        [0.313, 0.156, 0.168, 0.653],
-        [0.387, 0.171, 0.218, 0.61, 0xf2bc87],
-        [0.432, 0.184, 0.284, 0.507, 0xbb6939],
-        [0.503, 0.219, 0.291, 0.422],
-        [0.582, 0.22, 0.238, 0.37],
-        [0.678, 0.193, 0.178, 0.329],
-        [0.734, 0.112, 0.119, 0.306],
-        [0.763, 0, 0, 0.31],
-      ],
-      ginger,
-      20,
-      2,
-      (p, c, a, t) => {
-        if (t < 0.34) c.set(0xdd9c6a)
-        if (p.z > 0.5 && t > 0.4 && Math.abs(p.x) < 0.051) c.set(milk)
-      },
-    ),
-  )
-  eyes(h, 0.183, 0.549, 0.517, 0.049, 0.88)
-  for (const s of sides) {
-    h(0x48251b, s * 0.086, 0.367, 0.802, 0.032, 0.019, 0.016, 0, s * 0.38)
-    const ear = form(
-      [
-        [0, 0.062, 0.066],
-        [0.08, 0.069, 0.056],
-        [0.174, 0.041, 0.035],
-        [0.227, 0.004, 0.005],
-      ],
-      ginger,
-      10,
-      2,
-      (p, c, a, t) => {
-        if (cos(a) > 0.42 && t > 0.1) c.set(0x783c30)
-      },
-    )
-    h.geometry(
-      ear
-        .rotateZ(-s * 0.27)
-        .rotateX(-0.15)
-        .translate(0.123 * s, 0.658, 0.304),
-    )
-  }
-  h.geometry(
-    arc(
-      [
-        [-0.102, 0.304, 0.773],
-        [0, 0.289, 0.796],
-        [0.108, 0.313, 0.77],
-      ],
-      0.005,
-      0x70412b,
-    ),
-  )
-  for (let i = -2; i <= 2; i++) {
-    const x = 0.049 * i,
-      c = i % 2 ? dark : coffee
-    h.geometry(
-      arc(
-        [
-          [x, 0.69, 0.36],
-          [x - 0.025, 0.628, 0.163],
-          [x - 0.05, 0.432, 0.048],
-          [x - 0.085, 0.2, -0.067],
-          [x - 0.12, -0.009, -0.197],
-        ],
-        0.071,
-        c,
-        11,
-        7,
-        0.06,
-      ),
-    )
-    h.geometry(
-      arc(
-        [
-          [x, 0.7, 0.25],
-          [x + 0.014, 0.75, 0.419],
-          [x - 0.041, 0.695, 0.535],
-          [x - 0.072, 0.585 + 0.016 * i, 0.618],
-        ],
-        0.05,
-        c,
-        9,
-        6,
-        0.05,
-      ),
-    )
-    b.geometry(
-      arc(
-        [
-          [x, 0.958, -0.496],
-          [x, 0.845, -0.67],
-          [x + 0.034, 0.628, -0.731],
-          [x + 0.086, 0.346, -0.774],
-          [x + 0.037, 0.208 + 0.024 * i, -0.889],
-        ],
-        0.079,
-        c,
-        10,
-        6,
-        0.1,
-      ),
-    )
   }
 }
 function fleece(rows, n, c, scale) {
@@ -374,17 +222,12 @@ function hen(b, h, id) {
 }
 export function animal(root, id, kind) {
   const bird = kind === 'hen',
-    horse = kind === 'pony',
     index = Number(id.slice(-1)) || 0
   const face = [0x694338, 0x553532, 0x8b6351][index]
   const part = (...p) => sculpt(root, ...p, small, (g) => swatch(g))
   const b = part(0, 0, 0),
-    h = part(
-      0,
-      bird ? 0.36 : horse ? 0.83 : 0.55,
-      bird ? 0.112 : horse ? 0.34 : 0.24,
-    )
-  const hip = bird ? 0.197 : horse ? 0.58 : 0.34
+    h = part(0, bird ? 0.36 : 0.55, bird ? 0.112 : 0.24)
+  const hip = bird ? 0.197 : 0.34
   const legs = sides.map((s) => {
     const leg = part(0, hip, 0)
     if (bird) {
@@ -406,7 +249,7 @@ export function animal(root, id, kind) {
         )
     } else
       for (const v of sides) {
-        const r = horse ? 0.087 : 0.049
+        const r = 0.049
         const limb = form(
           [
             [0, 1.01, 1.29, 0.3, hoof],
@@ -420,24 +263,17 @@ export function animal(root, id, kind) {
             [1.42, 1.43, 1.57],
             [1.61, 0.12, 0.19],
           ],
-          horse ? ginger : face,
+          face,
           9,
           2,
         )
         leg.geometry(
-          limb
-            .scale(r, hip, r)
-            .translate(
-              v * s * (horse ? 0.17 : 0.127),
-              -hip,
-              v * (horse ? 0.374 : 0.225),
-            ),
+          limb.scale(r, hip, r).translate(v * s * 0.127, -hip, v * 0.225),
         )
       }
     return leg.done()
   })
-  if (horse) pony(b, h)
-  else if (bird) hen(b, h, id)
+  if (bird) hen(b, h, id)
   else wool(b, h, index, face)
   return { body: b.done(), head: h.done(), legs }
 }
