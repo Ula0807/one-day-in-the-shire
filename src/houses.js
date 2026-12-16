@@ -262,7 +262,7 @@ export function house(
     b.model('basket', basket, bx, base, bz, 1.14, angle)
     shade(px, pz, 0.53)
   }
-  for (let i = 0; i < 3; i++)
+  for (let i = 0; i < (x === -5 ? 0 : 3); i++)
     put(
       'ball',
       0xb7a08a,

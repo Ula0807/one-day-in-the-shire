@@ -6,7 +6,7 @@ export function light(scene) {
   const fill = new T.HemisphereLight(0xf3f8ff, 0xf3d1a0, 1.23)
   scene.add(fill)
   const sun = new T.DirectionalLight(0xffedcc, 2.53)
-  sun.position.set(-23, 29, 17)
+  sun.position.set(-13, 26, 28)
   Object.assign(sun.shadow.camera, {
     left: -29,
     right: 29,

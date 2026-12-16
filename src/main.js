@@ -43,6 +43,8 @@ async function start() {
       save.running = running
       write()
     })
+  // Optional preview framing, normal spawn and save untouched.
+  if (new URLSearchParams(location.search).has('garden')) rig.orbit(-103,-13)
   const dialog = ui(input, graphics(renderer, sun, scene, camera), save, write)
   const audio = audioManager(save, write, p, rig, obstacles.onPath, daylight)
   const game = village(
@@ -129,6 +131,7 @@ async function start() {
         time - drawn >= (diag.checked ? 0 : quality.low ? 100 : 1000 / 15)
       ) {
         clock.value = time / 1000
+        if (!game.room) obstacles.animateGarden(clock.value, p, quality, daylight.birds)
         drawn = time
         if (!game.room)
           for (const mesh of plants) {

@@ -1,3 +1,4 @@
+import {hillGarden} from './hillGarden.js'
 import { corner, quietCorner } from './corner.js'
 import { caskSpot } from './relics.js'
 import { barrel } from './goods.js'
@@ -255,6 +256,7 @@ export function world(scene) {
   quietCorner(scene, obstacles, shade)
   plants.finish()
   finish(undefined, { oak })
+  obstacles.animateGarden = hillGarden(scene, obstacles, shade)
   obstacles.onPath = onPath
   return obstacles
 }

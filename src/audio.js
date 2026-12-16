@@ -32,8 +32,9 @@ export function environment(x, z, yaw, fire, birds = 1) {
   }
   if (fire) return { fireplace: local(fire.x, fire.z, 1.3, 9, 0.84) }
   const village = near(Math.hypot(x, z), 8, 23)
+  const [song, pan] = local(-5, 1, 1, 7, 0.095)
   return {
-    birds: [(0.09 + 0.19 * village) * birds, 0],
+    birds: [(0.09 + 0.19 * village + song) * birds, pan * song * 6],
     wind: [0.12 + 0.31 * (1 - village), 0],
     river: local(...pond, 4.2, 10, 0.45),
   }
