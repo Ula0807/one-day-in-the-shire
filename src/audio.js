@@ -343,7 +343,7 @@ export function audioManager(save, write, player, rig, onPath, daylight) {
   listen(events, 'reward', () => cue('coin_pickup', 0.38, 0.24))
   listen(events, 'item', () => cue('item_pickup', 0.39))
   return {
-    reset(){
+    reset() {
       radio?.stop(false)
       mixer?.suspend()
     },

@@ -31,7 +31,7 @@ export function follow(camera, obstacles) {
       panorama = null
     },
     orbit(dx, dy) {
-      panorama = null
+      if (panorama) panorama.turning = false
       yaw -= dx * 0.006
       pitch = T.MathUtils.clamp(pitch + dy * 0.004, -0.08, 1.14)
     },
@@ -40,7 +40,7 @@ export function follow(camera, obstacles) {
         const f = 1 - Math.exp(-5 * dt)
         yaw += (panorama.yaw - yaw) * f
         pitch += (0.166 - pitch) * f
-        if (Math.abs(panorama.yaw - yaw) + Math.abs(0.235 - pitch) < 0.0001)
+        if (Math.abs(panorama.yaw - yaw) + Math.abs(0.166 - pitch) < 0.0001)
           panorama.turning = false
       }
       const sx = Math.sin(yaw),
