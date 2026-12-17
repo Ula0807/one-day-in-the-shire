@@ -519,7 +519,10 @@ export function frameLamp() {
       iron,
       6,
     ),
-    rim(gold, -0.136, 0.122, 0.009, 6),
+    rim(gold, -0.136, 0.132, 0.009, 6),
+    rim(gold, 0.119, 0.138, 0.008, 6),
+    rim(bronze, -0.095, 0.116, 0.006, 6),
+    bead(bronze, 0, -0.21, 0, 0.033, 0.043, 0.033),
     rim(bronze, 0, 0.043, 0.01, 10)
       .rotateX(PI / 2)
       .translate(0, 0.242, 0),
@@ -536,5 +539,16 @@ export function frameLamp() {
         0.017,
       ),
     )
+  for (let i = 0; i < 6; i++) {
+    const a = ((i + 0.5) * tau) / 6
+    for (const sign of [-1, 1])
+      parts.push(
+        block(bronze, 0, 0, 0, 0.007, 0.13, 0.009)
+          .rotateZ(sign * 0.78)
+          .translate(0, 0.042, 0.101)
+          .rotateY(a),
+      )
+    parts.push(bead(gold, 0, 0.041, 0.107, 0.012).rotateY(a))
+  }
   return combine(parts)
 }

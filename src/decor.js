@@ -1,3 +1,4 @@
+import { upholstered } from './textiles.js'
 import * as T from 'three'
 import { blade, bloom } from './botany.js'
 import { arc, form, combine, tint, sides, tau } from './craft.js'
@@ -267,10 +268,17 @@ export function armchair() {
   const soft = (c) => tint(new T.SphereGeometry(1, 16, 12), c, 2)
   const cushion = (c, w, h, d) => {
     const g = soft(c)
+    g.userData.panel = c === 0xb35733 ? 2 : 1
+    const uv = g.attributes.uv
     const p = g.attributes.position
     const curve = (x) => Math.sign(x) * Math.abs(x) ** 0.54
     for (let i = 0; i < p.count; i++)
       p.setXYZ(i, w * curve(p.getX(i)), h * curve(p.getY(i)), d * curve(p.getZ(i)))
+    // Cut each panel on the same grain. Avoid a polar seam across the seat.
+    for (let i = 0; i < uv.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+      uv.setXY(i, 0.5 + x + (w < 0.2 ? z * 0.62 : z * 0.08), 0.5 + y - z * (d > h ? 1 : 0.21))
+    }
     g.computeVertexNormals()
     return g
   }
@@ -278,7 +286,7 @@ export function armchair() {
     cushion(green, 0.603, 0.677, 0.166).rotateX(-0.13).translate(0, 0.988, -0.447),
     cushion(0x809144, 0.521, 0.557, 0.135).rotateX(-0.13).translate(0, 1.037, -0.296),
     cushion(0x8c9b4c, 0.464, 0.118, 0.446).translate(0, 0.43, 0.075),
-    cushion(0xd99c46, 0.233, 0.237, 0.104).rotateX(-0.28).rotateZ(-0.23).translate(0.115, 0.759, -0.045),
+    cushion(0xb35733, 0.233, 0.237, 0.104).rotateX(-0.28).rotateZ(-0.23).translate(0.115, 0.759, -0.045),
     bead(0xb56328, 0.111, 0.76, 0.048, 0.028),
   ]
   for (const s of sides) {
@@ -302,7 +310,7 @@ export function armchair() {
   for (let i = 0; i < 10; i++)
     parts.push(arc(wool, 0.029, i % 3 === 0 ? 0xc57437 : 0xb34a25, 12, 5).translate(-0.46 + 0.046 * i, 0, 0))
   for (const y of [1.244, 1.298]) parts.push(block(gold, -0.25, y, -0.175, 0.467, 0.017, 0.025))
-  return combine(parts)
+  return upholstered(parts)
 }
 export function book(w, h, c) {
   const parts = [

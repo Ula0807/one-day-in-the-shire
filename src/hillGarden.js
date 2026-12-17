@@ -1,3 +1,4 @@
+import { projectStone, masonry } from './masonry.js'
 import { addWood } from './groves.js'
 import * as T from 'three'
 import { builder } from './geometry.js'
@@ -325,7 +326,11 @@ export function hillGarden(scene, obstacles, shade) {
     parts = []
   mantle(group, plants, rand)
   steps(parts)
-  borders(parts, obstacles, shade, rand)
+  const wall = []
+  borders(wall, obstacles, shade, rand)
+  const border = new T.Mesh(projectStone(combine(wall), 0.55), masonry(true))
+  border.castShadow = border.receiveShadow = true
+  group.add(border)
   tree(group, plants, rand)
   const nearParts = []
   woodwork(nearParts)
@@ -340,7 +345,7 @@ export function hillGarden(scene, obstacles, shade) {
   shade(...gardenPoint(-1.34, 1.12), 0.51)
   for (const x of [-1.43, -1.26]) shade(...gardenPoint(x, 1.12), 0.34)
   obstacles.add(...gardenPoint(-1.34, 1.12), 0.118)
-  const detail = new T.Mesh(combine(parts), finish)
+  const detail = new T.Mesh(projectStone(combine(parts)), masonry())
   detail.castShadow = detail.receiveShadow = true
   group.add(detail)
   plants.finish()

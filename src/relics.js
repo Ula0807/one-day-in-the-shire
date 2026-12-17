@@ -1,3 +1,4 @@
+import { projectStone, masonry } from './masonry.js'
 import * as T from 'three'
 import { form, combine, finish } from './craft.js'
 import { rim, block } from './goods.js'
@@ -49,7 +50,9 @@ function rest() {
 // The barrel is part of the landscape and stays after the coin is taken.
 export const caskSpot = { x: -14.98, z: -13.49, scale: 0.855, lift: 0.36 }
 
+export const memorial = { x: -13.85, z: 0.82 }
 export function relics(scene, save) {
+  const mineral = masonry()
   const shade = new T.MeshBasicMaterial({
     map: haze(),
     color: 0x261509,
@@ -82,11 +85,23 @@ export function relics(scene, save) {
       bilbo_book: 0.45,
     }[id]
     if (radius) solids.push({ x, z, radius, room })
-    if (base) root.add(new T.Mesh(base, finish))
+    if (base) {
+      const rock = id === 'mysterious_ring' || id === 'mysterious_letter'
+      root.add(
+        new T.Mesh(
+          rock ? projectStone(base, 1.8) : base,
+          rock ? mineral : finish,
+        ),
+      )
+    }
     if (save.joys.found.includes(id)) return
     const mesh = new T.Mesh(
       models[id](),
-      id === 'mysterious_ring' || id === 'dragon_coin' ? metal : finish,
+      id === 'grave'
+        ? [mineral, finish]
+        : id === 'mysterious_ring' || id === 'dragon_coin'
+          ? metal
+          : finish,
     )
     mesh.name = id
     if (id === 'dragon_coin')
@@ -171,7 +186,7 @@ export function relics(scene, save) {
     caskSpot.lift + 0.4325 * caskSpot.scale,
   )
   place('wooden_sheep', 6.91, 8.87, 0.472, stump())
-  place('grave', -14.91, 0.92)
+  place('grave', memorial.x, memorial.z)
   place('scarecrow', 12.7, -7.82)
   function update({ x, z }) {
     for (const root of roots)

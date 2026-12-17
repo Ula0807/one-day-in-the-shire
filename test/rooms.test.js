@@ -33,6 +33,11 @@ for (const door of entrances) {
       assert.equal(count('armchair'), door.pub ? 0 : 1)
       assert.equal(count('round-table'), door.pub ? 3 : 1)
       assert.equal(count('writing-desk'), door.pub ? 0 : 1)
+      assert.equal(count('curtain'), door.pub ? 1 : 0)
+      assert.equal(count('runner'), door.pub ? 3 : 0)
+      assert.equal(count('page'), door.pub ? 0 : 1)
+      assert.equal(count('quill'), door.pub ? 0 : 1)
+      assert.ok(count('plank') >= 72)
     },
   )
   test(door.id + ' — к каждому действию и выходу есть путь от порога', () => {

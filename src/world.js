@@ -7,7 +7,7 @@ import { bankArea, plantBank, surface } from './bank.js'
 import { grovePlan } from './groves.js'
 import { hillGarden } from './hillGarden.js'
 import { corner, quietCorner } from './corner.js'
-import { caskSpot } from './relics.js'
+import { caskSpot, memorial } from './relics.js'
 import { plot, vegetables, mushroom } from './botany.js'
 import { flora } from './flora.js'
 import { pondWater } from './atmosphere.js'
@@ -149,7 +149,7 @@ export function world(scene) {
     if (onPath(x, z)) {
       if (rand() < 0.21)
         put(
-          'bud',
+          'pebble',
           pick([0xab8b62, 0x927057, 0xc0ad8e]),
           x,
           y + 0.006,
@@ -205,6 +205,11 @@ export function world(scene) {
   // Keep the key's hiding place, with clear ground on the approach.
   shrubs.push([15.34, 3.51, 0.49, 0.79, 0.38])
   for (let i = 0; i < 7; i++) rand()
+  for (let i = shrubs.length - 1; i >= 0; i--) {
+    const [x, z, r] = shrubs[i]
+    if (Math.hypot(x - memorial.x, z - memorial.z - 0.26) < r + 1.04)
+      shrubs.splice(i, 1)
+  }
   const beds = plantCottages(scene, homes)
   plantShrubs(scene, shrubs, shade, beds)
   const { x, z, scale, lift } = caskSpot
@@ -233,6 +238,11 @@ export function world(scene) {
       pick([0xbbca88, 0xd7d399, 0xc3e48b, 0xf2eeae]),
     )
   }
+  // The memorial oak is independent of the thinning pass and its random stream.
+  plants.tree(-15, 0, 1.42)
+  obstacles.add(-15, 0, 0.4, true)
+  shade(-15, 0, 3.8)
+  shade(memorial.x, memorial.z, 1.35)
   plants.finish()
   finish()
   obstacles.animateGarden = hillGarden(scene, obstacles, shade)

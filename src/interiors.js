@@ -1,3 +1,5 @@
+import { fabric, pillow, armMaterials, curtains, runner } from './textiles.js'
+import { paper, volumes, quill } from './scribe.js'
 import { roundTable, seatFrame, deskFrame } from './furniture.js'
 import { placeBarrel, tankard } from './cooperage.js'
 import { joinery, fittings, glazing } from './finishes.js'
@@ -5,7 +7,6 @@ import * as decor from './decor.js'
 import { combine } from './craft.js'
 import * as goods from './goods.js'
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { builder } from './geometry.js'
 import { maps } from './materials.js'
 import { dial, chart, haze, rug } from './roomPatterns.js'
@@ -20,7 +21,11 @@ const oak = 0xaf612d,
   green = 0x607a44
 function roomForms() {
   return {
-    smooth: new RoundedBoxGeometry(1, 1, 1, 1, 0.09),
+    smooth: pillow(),
+    curtain: curtains(),
+    runner: runner(),
+    page: new T.PlaneGeometry(),
+    linen: new T.BoxGeometry(),
     plank: new T.BoxGeometry(),
     plain: new T.BoxGeometry(),
     stone: new T.BoxGeometry(),
@@ -44,6 +49,12 @@ function materials() {
   const wood = joinery
   const soft = { map: blur, transparent: true, depthWrite: false }
   return {
+    smooth: fabric('poly_wool_herringbone', 2.45),
+    curtain: fabric('velour_velvet', 2.65, true),
+    runner: fabric('rough_linen', 2, true),
+    linen: fabric('rough_linen'),
+    armchair: armMaterials(),
+    page: paper(),
     band: fittings,
     trim: fittings,
     post: wood,
@@ -166,9 +177,9 @@ export function furnish(room) {
     }
   }
   box(0x7d5038, 0, -0.12, 0, w * 2, 0.18, d * 2)
-  const rows = pub ? 17 : 24
+  const rows = pub ? 32 : 24
   for (let i = 0; i < rows; i++) {
-    const n = pub ? 13 : 3,
+    const n = pub ? 4 : 3,
       step = (2 * w) / n,
       offset = (i % 2) * 0.5
     for (let j = 0; j < n + offset; j++) {
@@ -177,8 +188,8 @@ export function furnish(room) {
       const x = -w + ((left + right) * step) / 2,
         z = -d + ((i + 0.5) * 2 * d) / rows
       put(
-        pub ? 'stone' : 'plank',
-        pick(pub ? [0xf8ddc0, 0xd5c4ba, 0xe9cfb8] : [0xb16a37, 0xc07b43, 0xb86e38]),
+        'plank',
+        pick([0xb16a37, 0xc07b43, 0xb86e38]),
         x,
         -0.04,
         z,
@@ -261,7 +272,7 @@ export function furnish(room) {
       for (let i = 0; i < 5; i++)
         put(
           'stone',
-          pick([0xd4b392, 0xf6d9bb, 0xb19882]),
+          pick([0xde9d56, 0xf4be76, 0xd9a262]),
           x + s * 1.1,
           0.16 + i * 0.336,
           z,
@@ -273,7 +284,7 @@ export function furnish(room) {
       const a = (i * pi) / 12
       put(
         'stone',
-        i % 2 ? 0xeed4b2 : 0xd9bfa6,
+        i % 2 ? 0xf3bd73 : 0xd8a05d,
         x + 0.968 * Math.cos(a),
         1.04 + 0.72 * Math.sin(a),
         z + 0.347,
@@ -290,7 +301,7 @@ export function furnish(room) {
         const dx = 0.96 - i * 0.061
         put(
           'stone',
-          pick([0xe5ceb6, 0xc0ad9c, 0xd3c0ac]),
+          pick([0xe9b572, 0xd6a164, 0xe4aa67]),
           x + j * dx,
           1.84 + i * 0.346,
           z - 0.13,
@@ -300,7 +311,7 @@ export function furnish(room) {
         )
       }
     box(oak, x, 2.047, z, 3.18, 0.182, 1.26)
-    for (let j = -2; j <= 2; j++) put('stone', 0xd6bca3, x + 0.599 * j, 0.086, z + 0.36, 0.585, 0.172, 1.29)
+    for (let j = -2; j <= 2; j++) put('stone', 0xd3a167, x + 0.599 * j, 0.086, z + 0.36, 0.585, 0.172, 1.29)
     // Mantel clock with a brass bezel.
     put('post', dark, x, 2.51, z + 0.27, 0.394, 0.174, 0.394, pi / 2)
     put('clock', 0xffffff, x, 2.51, z + 0.375, 0.318, 0.318, 1)
@@ -311,7 +322,8 @@ export function furnish(room) {
     for (const s of sides) ball(brass, x + 0.254 * s, 2.196, z + 0.434, 0.025)
     for (const u of [-0.123, 0.174]) stick(iron, [x, 2.51, z + 0.39], [x + u, 2.608, z + 0.39], 0.016, 'peg')
     ball(brass, x, 2.51, z + 0.406, 0.036)
-    flowers(x + 1.12, 2.142, z + 0.15, 0.89)
+    // Preserve the seven draws previously used by the mantel planter.
+    for (let i = 0; i < 7; i++) rand()
     for (const dx of [-1.17, -0.87, 0.65]) candle(x + dx, 2.14, z + 0.26)
     for (let i = 0; i < 5; i++)
       stick(
@@ -385,13 +397,11 @@ export function furnish(room) {
     const parts = room.row(x, z, bench ? depth : width, bench ? width : depth)
     frame(x, 0, z, a)
     shade(0, 0, width * 1.72, depth * 1.66, 0.018)
-    for (const s of sides)
-      for (const v of sides)
-        shade(s * width * 0.38, v * depth * 0.38, 0.41, 0.41, 0.019)
+    for (const s of sides) for (const v of sides) shade(s * width * 0.38, v * depth * 0.38, 0.41, 0.41, 0.019)
     b.model('frame-' + kind, () => seatFrame(kind, width, depth), 0, 0, 0)
-    if (kind === 'stool') put('smooth', green, 0, 0.503, 0, 0.452, 0.044, 0.452)
+    if (kind === 'stool') put('smooth', 0x889747, 0, 0.503, 0, 0.452, 0.044, 0.452)
     else if (arm) b.model('armchair', decor.armchair, 0, 0, 0)
-    else put('smooth', green, 0, 0.462, 0, width * 0.976, 0.112, depth * 0.96)
+    else put('smooth', 0x889747, 0, 0.462, 0, width * 0.976, 0.112, depth * 0.96)
     frame()
     room.targets.push({
       id: 'seat-' + room.targets.length,
@@ -458,16 +468,10 @@ export function furnish(room) {
     const top = pub ? 0.94 : 0.72
     frame(x, 0, z)
     shade(0, 0, 3.3, 3.3, 0.017)
-    for (const s of sides)
-      for (const v of sides) shade(0.47 * s, 0.47 * v, 0.67, 0.67, 0.018)
+    for (const s of sides) for (const v of sides) shade(0.47 * s, 0.47 * v, 0.67, 0.67, 0.018)
     b.model('round-table', () => roundTable(top), 0, 0, 0)
     if (pub) {
-      put('plain', green, 0, top + 0.011, 0, 0.584, 0.022, 1.9)
-      for (const s of sides) {
-        put('plain', brass, 0.237 * s, top + 0.023, 0, 0.013, 0.004, 1.841)
-        put('plain', green, 0, top - 0.196, 0.962 * s, 0.584, 0.426, 0.026)
-        for (const y of [0.29, 0.347]) put('plain', brass, 0, top - y, 0.962 * s, 0.59, 0.021, 0.032)
-      }
+      put('runner', 0xffffff, 0, top, 0, 1)
       flowers(0, top + 0.02, -0.28, 0.86)
       candle(0.03, top + 0.023, 0.29)
       pie(0.546, top, -0.012)
@@ -518,7 +522,7 @@ export function furnish(room) {
         const y = 0.11 + i * 0.477
         box(oak, 0, y, 0, 2.069, 0.079, 0.52)
         if (i === 5) break
-        for (let u = -0.91; u < 0.79;) {
+        for (let u = -0.91; u < 0.79; ) {
           const width = 0.083 + 0.091 * rand(),
             h = 0.254 + rand() * 0.138,
             dz = 0.18 + rand() * 0.043
@@ -548,25 +552,10 @@ export function furnish(room) {
     b.model('writing-desk', deskFrame, 0, 0, 0)
     for (let i = 0; i < 5; i++)
       put('plain', cream, -0.265, 0.95 + i * 0.015, 0.109, 0.58, 0.014, 0.548, 0, 0.16 * Math.sin(i))
-    for (let i = 0; i < 10; i++)
-      put(
-        'plain',
-        iron,
-        -0.29 + rand() * 0.041,
-        1.019,
-        -0.072 + 0.035 * i,
-        0.299 + 0.14 * rand(),
-        0.005,
-        0.009,
-        0,
-        -0.12,
-      )
-    for (let i = 0; i < 3; i++)
-      put('plain', bindings[i], 0.866, 0.995 + i * 0.113, -0.09, 0.49, 0.108, 0.381, 0, 0.13 * i)
-    ball(0x31343c, 0.282, 1.025, 0.082, 0.107, 0.099, 0.107)
-    rod(brass, 0.282, 1.119, 0.082, 0.067, 0.049, 0.067)
-    stick(iron, [0.28, 1.1, 0.08], [0.595, 1.72, 0.08], 0.013, 'peg')
-    ball(cream, 0.483, 1.532, 0.083, 0.073, 0.27, 0.024, 0, 0, -0.488)
+    put('page', 0xffffff, -0.265, 1.018, 0.109, 0.578, 0.547, 1, -pi / 2, 0.16 * Math.sin(4))
+    b.model('bound-volumes', volumes, 0.866, 0, -0.09)
+    b.model('quill', quill, 0.282, 0.937, 0.082)
+    for (let i = 0; i < 20; i++) rand()
     candle(-0.914, 0.941, -0.105)
     const map = new T.Mesh(new T.PlaneGeometry(1.957, 1.326), matte(chart()))
     map.position.set(3.21, 1.98, -d + 0.174)
@@ -666,7 +655,7 @@ export function furnish(room) {
     box(oak, 0, 1.054, 0, 4.583, 0.163, 0.98)
     box(dark, 0, 1.112, 0.483, 4.59, 0.042, 0.048)
     for (let i = -2; i <= 2; i++) box(dark, i * 1.054, 0.54, 0.412, 0.083, 0.74, 0.064)
-    put('plain', green, 0, 1.143, 0, 4.418, 0.018, 0.381)
+    put('linen', 0xcfaa67, 0, 1.143, 0, 4.418, 0.018, 0.381)
     box(dark, 0, 0.928, 0.407, 4.412, 0.097, 0.114)
     put('plain', brass, 0, 1.062, 0.492, 4.551, 0.019, 0.012)
     for (const s of sides) for (const y of [0.156, 0.926]) ball(brass, s * 2.093, y, 0.465, 0.026)
@@ -705,23 +694,26 @@ export function furnish(room) {
     frame(x, 0, z)
     box(dark, 0, 0.154, 0, 4.304, 0.308, 1.898)
     for (let i = -8; i <= 8; i++) box(oak, i * 0.254, 0.333, 0, 0.248, 0.082, 1.966)
-    for (let i = -8; i <= 8; i++)
-      put('post', i % 2 ? 0x495839 : green, i * 0.241, 1.689, -0.741, 0.177, 2.636, 0.163)
+    put('curtain', 0x397352, 0, 0, 0, 1)
     box(oak, 0, 3.003, -0.741, 4.468, 0.131, 0.278)
     for (const s of sides) {
-      for (let i = 0; i < 12; i++) {
-        const a = (i * pi) / 22
-        ball(
-          i % 2 ? 0x466333 : 0x82933f,
-          s * (1.448 + 0.546 * Math.sin(a)),
-          2.971 - 0.791 * (1 - Math.cos(a)),
-          -0.503,
-          0.127,
-          0.211,
-          0.075,
+      for (let j = 0; j <= 8; j++) {
+        const a = (j * pi) / 16
+        const u = s * (1.46 + 0.56 * Math.sin(a)),
+          y = 2.92 - 0.66 * (1 - Math.cos(a))
+        ball(brass, u, y, -0.523, 0.033)
+        put(
+          'tiny',
+          j % 2 ? 0x658237 : 0x859e48,
+          u,
+          y - 0.073,
+          -0.505,
+          0.057,
+          0.12,
+          0.021,
           0,
           0,
-          s * (i % 2 ? 0.721 : -0.721),
+          s * (j % 2 ? 0.59 : -0.59),
         )
       }
     }

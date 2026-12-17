@@ -49,6 +49,7 @@ export function village(
   let room, doorstep
   const joy = joyUI(save, write, input)
   const secrets = relics(scene, save)
+  secrets.update(player)
   const story = campaign({
     joys: joy.log,
     scene,

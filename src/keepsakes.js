@@ -1,3 +1,4 @@
+import { projectStone } from './masonry.js'
 import { form, sides, combine, arc, tau } from './craft.js'
 import { disc, block, rim, bead } from './goods.js'
 import { mushroom } from './botany.js'
@@ -559,7 +560,13 @@ function grave() {
     [0.416, 0.222, 0.45],
   ])
     parts.push(mushroom(0xb35224, true).scale(r, r, r).translate(x, 0, z))
-  return combine(parts).rotateZ(-0.07)
+  const count = slab.index.count + parts[1].index.count
+  projectStone(slab)
+  projectStone(parts[1])
+  const g = combine(parts).rotateZ(-0.07)
+  g.addGroup(0, count, 0)
+  g.addGroup(count, g.index.count - count, 1)
+  return g
 }
 function scarecrow() {
   const parts = [

@@ -8,7 +8,17 @@ export const wind = { value: 1 }
 export async function loadMaterials() {
   loadCraft()
   const loader = new T.TextureLoader()
+  const detail = [
+    'velour_velvet',
+    'poly_wool_herringbone',
+    'rough_linen',
+    'wool_boucle',
+    'quatrefoil_jacquard_fabric',
+    'lichen_rock',
+    'mossy_stone_wall',
+  ]
   const keys = [
+    ...detail,
     'grass-c',
     'earth-c',
     'earth-n',
@@ -25,11 +35,19 @@ export async function loadMaterials() {
   ]
   await Promise.all([
     loadFinishes(),
+    new FontFace(
+      'Marck',
+      'url(' + import.meta.env.BASE_URL + 'type/MarckScript-Regular.ttf)',
+    )
+      .load()
+      .then((face) => document.fonts.add(face))
+      .catch(() => {}),
     ...keys.map(async (key) => {
       const tex = await loader.loadAsync(
         import.meta.env.BASE_URL + 'materials/' + key + '.webp',
       )
       if (
+        detail.includes(key) ||
         key.endsWith('-c') ||
         key === 'plants' ||
         key === 'ulyana' ||

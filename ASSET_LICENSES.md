@@ -106,3 +106,21 @@
 ## Столярные изделия
 
 Столы, деревянные каркасы и спинки в `src/furniture.js` созданы процедурно для игры. В отделке повторно использованы Wood Table Worn, Old Planks 02 и Metal 009 из указанных выше наборов CC0. Новых файлов материалов и сторонних моделей нет.
+
+## Интерьеры, камни и обивка
+
+Все семь дополнительных текстур из [Poly Haven](https://polyhaven.com/license) опубликованы под [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+| Карта | Применение |
+|---|---|
+| [Velour Velvet](https://polyhaven.com/a/velour_velvet) | Занавес |
+| [Poly Wool Herringbone](https://polyhaven.com/a/poly_wool_herringbone) | Обивка сидений таверны |
+| [Rough Linen](https://polyhaven.com/a/rough_linen) | Дорожки на столах и стойке |
+| [Wool Boucle](https://polyhaven.com/a/wool_boucle) | Кресло |
+| [Quatrefoil Jacquard Fabric](https://polyhaven.com/a/quatrefoil_jacquard_fabric) | Подушка |
+| [Lichen Rock](https://polyhaven.com/a/lichen_rock) | Надгробие, камни и ступени |
+| [Mossy Stone Wall](https://polyhaven.com/a/mossy_stone_wall) | Каменная ограда |
+
+Карты Diffuse 1K уменьшены до 512 пикселей по длинной стороне, переведены в градации серого, скорректированы по контрасту для окраски в игре и сохранены в WebP без метаданных. Имена в public/materials совпадают с идентификаторами источника.
+
+Рукопись набрана [Marck Script](https://github.com/google/fonts/tree/main/ofl/marckscript) (Denis Masharov и Marck Fogel), SIL Open Font License 1.1. Исходный шрифт и лицензия поставляются в public/type. Геометрия фонарей, письменных принадлежностей, книг, драпировки и сидений создана для игры.

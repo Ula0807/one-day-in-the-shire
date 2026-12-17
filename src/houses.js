@@ -218,8 +218,8 @@ export function house(
   }
   for (let i = 0; i < (x === -5 ? 0 : 3); i++)
     put(
-      'ball',
-      0xb7a08a,
+      'step',
+      0xffe6ca,
       0,
       0.09 - i * 0.054,
       0.31 + 0.34 * i,

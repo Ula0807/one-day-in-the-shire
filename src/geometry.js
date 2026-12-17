@@ -36,6 +36,8 @@ shapes.cask = new T.LatheGeometry(
   14,
 )
 shapes.rock = new T.DodecahedronGeometry(1, 0)
+shapes.step = shapes.ball
+shapes.pebble = shapes.bud
 shapes.masonry = shapes.box
 shapes.pane = shapes.disc
 const simple = {
@@ -153,6 +155,11 @@ export function builder(scene) {
       rim: metal,
       stack: brick,
       rock: stone,
+      step: stone,
+      pebble: new T.MeshLambertMaterial({
+        map: stone.map,
+        color: new T.Color().setScalar(4),
+      }),
       cask: wood,
       hoop: wood,
     }
@@ -171,7 +178,7 @@ export function builder(scene) {
       const material = source.userData.carved
         ? carved
         : props.has(shape)
-          ? craft
+          ? assigned[shape] || craft
           : assigned[shape] || mat
       const finishShape = (g) =>
         material === joinery || material === fittings
