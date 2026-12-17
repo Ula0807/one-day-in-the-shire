@@ -330,19 +330,6 @@ export function flame() {
   )
 }
 
-export function tabletop() {
-  const parts = [disc(brown, -0.082, 0.948, 0.1, 36)]
-  for (let i = -5; i <= 5; i++) {
-    const board = block(i % 2 ? 0xc58552 : 0xb67041, 0, 0, 0, 0.169, 1.9, 0.062, 1)
-    const p = board.attributes.position
-    for (let j = 0; j < p.count; j++) {
-      const x = p.getX(j) + i * 0.172
-      p.setXYZ(j, x, Math.sign(p.getY(j)) * Math.sqrt(0.95 ** 2 - x * x), p.getZ(j))
-    }
-    parts.push(board.rotateX(PI / 2).translate(0, -0.031, 0))
-  }
-  return combine(parts)
-}
 export function vine() {
   const parts = [
     arc(

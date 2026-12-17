@@ -5,8 +5,8 @@ import * as T from 'three'
 import { basket, frameLamp } from './goods.js'
 import { smoke } from './atmosphere.js'
 import { height } from './terrain.js'
-const wood = 0x947455,
-  oak = 0xc09974,
+const wood = 0x85401d,
+  oak = 0xab602c,
   brass = 0xffc24d
 export const homes = [
   [-5, 1, 0.48, 0x317a5c],
@@ -59,8 +59,8 @@ export function house(
     h - 0.14,
     1,
   )
-  put('arch', 0xf3e9d8, 0, -0.05, 0.06, w - 0.24, h - 0.21, 1)
-  put('sod', 0x996340, 0, 0, 0.03, w, h, 0.95)
+  put('arch', 0xaa602e, 0, -0.05, 0.06, w - 0.24, h - 0.21, 1)
+  put('sod', 0x85411f, 0, 0, 0.03, w, h, 0.95)
   // Tufts on the dome follow its ellipsoidal surface, including the front lip.
   for (let i = 0; i < 195; i++) {
     const t = rand() * Math.PI,

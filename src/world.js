@@ -1,3 +1,4 @@
+import { fences } from './fences.js'
 import { placeBarrel } from './cooperage.js'
 import { plantCottages } from './cottagePlants.js'
 import { linePaths } from './paths.js'
@@ -17,7 +18,7 @@ import { Obstacles } from './collisions.js'
 
 export function world(scene) {
   const b = builder(scene),
-    { put, stick, rand, pick, finish } = b
+    { put, rand, pick, finish } = b
   const obstacles = new Obstacles()
   const { onPath, shade, edge } = ground(scene, rand)
   const plants = flora(scene, b)
@@ -76,54 +77,7 @@ export function world(scene) {
       }
     }
   }
-  // The scatter pass uses the original exclusion line to avoid changing
-  // the random stream for the rest of the map. Only the new rail is solid.
-  const gardenRails = []
-  function fence(x, z, u, v, count, garden = false) {
-    let last
-    for (let j = 0; j <= count; j++) {
-      const px = x + ((u - x) * j) / count,
-        pz = z + ((v - z) * j) / count,
-        y = height(px, pz)
-      put(
-        'log',
-        0xb7a182,
-        px,
-        y + 0.42,
-        pz,
-        0.112,
-        0.99 + rand() * 0.17,
-        0.112,
-        0,
-        rand(),
-        rand() * 0.13,
-      )
-      shade(px, pz, 0.55)
-      if (last) {
-        const [a, h, c] = last
-        for (const dy of [0.31, 0.71])
-          stick(0xc8ad8e, [a, h + dy, c], [px, y + dy, pz], 0.068)
-        for (let i = 0; i < 5; i++) {
-          const ax = px + ((a - px) * i) / 4,
-            az = pz + ((c - pz) * i) / 4
-          if (garden) {
-            const f = (j - i / 4) / count
-            gardenRails.push([obstacles.circles.length, ax, az])
-            obstacles.add(12 + 3 * f, -1 - 4 * f, 0.125)
-          } else obstacles.add(ax, az, 0.125)
-        }
-      }
-      last = [px, y, pz]
-    }
-  }
-  fence(-2.2, 6, -3.6, 10, 3)
-  fence(-3.6, 10, -8, 12, 3)
-  fence(-9, 3, -6.8, 3.8, 2)
-  fence(2.6, 4.1, 3.7, 8.6, 3)
-  fence(6.6, 0.1, 10, -1, 3)
-  fence(15.06, -1.52, 15.18, -7.18, 3, true)
-  fence(-8, -5, -5, -6, 2)
-  fence(3, -9, 7, -8, 3)
+  const finishRails = fences(b, obstacles, shade)
   for (let i = 0; i < 3; i++)
     for (let j = 0; j < 2; j++) tree(-6 - i * 4, 7 + j * 4 + rand(), 0.94, true)
   for (let i = 0; i < 4; i++)
@@ -242,8 +196,7 @@ export function world(scene) {
   }
   // Same bark, cutout clusters, wind and quality settings as the orchard.
   // Place the riddle landmarks after the seeded landscape has been generated.
-  for (const [i, x, z] of gardenRails)
-    Object.assign(obstacles.circles[i], { x, z })
+  finishRails()
   obstacles.circles = obstacles.circles.filter((c) => !removed.has(c))
   plants.tree(13.7, 6.65, 1.18, false, 0.85)
   shade(13.7, 6.65, 2.77)

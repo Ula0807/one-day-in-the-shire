@@ -143,25 +143,6 @@ export function tavern(scene, b, x, y, z) {
     )
   garden(scene, model.trees, y, z)
   b.put('knob', 0xffc152, 0, 1.17, 0.368, 0.096)
-  // Edge the existing fence only, leaving both routes and pickups open.
-  for (let j = 0; j < 11; j++) {
-    const u = 3.08 + j * 0.356
-    const v = 5 + (u - 3) * 0.25
-    const h = height(u, z + v) - y
-    b.put(
-      'rock',
-      j % 3 ? 0xb9a68c : 0x918479,
-      u,
-      h + 0.09,
-      v,
-      0.252,
-      0.225,
-      0.21,
-      0,
-      j * 0.63,
-      j * 0.19,
-    )
-  }
   const top = height(3.14, -11.11) - y + 0.883
   b.model('tankard', tankard, 3.14, top, 2.89, 1.16, -0.31)
 }

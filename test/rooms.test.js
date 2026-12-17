@@ -17,6 +17,24 @@ globalThis.Path2D = class {
 for (const door of entrances) {
   const room = new Room(door)
   const { spawn, width, depth, targets, circles, scene } = room
+  test(
+    door.id + ' — у каждого сиденья есть каркас, обивка остаётся отдельной',
+    () => {
+      const count = (name) => scene.getObjectByName(name)?.count ?? 0
+      const frames = ['chair', 'bench', 'stool', 'arm'].map((k) =>
+        count('frame-' + k),
+      )
+      assert.deepEqual(frames, door.pub ? [3, 3, 6, 0] : [0, 0, 0, 1])
+      assert.equal(
+        frames.reduce((a, b) => a + b),
+        targets.filter((t) => t.bench).length,
+      )
+      assert.equal(count('smooth'), door.pub ? 12 : 0)
+      assert.equal(count('armchair'), door.pub ? 0 : 1)
+      assert.equal(count('round-table'), door.pub ? 3 : 1)
+      assert.equal(count('writing-desk'), door.pub ? 0 : 1)
+    },
+  )
   test(door.id + ' — к каждому действию и выходу есть путь от порога', () => {
     assert.ok(room.clear(spawn.x, spawn.z, 0.26))
     const state = fresh(),

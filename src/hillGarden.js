@@ -179,7 +179,7 @@ export function gardenWall(side, i) {
   const t = i / 8
   return side > 0
     ? [2.21 + t * 1.63, 1.46 - 0.13 * t - 0.98 * t * t]
-    : [-3.04 - 0.99 * t, 2.1 - 1.71 * t]
+    : [-3.62 - 0.78 * t, 2.1 - 1.71 * t]
 }
 function borders(parts, obstacles, shade, rand) {
   for (const side of sides)
