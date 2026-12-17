@@ -1,4 +1,4 @@
-import { memorial } from './relics.js'
+import { memorial, villageFacing } from './relics.js'
 import { loadShrubs } from './shrubs.js'
 import { loadTavern } from './tavern.js'
 import { loadPony } from './pony.js'
@@ -61,9 +61,9 @@ async function start() {
     p.set(-4.32, height(-4.32, -10.64), -10.64)
   } else if (preview.has('grave')) {
     const { x, z } = memorial
-    p.set(x - 0.38, height(x - 0.38, z + 1.32), z + 1.32)
-    hero.root.rotation.y = Math.PI - 0.28
-    rig.orbit(-94, 64)
+    p.set(x + 1.29, height(x + 1.29, z + 0.38), z + 0.38)
+    hero.root.rotation.y = Math.atan2(-1.29, -0.38)
+    rig.orbit(-(villageFacing + 0.09) / 0.006, 54)
   } else if (preview.has('study')) {
     p.set(-4.18, height(-4.18, 2.58), 2.58)
     hero.root.rotation.y = Math.PI + 0.48

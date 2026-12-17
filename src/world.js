@@ -207,7 +207,7 @@ export function world(scene) {
   for (let i = 0; i < 7; i++) rand()
   for (let i = shrubs.length - 1; i >= 0; i--) {
     const [x, z, r] = shrubs[i]
-    if (Math.hypot(x - memorial.x, z - memorial.z - 0.26) < r + 1.04)
+    if (Math.hypot(x - memorial.x - 0.55, z - memorial.z) < r + 1.04)
       shrubs.splice(i, 1)
   }
   const beds = plantCottages(scene, homes)
@@ -239,9 +239,9 @@ export function world(scene) {
     )
   }
   // The memorial oak is independent of the thinning pass and its random stream.
-  plants.tree(-15, 0, 1.42)
-  obstacles.add(-15, 0, 0.4, true)
-  shade(-15, 0, 3.8)
+  plants.tree(memorial.treeX, memorial.treeZ, 1.42)
+  obstacles.add(memorial.treeX, memorial.treeZ, 0.4, true)
+  shade(memorial.treeX, memorial.treeZ, 3.8)
   shade(memorial.x, memorial.z, 1.35)
   plants.finish()
   finish()

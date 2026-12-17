@@ -1,3 +1,5 @@
+import { gardenTurf } from './hillGarden.js'
+import { roofGrass } from './roofGrass.js'
 import { placeBarrel } from './cooperage.js'
 import { seat } from './corner.js'
 import { tavern } from './tavern.js'
@@ -47,7 +49,7 @@ export function house(
       true,
     )
   }
-  put('turf', 0xb5c56a, 0, -0.05, 0, w, h, w)
+  put('turf', 0x99db63, 0, -0.05, 0, w, h, w)
   put('turf', 0x658732, 0, -0.03, 0, w, 1.25, w, Math.PI, Math.PI)
   put(
     'disc',
@@ -61,17 +63,18 @@ export function house(
   )
   put('arch', 0xaa602e, 0, -0.05, 0.06, w - 0.24, h - 0.21, 1)
   put('sod', 0x85411f, 0, 0, 0.03, w, h, 0.95)
-  // Tufts on the dome follow its ellipsoidal surface, including the front lip.
-  for (let i = 0; i < 195; i++) {
+  scene.add(roofGrass(x, y, z, a, w, h, paint === 0x317a5c ? gardenTurf : null))
+  // Retain the overhanging fringe and preserve the original landscape seed.
+  for (let i = 0; i < 85; i++) {
     const t = rand() * Math.PI,
-      depth = i < 85 ? -0.035 : rand() * 0.94,
+      depth = -0.035,
       scale = Math.sqrt(1 - depth * depth)
     const [px, pz] = local(w * Math.cos(t) * scale, -depth * w)
     const py = y + h * Math.sin(t) * scale
     plants.spray(
       1,
       px,
-      py + (i < 85 ? 0.055 : -0.11),
+      py + 0.055,
       pz,
       0.52 + rand() * 0.57,
       0.21 + rand() * 0.28,
@@ -79,6 +82,8 @@ export function house(
       a + rand() * 0.9,
     )
   }
+  // Skip the five random samples for each former dome tuft.
+  for (let i = 0; i < 110 * 5; i++) rand()
   // The new beds use their own seed. Preserve the old scatter stream
   // (position and two angles for each of the six plants beside a house).
   for (let i = 0; i < 18; i++) rand()

@@ -50,7 +50,8 @@ function rest() {
 // The barrel is part of the landscape and stays after the coin is taken.
 export const caskSpot = { x: -14.98, z: -13.49, scale: 0.855, lift: 0.36 }
 
-export const memorial = { x: -13.85, z: 0.82 }
+export const memorial = { x: -18.4, z: 5.85, treeX: -19.55, treeZ: 6.62 }
+export const villageFacing = Math.atan2(-memorial.x, -memorial.z)
 export function relics(scene, save) {
   const mineral = masonry()
   const shade = new T.MeshBasicMaterial({
@@ -75,6 +76,7 @@ export function relics(scene, save) {
     const root = new T.Group()
     root.position.set(x, room ? 0 : height(x, z), z)
     root.name = 'spot-' + id
+    if (id === 'grave') root.rotation.y = villageFacing
     ;(room?.scene || scene).add(root)
     if (!room) roots.push(root)
     const radius = {

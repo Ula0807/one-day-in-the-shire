@@ -73,7 +73,12 @@ export function surfaces() {
   const bark = surface('bark', 1.45)
   const wall = surface('wall', 4.2, 1.15)
   const stone = surface('stone', 1.45)
-  const roof = surface('grass', 1.65)
+  const roof = surface('grass', 2.45)
+  if (roof.map) {
+    roof.map = roof.map.clone()
+    roof.map.repeat.set(3.5, 1.75)
+    roof.map.needsUpdate = true
+  }
   const brick = surface('brick', 1.22)
   return { bark, wall, stone, roof, brick }
 }

@@ -17,37 +17,59 @@ const y0 = height(-5, 1) - 0.1
 const ground = (x, z) => height(...gardenPoint(x, z)) - y0
 const gold = 0xffce70
 const rim = (t) => 0.56 + 0.105 * sin(5 * t) + 0.07 * cos(9 * t)
+const rows = [
+  [-0.29, -0.16],
+  [-0.16, 0.0],
+  [0.02, 0.04],
+  [0.18, -0.07],
+  [0.28, -0.35],
+  [0.36, -0.87],
+  [0.39, -1.62],
+  [0.27, -2.36],
+  [0.05, -3.04],
+  [-0.1, -3.55],
+]
+const point = (t, j) => {
+  const [offset, z] = rows[j],
+    u = Math.max(0.15, Math.sqrt(Math.max(0, 1 - (Math.min(z, 0) / 3.7) ** 2)))
+  const d = offset + 0.095 * sin(t * 4 + 0.6) + 0.047 * cos(8 * t + j * 0.41)
+  return [
+    (3.68 + d) * u * cos(t),
+    -0.04 + (3.05 + d) * u * sin(t),
+    z + rim(t) * Math.max(0, 1 - j * 0.16),
+  ]
+}
+
+// Follow the outer sod between consecutive rings, including the curled lip.
+export function gardenTurf(position) {
+  const t = Math.atan2(position.y / 3.05, position.x / 3.68)
+  // At the back the mantle ends in an open ring. Keep the exposed
+  // dome inside that ring covered, without stretching its tufts to the rim.
+  const back = point(t, rows.length - 1)
+  const radius = Math.hypot(position.x, position.y)
+  const edge = Math.hypot(back[0], back[1] + 0.05)
+  if (radius <= edge) return
+  const shoulder = point(t, rows.length - 2)
+  const span = Math.hypot(shoulder[0], shoulder[1] + 0.05) - edge
+  const z = Math.max(
+    position.z,
+    T.MathUtils.lerp(back[2], shoulder[2], Math.min(1, (radius - edge) / span)),
+  )
+  let j = 2
+  while (j < rows.length - 2 && point(t, j + 1)[2] > z) j++
+  const start = point(t, j),
+    end = point(t, j + 1)
+  const f = (start[2] - z) / (start[2] - end[2])
+  const u = T.MathUtils.lerp(start[0], end[0], f)
+  const v = T.MathUtils.lerp(start[1], end[1], f) + 0.05
+  if (z > position.z || Math.hypot(u, v) > radius) position.set(u, v, z)
+}
 function mantle(scene, plants, rand) {
   // Lay strips of turf from the curled lip over the existing roof.
   const pos = [],
     uv = [],
     rgb = [],
     idx = []
-  const rows = [
-    [-0.29, -0.16],
-    [-0.16, 0.0],
-    [0.02, 0.04],
-    [0.18, -0.07],
-    [0.28, -0.35],
-    [0.36, -0.87],
-    [0.39, -1.62],
-    [0.27, -2.36],
-    [0.05, -3.04],
-    [-0.1, -3.55],
-  ]
-  const point = (t, j) => {
-    const [offset, z] = rows[j],
-      u = Math.max(
-        0.15,
-        Math.sqrt(Math.max(0, 1 - (Math.min(z, 0) / 3.7) ** 2)),
-      )
-    const d = offset + 0.095 * sin(t * 4 + 0.6) + 0.047 * cos(8 * t + j * 0.41)
-    return [
-      (3.68 + d) * u * cos(t),
-      -0.04 + (3.05 + d) * u * sin(t),
-      z + rim(t) * Math.max(0, 1 - j * 0.16),
-    ]
-  }
   for (let j = 0; j < rows.length; j++)
     for (let i = 0; i <= 56; i++) {
       const t = (i * PI) / 56,
@@ -57,7 +79,7 @@ function mantle(scene, plants, rand) {
       uv.push(i / 14, j * 0.19)
       rgb.push(
         ...new T.Color(
-          j === 0 ? 0x433927 : j < 2 ? 0x7d913d : j < 4 ? 0xbbcc65 : 0xcfd379,
+          j === 0 ? 0x433927 : j < 2 ? 0x7d913d : j < 4 ? 0x98df62 : 0x9be961,
         )
           .multiplyScalar(1.45 + 0.32 * sin(7 * t + j))
           .toArray(),
