@@ -1,5 +1,7 @@
 # Один день в Шире — 0.13 «Живописный Шир»
 
+[К двери Бильбо](https://ula0807.github.io/one-day-in-the-shire/?study=1) · [К двери таверны](https://ula0807.github.io/one-day-in-the-shire/?tavern=1)
+
 [Выйти к пруду](https://ula0807.github.io/one-day-in-the-shire/?bank=1) · [Растительность и дорожки](TECHNICAL_SPEC.md#берег-кусты-и-дорожки)
 
 [Прогуляться по яблоневому саду](https://ula0807.github.io/one-day-in-the-shire/?orchard=1) · [Деревья и проверка](docs/groves.md)

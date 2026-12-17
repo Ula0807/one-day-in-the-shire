@@ -1,3 +1,5 @@
+import { placeBarrel, tankard } from './cooperage.js'
+import { joinery, fittings, glazing } from './finishes.js'
 import * as decor from './decor.js'
 import { combine } from './craft.js'
 import * as goods from './goods.js'
@@ -5,7 +7,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { builder } from './geometry.js'
 import { maps } from './materials.js'
-import { dial, chart, haze, rug, windowGlass } from './roomPatterns.js'
+import { dial, chart, haze, rug } from './roomPatterns.js'
 
 const pi = Math.PI,
   sides = [-1, 1]
@@ -38,24 +40,25 @@ const matte = (map, brightness = 1) =>
   new T.MeshLambertMaterial({ map, color: new T.Color().setScalar(brightness) })
 function materials() {
   const blur = haze()
-  const wood = matte(maps['wood-c'], 2.23),
-    stone = matte(maps['stone-c'], 2.37)
+  const wood = joinery
   const soft = { map: blur, transparent: true, depthWrite: false }
   return {
-    band: new T.MeshLambertMaterial(),
+    band: fittings,
+    trim: fittings,
+    post: wood,
     box: wood,
     log: wood,
     plank: wood,
     ring: wood,
     cask: wood,
     door: wood,
-    hoop: wood,
-    stone,
+    hoop: fittings,
+    stone: joinery,
     plaster: matte(maps['wall-c'], 3.8),
     clock: matte(dial()),
     waxLight: new T.MeshBasicMaterial({ vertexColors: true }),
     light: new T.MeshBasicMaterial(),
-    glass: new T.MeshBasicMaterial({ map: windowGlass() }),
+    glass: glazing(true),
     shade: new T.MeshBasicMaterial({ ...soft, opacity: 0.73 }),
     halo: new T.MeshBasicMaterial({ ...soft, blending: T.AdditiveBlending, opacity: 0.42 }),
   }
@@ -423,7 +426,8 @@ export function furnish(room) {
     })
   }
   function mug(x, y, z, color = cream, place = b) {
-    place.model('porcelain-' + color, () => decor.cup(color, !pub), x, y, z)
+    if (pub) place.model('tankard', tankard, x, y, z)
+    else place.model('porcelain-' + color, () => decor.cup(color, true), x, y, z)
   }
   // Only moving props need their own batches.
   function moving(name, x, y, z, draw) {
@@ -660,7 +664,7 @@ export function furnish(room) {
   }
 
   function barrel(x, y, z, laid) {
-    b.model('oak-barrel', goods.barrel, x, y, z, 1, 0, laid ? pi / 2 : 0)
+    placeBarrel(b, x, y, z, 1, 0, laid ? pi / 2 : 0)
     if (laid) {
       put('trim', brass, x, y, z + 0.461, 0.351, 0.351, 0.35)
       rod(brass, x, y - 0.18, z + 0.53, 0.047, 0.199, 0.047, pi / 2)

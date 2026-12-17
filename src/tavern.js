@@ -1,3 +1,13 @@
+import {
+  paintUV,
+  carved,
+  beam,
+  boards,
+  walnut,
+  steel,
+  lime,
+} from './finishes.js'
+import { tankard } from './cooperage.js'
 import { shapeTree, treeMaterials } from './tavernTrees.js'
 import * as T from 'three'
 import { height } from './terrain.js'
@@ -33,25 +43,58 @@ export function unpackTavern(bytes) {
       size = uint()
     const pos = new Float32Array(count * 3),
       colors = new Float32Array(count * 3)
-    const uv = new Float32Array(count * 2)
+    const uv = new T.BufferAttribute(new Float32Array(count * 2), 2)
+    const parts = new Uint8Array(count)
     for (let i = 0; i < count; i++) {
       const [x, y, z] = point()
       const pigment = view.getUint8(cursor++),
         part = view.getUint8(cursor++)
       pos.set([x, y + offsets[part], z], i * 3)
       palette[pigment].toArray(colors, i * 3)
-      // Grain follows the door planks and posts. Negative U marks unpainted metal.
-      const grain = pigment < 4 || pigment === 6 || pigment === 12
-      uv.set(grain ? [x * 0.63 + z * 0.31 + 8, y * 0.17] : [-1, 0], i * 2)
+      if (offsets.length === 1) continue
+      parts[i] = part
+      // The posts are vertical. The gable follows the pitch of the roof.
+      const axis = Math.abs(x) < 2.7 ? 1.65 : 3.74
+      const post =
+        Math.abs(Math.abs(x) - axis) < 0.24 &&
+        y <= 2.72 &&
+        Math.abs(z - 2) < 0.24
+      const tile =
+        pigment === 4 || pigment === 5
+          ? steel
+          : pigment === 8 || pigment === 11 || pigment === 9
+            ? lime
+            : pigment === 6
+              ? boards
+              : pigment === 0 || pigment === 1 || pigment === 2
+                ? beam
+                : walnut
+      let u = 0.5 + x * 0.105 + z * 0.014,
+        v = 0.1 + y * 0.15
+      if (tile === boards) {
+        u = 0.5 + x * 0.41
+        v = 0.1 + y * 0.34
+      } else if (post) {
+        u = 0.038 + y * 0.336
+        v =
+          (axis === 1.65 ? 0.461 : 0.68) +
+          (Math.abs(x) - axis) * 0.32 +
+          (z - 2) * 0.255
+      } else if (y > 2.36 && z > 0) {
+        u = 0.5 + x * 0.102
+        v = 0.48 + (y + 0.297 * Math.abs(x) - 3.8) * 0.16 + z * 0.04
+      }
+      paintUV(uv, i, tile, u, v)
     }
     const geo = new T.BufferGeometry()
     geo.setIndex(new T.BufferAttribute(new Uint16Array(bytes, cursor, size), 1))
     cursor += size * 2
     geo.setAttribute('position', new T.BufferAttribute(pos, 3))
     geo.setAttribute('color', new T.BufferAttribute(colors, 3))
-    geo.setAttribute('uv', new T.BufferAttribute(uv, 2))
+    geo.setAttribute('uv', uv)
     geo.computeVertexNormals()
     geo.computeBoundingBox()
+    if (offsets.length > 1) geo.userData.parts = parts
     return geo
   }
   const base = height(0, -14) - 0.1
@@ -78,25 +121,7 @@ export async function loadTavern() {
 }
 
 export function tavern(scene, b, x, y, z) {
-  const material = new T.MeshLambertMaterial({ vertexColors: true })
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec2 timber;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\n timber=uv;',
-      )
-    shader.fragmentShader =
-      'varying vec2 timber;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-      if(timber.x>0.){
-        float band=timber.x*163.+sin(timber.y*15.+timber.x*21.)*1.35;
-        diffuseColor.rgb*=.94+.08*sin(band)+.045*sin(band*2.7);
-      }`,
-      )
-  }
+  const material = carved
   function place(geometry, name, x, y, z, finish) {
     const mesh = new T.Mesh(geometry, finish?.regular ?? material)
     if (finish) mesh.userData.finish = finish
@@ -105,7 +130,7 @@ export function tavern(scene, b, x, y, z) {
     mesh.name = name
     scene.add(mesh)
   }
-  place(model.inn, 'green-dragon', x, y, z)
+  place(facade(model.inn), 'green-dragon', x, y, z)
   const bark = treeMaterials()
   for (const tree of model.trees)
     place(
@@ -137,10 +162,22 @@ export function tavern(scene, b, x, y, z) {
       j * 0.19,
     )
   }
-  // Small tankard on the cask. Reuse the game's existing material batches.
-  const top = height(3.14, -11.11) - y + 0.825
-  b.put('post', 0xcf8145, 3.17, top + 0.11, 2.91, 0.094, 0.22, 0.094)
-  for (const dy of [0.027, 0.194])
-    b.put('band', 0xffc364, 3.17, top + dy, 2.91, 0.098, 0.021, 0.098)
-  b.put('rim', 0xffc364, 3.254, top + 0.11, 2.91, 0.072, 0.077, 0.14)
+  const top = height(3.14, -11.11) - y + 0.883
+  b.model('tankard', tankard, 3.14, top, 2.89, 1.16, -0.31)
+}
+
+// Sculta stores the original bench and cask as interleaved parts 1 and 2.
+// Keep the source intact for loading tests and use the village props instead.
+export function facade(inn) {
+  const g = new T.BufferGeometry()
+  for (const [key, attr] of Object.entries(inn.attributes))
+    g.setAttribute(key, attr)
+  const parts = inn.userData.parts
+  g.setIndex(
+    new T.BufferAttribute(
+      inn.index.array.filter((i) => parts[i] === 0),
+      1,
+    ),
+  )
+  return g
 }

@@ -1,14 +1,23 @@
+import { carved } from './finishes.js'
 import { wind } from './materials.js'
 import { MeshLambertMaterial, PCFSoftShadowMap } from 'three'
 export function graphics(renderer, sun, scene, camera) {
   const cheap = new Map()
   scene.traverse((m) => {
     const surface = m.material
-    if (!m.isInstancedMesh || !surface?.isMeshStandardMaterial) return
+    if (
+      (!m.isInstancedMesh && surface !== carved) ||
+      !surface?.isMeshStandardMaterial
+    )
+      return
     if (!cheap.has(surface))
       cheap.set(
         surface,
-        new MeshLambertMaterial({ color: surface.color, map: surface.map }),
+        new MeshLambertMaterial({
+          color: surface.color,
+          map: surface.map,
+          vertexColors: surface.vertexColors,
+        }),
       )
     m.userData.finish = { regular: surface, light: cheap.get(surface) }
   })

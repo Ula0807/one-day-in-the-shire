@@ -469,25 +469,6 @@ export function barrel() {
     ),
   ]
   for (const s of sides) {
-    for (const [y, r] of [
-      [0.391, 0.387],
-      [0.19, 0.416],
-    ]) {
-      parts.push(
-        form(
-          [
-            [-0.034, r],
-            [-0.026, r + 0.011],
-            [0.024, r + 0.011],
-            [0.033, r],
-          ],
-          iron,
-          20,
-          0,
-          (p, c, a, t) => c.multiplyScalar(0.64 + t),
-        ).translate(0, s * y, 0),
-      )
-    }
     parts.push(rim(toast, s * 0.447, 0.353, 0.018, 24))
     for (let i = -3; i <= 3; i++) {
       const board = block(

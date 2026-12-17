@@ -87,3 +87,18 @@
 ### Растения на крышах и окнах
 
 Для шести фасадов повторно использованы четыре модели кустов Shapespark из указанного выше набора CC0. Формы вьющихся стеблей, листьев, лепестков и сердцевин созданы для игры в `src/cottagePlants.js`. Дополнительные модели, изображения и сетевые запросы для этих посадок не требуются.
+
+## Дерево, песчаник и металл
+
+Дополнительные наборы опубликованы по [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Условия [Poly Haven](https://polyhaven.com/license) и [ambientCG](https://docs.ambientcg.com/license/). В порядке ячеек слева направо, начиная с верхнего ряда:
+
+| Набор | Автор | Применение |
+| --- | --- | --- |
+| [Wood Table Worn](https://polyhaven.com/a/wood_table_worn) | Dimitrios Savva, Rico Cilliers | Мебель, оконные рамы и гнутая балка под дёрном |
+| [Old Planks 02](https://polyhaven.com/a/old_planks_02) | Rob Tuytel | Двери, доски лавок и пола, клёпки кружки |
+| [Weathered Brown Planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers | Деревянные опоры и навес |
+| [Rough Wood](https://polyhaven.com/a/rough_wood) | Rob Tuytel | Столбы и жерди оград |
+| [Sandstone Blocks 04](https://polyhaven.com/a/sandstone_blocks_04) | Rob Tuytel | Камни дверных арок, пол таверны и кладка |
+| [Metal 009](https://ambientcg.com/view?id=Metal009) | ambientCG | Обручи, ручки и фурнитура |
+
+Для повторной упаковки положите в один каталог JPG 1K из Poly Haven под именами `<id>.jpg` (Diffuse), `<id>_nor_gl.jpg` и `<id>_Rough.jpg` вместе с картами Color, NormalGL и Roughness из Metal009_1K-JPG с исходными именами. Запустите из корня проекта `bash tools/finishes.sh /путь/к/каталогу`. Скрипт выравнивает яркость, оставляет оттенок за материалом предмета и создаёт три локальных атласа `src/finish-{c,n,r}.webp`. Старые карты wood-c и wood-n больше не запрашиваются игрой.

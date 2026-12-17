@@ -1,6 +1,8 @@
+import { placeBarrel } from './cooperage.js'
+import { seat } from './corner.js'
 import { tavern } from './tavern.js'
 import * as T from 'three'
-import { basket, barrel, frameLamp } from './goods.js'
+import { basket, frameLamp } from './goods.js'
 import { smoke } from './atmosphere.js'
 import { height } from './terrain.js'
 const wood = 0x947455,
@@ -58,7 +60,7 @@ export function house(
     1,
   )
   put('arch', 0xf3e9d8, 0, -0.05, 0.06, w - 0.24, h - 0.21, 1)
-  put('sod', 0xacba5e, 0, 0, 0.03, w, h, 0.95)
+  put('sod', 0x996340, 0, 0, 0.03, w, h, 0.95)
   // Tufts on the dome follow its ellipsoidal surface, including the front lip.
   for (let i = 0; i < 195; i++) {
     const t = rand() * Math.PI,
@@ -123,16 +125,20 @@ export function house(
   for (const s of [-1, 1]) {
     const u = s * w * 0.59
     if (pub)
-      put('pane', new T.Color(3.9, 2.65, 1.24), u, 1.32, 0.192, 0.51, 0.51, 1)
+      put('pane', new T.Color(1.42, 1.14, 0.87), u, 1.32, 0.192, 0.51, 0.51, 1)
     else {
       put('plank', 0x533523, u, 1.23, 0.08, 0.56, 0.56, 1)
-      put('pane', 0xfffcf0, u, 1.23, 0.113, 0.46, 0.46, 1)
+      put('pane', 0xfff5e1, u, 1.23, 0.103, 0.46, 0.46, 1)
       for (const side of [-1, 1])
         put('box', wood, u + side * 0.24, 1.23, 0.158, 0.024, 0.76, 0.045)
       put('ring', oak, u, 1.23, 0.15, 0.51, 0.51, 1.3)
+      put('rim', 0xb6824c, u, 1.23, 0.143, 0.463, 0.463, 0.44)
       put('box', wood, u, 1.23, 0.14, 0.064, 0.95, 0.07)
       put('box', wood, u, 1.23, 0.14, 0.95, 0.064, 0.07)
       put('box', oak, u, 0.62, 0.22, 1.25, 0.25, 0.36)
+      put('box', wood, u, 0.724, 0.22, 1.31, 0.052, 0.405)
+      for (const edge of [-0.54, 0.54])
+        put('knob', 0xb48349, u + edge, 0.62, 0.397, 0.022)
     }
     for (let j = 0; j < 6; j++) {
       const dx = s * (1.3 + j * 0.405)
@@ -178,41 +184,8 @@ export function house(
     shade(px, pz, 1)
     if (bench) {
       const start = obstacles.circles.length
+      b.model('garden-bench', () => seat().scale(0.73, 1, 0.83), u, bottom, v)
       for (const k of [-1, 1]) {
-        if (!pub) {
-          put('box', oak, u, bottom + 0.44, v + 0.12 * k, 1.59, 0.094, 0.21)
-          put(
-            'box',
-            oak,
-            u,
-            bottom + 0.75 + 0.095 * k,
-            v - 0.2,
-            1.58,
-            0.154,
-            0.075,
-          )
-          for (const zOff of [-0.16, 0.16])
-            put(
-              'box',
-              wood,
-              u + 0.59 * k,
-              bottom + 0.18,
-              v + zOff,
-              0.11,
-              0.59,
-              0.109,
-            )
-          put(
-            'box',
-            wood,
-            u + 0.59 * k,
-            bottom + 0.62,
-            v - 0.25,
-            0.09,
-            0.63,
-            0.1,
-          )
-        }
         obstacles.add(...local(u + 0.39 * k, v), 0.41)
       }
       obstacles.benches.push({
@@ -226,7 +199,7 @@ export function house(
         parts: obstacles.circles.slice(start),
       })
     } else {
-      if (!pub) b.model('oak-barrel', barrel, u, bottom + 0.381, v, 0.855)
+      placeBarrel(b, u, bottom + (pub ? 0.45 : 0.381), v, pub ? 1 : 0.855)
       obstacles.add(px, pz, 0.35)
     }
   }

@@ -1,3 +1,4 @@
+import { paintUV, boards, steel, carved } from './finishes.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -85,7 +86,7 @@ export function receiver() {
   return combine(parts)
 }
 
-function seat() {
+export function seat() {
   const parts = [plank(walnut, 0, 0.316, 0, 1.94, 0.104, 0.125)]
   for (const s of sides) {
     parts.push(plank(oak, 0, 0.435, 0.145 * s, 2.24, 0.104, 0.28, 0.022))
@@ -149,7 +150,22 @@ function seat() {
       ),
     )
   }
-  return combine(parts)
+  // The seat planks are built upright and then bent. Restore their
+  // original long axis, sampling a different strip for each slat.
+  parts.forEach((g, j) => {
+    const uv = g.attributes.uv
+    const wood = uv.getX(0) > 0.5
+    for (let i = 0; i < uv.count; i++) {
+      const u = (uv.getX(i) - 0.509) / 0.482,
+        v = (uv.getY(i) - 0.509) / 0.482
+      if (wood)
+        paintUV(uv, i, boards, (0.5 + (j % 8) + 0.78 * (u - 0.5)) / 8, v)
+      else paintUV(uv, i, steel, 0.41, 0.76)
+    }
+  })
+  const seat = combine(parts)
+  seat.userData.carved = true
+  return seat
 }
 
 export function quietCorner(scene, obstacles, shade) {
@@ -158,7 +174,7 @@ export function quietCorner(scene, obstacles, shade) {
   root.name = 'Лавочка на краю Шира'
   root.position.set(x, height(x, z), z)
   root.rotation.y = a
-  const bench = new T.Mesh(seat(), finish),
+  const bench = new T.Mesh(seat(), carved),
     radio = new T.Mesh(receiver(), finish)
   radio.name = 'radio'
   radio.position.set(0.785, 0.487, 0.043)

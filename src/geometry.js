@@ -1,3 +1,10 @@
+import {
+  joinery,
+  fittings,
+  carved,
+  glazing,
+  finishedShape,
+} from './finishes.js'
 import { apple } from './botany.js'
 import { finish as craft } from './craft.js'
 import { surfaces } from './materials.js'
@@ -32,6 +39,8 @@ shapes.rock = new T.DodecahedronGeometry(1, 0)
 shapes.masonry = shapes.box
 shapes.pane = shapes.disc
 const simple = {
+  knob: new T.SphereGeometry(1, 7, 5),
+  rim: new T.TorusGeometry(1, 0.095, 4, 24),
   ball: new T.SphereGeometry(1, 8, 6),
   post: new T.CylinderGeometry(1, 1, 1, 8),
   limb: new T.CylinderGeometry(0.41, 1, 1, 5, 1, true),
@@ -75,6 +84,15 @@ export function builder(scene) {
     dummy.scale.set(w, h, d)
     if (ax.isQuaternion) dummy.quaternion.copy(ax)
     else dummy.rotation.set(ax, ay, az, 'YXZ')
+    // Use the long dimension for the grain, including upright mullions
+    // and ceiling joists. Rotate the unit cube without changing its bounds.
+    if (shape === 'box' && h > w && h > d) {
+      dummy.rotateZ(Math.PI / 2)
+      dummy.scale.set(h, w, d)
+    } else if (shape === 'box' && d > w && d > h) {
+      dummy.rotateY(Math.PI / 2)
+      dummy.scale.set(d, h, w)
+    }
     dummy.updateMatrix()
     // Group foliage spatially so offscreen trees can be culled together.
     if (shape === 'leaf')
@@ -102,19 +120,17 @@ export function builder(scene) {
     )
   }
   function outdoorPalette() {
-    const { bark, wood, wall, stone, metal, roof, brick } = surfaces()
+    const { bark, wall, stone, roof, brick } = surfaces()
+    const wood = joinery,
+      metal = fittings
     const apple = new T.MeshPhongMaterial({
       vertexColors: true,
       shininess: 18,
       specular: 0x49332b,
     })
-    const pane = new T.MeshPhongMaterial({
-      vertexColors: true,
-      emissive: 0x5c300e,
-      shininess: 9,
-    })
+    const pane = glazing()
     return {
-      masonry: stone,
+      masonry: joinery,
       pane,
       lantern: new T.MeshLambertMaterial({
         emissive: 0xffb335,
@@ -125,8 +141,8 @@ export function builder(scene) {
       log: wood,
       box: wood,
       turf: roof,
-      sod: roof,
-      arch: stone,
+      sod: joinery,
+      arch: joinery,
       disc: wall,
       ring: wood,
       door: wood,
@@ -151,13 +167,19 @@ export function builder(scene) {
     const mat = new T.MeshLambertMaterial()
     for (const [key, items] of batches) {
       const [shape, cx, cz] = key.split(':')
-      const geo = props.get(shape) || forms?.[shape] || shapes[shape],
+      const source = props.get(shape) || forms?.[shape] || shapes[shape]
+      const material = source.userData.carved
+        ? carved
+        : props.has(shape)
+          ? craft
+          : assigned[shape] || mat
+      const finishShape = (g) =>
+        material === joinery || material === fittings
+          ? finishedShape(g, shape, !!forms)
+          : g
+      const geo = finishShape(source),
         detail = ['bud', 'apple'].includes(key)
-      const mesh = new T.InstancedMesh(
-        geo,
-        props.has(shape) ? craft : assigned[shape] || mat,
-        items.length,
-      )
+      const mesh = new T.InstancedMesh(geo, material, items.length)
       items.forEach(([m, c], i) => {
         mesh.setMatrixAt(i, m)
         mesh.setColorAt(i, c)
@@ -166,7 +188,7 @@ export function builder(scene) {
       mesh.receiveShadow = true
       mesh.name = key
       if (simple[shape])
-        mesh.userData.detail = { normal: simple[shape], high: geo }
+        mesh.userData.detail = { normal: finishShape(simple[shape]), high: geo }
       if (shape === 'leaf') {
         const lod = new T.LOD()
         lod.position.set((Number(cx) + 0.5) * 12, 2, (Number(cz) + 0.5) * 12)

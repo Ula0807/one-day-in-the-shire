@@ -1,3 +1,4 @@
+import { placeBarrel } from './cooperage.js'
 import { plantCottages } from './cottagePlants.js'
 import { linePaths } from './paths.js'
 import { plantShrubs } from './shrubs.js'
@@ -6,7 +7,6 @@ import { grovePlan } from './groves.js'
 import { hillGarden } from './hillGarden.js'
 import { corner, quietCorner } from './corner.js'
 import { caskSpot } from './relics.js'
-import { barrel } from './goods.js'
 import { plot, vegetables, mushroom } from './botany.js'
 import { flora } from './flora.js'
 import { pondWater } from './atmosphere.js'
@@ -255,7 +255,7 @@ export function world(scene) {
   const beds = plantCottages(scene, homes)
   plantShrubs(scene, shrubs, shade, beds)
   const { x, z, scale, lift } = caskSpot
-  b.model('oak-barrel', barrel, x, height(x, z) + lift, z, scale)
+  placeBarrel(b, x, height(x, z) + lift, z, scale)
   shade(x, z, 1)
   quietCorner(scene, obstacles, shade)
   plantBank(scene, b, shade)

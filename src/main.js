@@ -58,6 +58,10 @@ async function start() {
     rig.orbit(-Math.PI / 0.012, -23)
   } else if (preview.has('bark')) {
     p.set(-4.32, height(-4.32, -10.64), -10.64)
+  } else if (preview.has('study')) {
+    p.set(-4.18, height(-4.18, 2.58), 2.58)
+    hero.root.rotation.y = Math.PI + 0.48
+    rig.orbit(-80, 10)
   } else if (preview.has('tavern')) {
     const z = -11.2
     p.set(0, height(0, z), z)
