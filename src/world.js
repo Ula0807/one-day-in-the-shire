@@ -1,3 +1,6 @@
+import { linePaths } from './paths.js'
+import { plantShrubs } from './shrubs.js'
+import { bankArea, plantBank } from './bank.js'
 import { grovePlan } from './groves.js'
 import { hillGarden } from './hillGarden.js'
 import { corner, quietCorner } from './corner.js'
@@ -15,9 +18,10 @@ export function world(scene) {
   const b = builder(scene),
     { put, stick, rand, pick, finish } = b
   const obstacles = new Obstacles()
-  const { onPath, shade } = ground(scene, rand)
+  const { onPath, shade, edge } = ground(scene, rand)
   const plants = flora(scene, b)
   homes.forEach((data) => house(b, obstacles, shade, data, plants, scene))
+  const shrubs = []
   function bush(x, z, r) {
     // Leave daylight under the sheep and around the brass key.
     if (Math.hypot(x - 13.3, z - 8.1) < r + 0.4) r *= 0.44
@@ -36,15 +40,7 @@ export function world(scene) {
       rand()
       return
     }
-    plants.crown(
-      x,
-      height(x, z) + 0.4 * r,
-      z,
-      2 * r,
-      1.35 * r,
-      pick([0x95ac72, 0xacc095, 0xdfd997]),
-    )
-    shade(x, z, r * 1.55)
+    shrubs.push([x, z, r, rand(), rand()])
   }
   const keepTree = grovePlan(),
     removed = new Set()
@@ -146,7 +142,7 @@ export function world(scene) {
       )
     }
   b.model('furrow', () => plot(height), 0, 0, 0)
-  pondWater(scene, b, plants, obstacles)
+  pondWater(scene, b, obstacles)
   for (const p of [
     [-9, 1, 1.6],
     [9, -4, 1.46],
@@ -209,15 +205,21 @@ export function world(scene) {
         )
     } else if (Math.hypot(x - 10, z - 4) > 3.96) {
       const size = 0.13 + rand() * 0.18 + 0.07 * Math.sin(x * 1.6 + z)
-      plants.spray(
-        1,
-        x,
-        y - 0.038,
-        z,
-        0.38 + rand() * 0.28,
-        size,
-        pick([0xbbca88, 0xd7d399, 0xc3e48b, 0xf2eeae]),
-      )
+      if (bankArea(x, z) > 0.43) {
+        // Consume size, tint and yaw from the same random stream.
+        rand()
+        rand()
+        rand()
+      } else
+        plants.spray(
+          1,
+          x,
+          y - 0.038,
+          z,
+          0.38 + rand() * 0.28,
+          size,
+          pick([0xbbca88, 0xd7d399, 0xc3e48b, 0xf2eeae]),
+        )
       if (i % 20 === 0 && obstacles.clear(x, z, 0.04)) {
         const tile = pick([3, 3, 4, 5])
         for (let k = 0; k < 4; k++) {
@@ -246,23 +248,16 @@ export function world(scene) {
   shade(13.7, 6.65, 2.77)
   shade(14.62, 5.46, 0.82)
   shade(15.44, 3.8, 0.72)
-  for (let i = 0; i < 7; i++) {
-    const a = 2.4 * i
-    const x = 15.34 + 0.32 * Math.sin(a),
-      z = 3.51 + 0.137 * Math.cos(a)
-    plants.crown(
-      x,
-      height(x, z) + 0.26 + (i % 3) * 0.107,
-      z,
-      0.79,
-      0.64,
-      i % 2 ? 0xa9d56a : 0x669946,
-    )
-  }
+  // Keep the key's hiding place, with clear ground on the approach.
+  shrubs.push([15.34, 3.51, 0.49, 0.79, 0.38])
+  for (let i = 0; i < 7; i++) rand()
+  plantShrubs(scene, shrubs, shade)
   const { x, z, scale, lift } = caskSpot
   b.model('oak-barrel', barrel, x, height(x, z) + lift, z, scale)
   shade(x, z, 1)
   quietCorner(scene, obstacles, shade)
+  plantBank(scene, b, shade)
+  linePaths(scene, b, shade, edge)
   plants.finish()
   finish()
   obstacles.animateGarden = hillGarden(scene, obstacles, shade)

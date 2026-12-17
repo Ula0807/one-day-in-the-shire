@@ -143,8 +143,67 @@ export function ground(scene, rand) {
   const texture = new T.CanvasTexture(map)
   texture.colorSpace = T.NoColorSpace
   texture.anisotropy = 4
-  const land = new T.Mesh(geo, soil(texture))
+  const trails = trailField(paths)
+  const land = new T.Mesh(geo, soil(texture, trails.map))
   land.receiveShadow = true
   scene.add(land)
-  return { onPath, shade }
+  return { onPath, shade, edge: trails.edge }
+}
+
+// Distance from the edge of the closest trail. The same field guides
+// both the soil shader and the small clumps of grass along the margins.
+export function trailField(paths, size = 1024) {
+  const grid = new Uint8Array(size * size).fill(255)
+  const scale = size / 80
+  paths.forEach((path, index) => {
+    const width = index ? 0.67 : 1.19
+    const radius = Math.ceil((width + 0.87) * scale)
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1],
+        b = path[i],
+        dx = b.x - a.x,
+        dz = b.z - a.z
+      const u = Math.floor((a.x + 40) * scale),
+        v = Math.floor((a.z + 40) * scale)
+      for (
+        let j = Math.max(v - radius, 0);
+        j <= Math.min(v + radius, size - 1);
+        j++
+      ) {
+        const z = (j + 0.5) / scale - 40
+        for (
+          let k = Math.max(u - radius, 0);
+          k <= Math.min(u + radius, size - 1);
+          k++
+        ) {
+          const x = (k + 0.5) / scale - 40
+          const t = T.MathUtils.clamp(
+            ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1),
+            0,
+            1,
+          )
+          const distance =
+            Math.sqrt((x - a.x - dx * t) ** 2 + (z - a.z - dz * t) ** 2) - width
+          const p = j * size + k
+          grid[p] = Math.min(
+            grid[p],
+            Math.max(0, Math.round(128 + distance * 160)),
+          )
+        }
+      }
+    }
+  })
+  const map = new T.DataTexture(grid, size, size, T.RedFormat)
+  map.magFilter = map.minFilter = T.LinearFilter
+  map.needsUpdate = true
+  function edge(x, z) {
+    const val =
+      grid[Math.floor((z + 40) * scale) * size + Math.floor((x + 40) * scale)]
+    return (
+      (val - 128) / 160 +
+      0.08 * Math.sin(5 * x + 2 * z) +
+      0.045 * Math.sin(z * 9 - 3 * x)
+    )
+  }
+  return { map, edge }
 }

@@ -72,7 +72,7 @@ export function surfaces() {
 }
 
 // The canvas stores path coverage in red, local shade in green and meadow variation in blue.
-export function soil(mask) {
+export function soil(mask, trails) {
   const material = new T.MeshStandardMaterial({
     map: mask,
     roughness: 1,
@@ -81,10 +81,11 @@ export function soil(mask) {
   })
   maps['earth-n'].repeat.set(23, 23)
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.trails = { value: trails }
     shader.uniforms.grassTile = { value: maps['grass-c'] }
     shader.uniforms.earthTile = { value: maps['earth-c'] }
     shader.fragmentShader =
-      'uniform sampler2D grassTile, earthTile;\n' +
+      'uniform sampler2D grassTile, earthTile, trails;\n' +
       shader.fragmentShader.replace(
         '#include <map_fragment>',
         `
@@ -92,10 +93,29 @@ export function soil(mask) {
     vec3 earth=texture2D(earthTile,uv0).rgb;
     vec3 lawn=texture2D(grassTile,uv0*.77).rgb;
     vec3 mask=texture2D(map,vMapUv+(earth.rg-.17)*.009).rgb;
-    float path=smoothstep(.04,.96,mask.r+(earth.g-.18)*.9);
-    vec3 grassColor=mix(vec3(.32,.68,.23),vec3(.85,1.24,.32),mask.b);
-    vec3 dirtColor=earth*vec3(1.95,1.60,1.29)+vec3(.08,.048,.02);
-    diffuseColor.rgb=mix(lawn*grassColor,dirtColor,path)*mask.g;
+    vec2 p=vec2(vMapUv.x-.5,.5-vMapUv.y)*80.;
+    float bank=1.-smoothstep(.77,1.,length((p-vec2(5.22,3.13))/vec2(3.18,3.54)));
+    float signedEdge=(texture2D(trails,vec2(vMapUv.x,1.-vMapUv.y)).r*255.-128.)/160.;
+    {
+      float t=p.x-1., q=max(0.,p.x-3.);
+      float trail=1.+.18*t+.05*t*t+.055*q*q;
+      float edge=mix(signedEdge,abs(p.y-trail)/length(vec2(1.,.18+.1*t+.11*q))-.63,bank)+.08*sin(p.x*5.+p.y*2.)+.045*sin(p.y*9.-p.x*3.);
+      vec3 fine=texture2D(earthTile,uv0*2.13).rgb;
+      float speckle=(fine.r-.19)*.75+(lawn.g-.15)*.64;
+      float line=edge-speckle+.04*sin(p.y*18.+p.x*13.);
+      float grass=smoothstep(-.33,.26,line);
+      float damp=1.-smoothstep(3.7,4.47,length(p-vec2(10.,4.))+speckle);
+      vec3 dirt=mix(earth,fine,.37)*vec3(1.71,1.47,1.25)+vec3(.075,.049,.027);
+      vec3 verge=mix(vec3(.94,.94,.33),vec3(.54,.91,.26),smoothstep(-.1,.38,line));
+      float worn=1.-smoothstep(.018,.19,abs(edge+.31+speckle*.21));
+      vec3 clay=dirt*mix(1.05,.51,smoothstep(-.51,.1,line))*(1.+worn*.12);
+      clay*=.86+fine.g*.94;
+      vec3 ground=mix(clay,lawn*verge+vec3(.013,.029,.006),grass);
+      ground=mix(ground,dirt*vec3(.39,.42,.33),damp*.96);
+      vec3 meadow=lawn*mix(vec3(.32,.68,.23),vec3(.85,1.24,.32),mask.b);
+      float blend=max(max(bank,damp),1.-smoothstep(.26,.7,signedEdge));
+      diffuseColor.rgb=mix(meadow,ground,blend)*mask.g;
+    }
    `,
       )
   }

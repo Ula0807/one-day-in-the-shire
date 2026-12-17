@@ -1,3 +1,4 @@
+import { lilies } from './lilies.js'
 import * as T from 'three'
 import { clock } from './materials.js'
 import { height, pond } from './terrain.js'
@@ -79,8 +80,8 @@ export function sky(scene) {
   scene.add(dome)
   return tones
 }
-export function pondWater(scene, b, plants, obstacles) {
-  const { rand, put, pick, stick } = b
+export function pondWater(scene, b, obstacles) {
+  const { rand, put, pick } = b
   const water = new T.Mesh(
     new T.CircleGeometry(3.84, 64),
     new T.ShaderMaterial({
@@ -136,54 +137,14 @@ export function pondWater(scene, b, plants, obstacles) {
       rand(),
       a,
     )
+    // Preserve the landscape seed previously used by stems and lily pads.
     if (Math.cos(a * 4) < 0.28) {
-      plants.tuft(1, x, y - 0.08, z, 0.67, 0.91)
-      const h = 0.55 + rand() * 0.54
-      stick(0x758333, [x, y - 0.1, z], [x + 0.065, y + h, z], 0.019, 'post')
-      put(
-        'ball',
-        0x67371b,
-        x + 0.065,
-        y + h,
-        z,
-        0.044,
-        0.145,
-        0.045,
-        0,
-        0,
-        -0.076,
-      )
+      rand()
+      rand()
     }
-    if (i % 4 === 0) {
-      const u = 10 + Math.cos(a) * (2 + rand()),
-        v = 4 + Math.sin(a) * (2 + rand()),
-        s = 0.12 + rand() * 0.14
-      put(
-        'post',
-        pick([0x50712e, 0x799944, 0x649042]),
-        u,
-        -0.032,
-        v,
-        s,
-        0.014,
-        s * 0.83,
-      )
-      if (i % 12 === 0)
-        for (let k = 0; k < 8; k++)
-          put(
-            'ball',
-            0xffe6ed,
-            u + 0.048 * Math.sin(k),
-            0.035,
-            v + 0.048 * Math.cos(k),
-            0.036,
-            0.083,
-            0.045,
-            0.58,
-            k,
-          )
-    }
+    if (i % 4 === 0) for (let k = 0; k < 4; k++) rand()
   }
+  lilies(scene)
 }
 export function smoke(scene, x, y, z) {
   const geo = new T.BufferGeometry()

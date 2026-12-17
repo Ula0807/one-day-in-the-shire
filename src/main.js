@@ -1,3 +1,4 @@
+import { loadShrubs } from './shrubs.js'
 import { loadTavern } from './tavern.js'
 import { loadPony } from './pony.js'
 import { audioManager } from './audio.js'
@@ -17,7 +18,7 @@ import { village } from './village.js'
 const canvas = document.querySelector('canvas'),
   status = document.querySelector('#status')
 async function start() {
-  await Promise.all([loadMaterials(), loadPony(), loadTavern()])
+  await Promise.all([loadMaterials(), loadPony(), loadTavern(), loadShrubs()])
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -47,7 +48,11 @@ async function start() {
     })
   // Preview links only set the initial viewpoint.
   const preview = new URLSearchParams(location.search)
-  if (preview.has('orchard')) {
+  if (preview.has('bank')) {
+    p.set(3.86, height(3.86, 2.0), 2.0)
+    hero.root.rotation.y = 1.01
+    rig.orbit(334, 23)
+  } else if (preview.has('orchard')) {
     p.set(-8.85, height(-8.85, 6.53), 6.53)
     hero.root.rotation.y = Math.PI * 1.5
     rig.orbit(-Math.PI / 0.012, -23)
@@ -140,6 +145,15 @@ async function start() {
       hero.animate(dt, speed, game.seated)
       rig.update(p, dt, game.seated)
       game.tick(dt, elapsed)
+      if (preview.has('bank')) {
+        const pose = location.hash.slice(1).split(',').map(Number)
+        hero.root.visible = pose.length !== 6 || !pose.every(Number.isFinite)
+        scene.getObjectByName('olh').visible = hero.root.visible
+        if (!hero.root.visible) {
+          camera.position.set(...pose.slice(0, 3))
+          camera.lookAt(...pose.slice(3))
+        }
+      }
       // Limit idle animation updates while keeping input responsive.
       if (speed || previous.angleTo(camera.quaternion) > 0.0001) settle = 0.65
       const quality = scene.userData.quality

@@ -39,6 +39,7 @@ export function graphics(renderer, sun, scene, camera) {
     }
     wind.value = low ? 0 : 1
     scene.traverse((m) => {
+      m.userData.setBankQuality?.(level)
       const finish = m.userData.finish
       if (finish) m.material = low ? finish.light : finish.regular
       if (m.name === 'smoke') m.visible = high
