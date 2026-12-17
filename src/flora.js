@@ -1,3 +1,4 @@
+import { addWood, groveGeometry, growth } from './groves.js'
 import { oak } from './oak.js'
 import * as T from 'three'
 import { maps, wind, clock } from './materials.js'
@@ -113,6 +114,14 @@ export function flora(scene, b, atlas = maps.plants) {
       )
     }
   }
+  let grove
+  // Preserve the landscape seed for trees removed or supplied by the tavern.
+  function skipTree(x, z, apple) {
+    const n = Math.hypot(x, z) > 25 ? 6 : 11
+    // palette, random top, four draws per branch and three per fruit
+    const draws = apple ? 1 + n * 13 : 2 + n * 4
+    for (let i = 0; i < draws; i++) rand()
+  }
   function tree(x, z, s, apple = false, lean = 0) {
     const y = height(x, z),
       far = Math.hypot(x, z) > 25
@@ -122,53 +131,46 @@ export function flora(scene, b, atlas = maps.plants) {
       [0x9ca16c, 0xc0c97c, 0xffed96],
       [0x79a599, 0xacc896, 0xd8e3b1],
     ])
-    const lift = apple
-      ? 0.68 + 0.1 * Math.sin(x + z)
-      : 0.93 + 0.18 * Math.cos(3 * x + z) + Math.max(0, 1 - s)
-    const tips = []
+    const extra = growth(x, z, apple)
+    const lift =
+      (apple
+        ? 0.68 + 0.1 * Math.sin(x + z)
+        : 0.93 + 0.18 * Math.cos(3 * x + z) + Math.max(0, 1 - s)) +
+      (lean ? 0 : extra.lift)
+    const tips = [],
+      limbs = []
     const base = [x, y - 0.16, z],
       fork = [x + (0.14 - lean * 0.55) * s, y + lift + s * 1.48, z + 0.03]
-    if (!lean) stick(wood, base, fork, 0.26 * s, 'trunk')
-    if (!far)
-      for (let i = 0; i < 5; i++) {
-        const a = 1.257 * i,
-          u = x + Math.sin(a) * s * 0.66,
-          v = z + Math.cos(a) * s * 0.66
-        stick(
-          wood,
-          [x, y + 0.6 * s, z],
-          [u, height(u, v) - 0.04, v],
-          0.136 * s,
-          'limb',
-        )
-      }
-    const top = apple ? 3.12 : 3.72 + rand() * 1.32
+    const top = apple
+      ? extra.top
+      : 3.72 + rand() * 1.32 + (lean ? 0 : extra.top)
     const n = far ? 6 : 11
     for (let i = 0; i < n; i++) {
       const t = i * 2.4 + x,
         level = i / n,
-        d = s * (1.15 + rand() * 0.63) * (1 - level * 0.64)
+        d = (apple ? 1.16 : 1) * s * (1.15 + rand() * 0.63) * (1 - level * 0.64)
       // Let the quest oak spread out over the pond, clear of the short camera boom.
       const u = x + Math.sin(t) * d - lean * s * 2.48,
         v = z + Math.cos(t) * d,
         h = y + lift + s * (2.25 + level * (top - 2) + 0.55 * rand())
       const elbow = [
         x + (u - x) * 0.49 - lean * 0.21,
-        y + lift + s * (1.7 + level * 0.92),
+        y + lift + s * (1.7 + level * (apple ? 1.26 : 1.58)),
         z + (v - z) * 0.64,
       ]
       if (lean) tips.push(new T.Vector3(u, h, v))
-      else if (!far) {
-        stick(wood, fork, elbow, s * 0.115, 'limb')
-        stick(wood, elbow, [u, h, v], s * 0.074, 'limb')
-      } else stick(wood, fork, [u, h, v], s * 0.1, 'limb')
+      else
+        limbs.push({
+          elbow: new T.Vector3(...elbow),
+          tip: new T.Vector3(u, h, v),
+        })
       const size = (1.74 + rand() * 0.84) * s
       crown(
         u,
         h,
         v,
-        size,
-        size * (apple ? 0.74 : 0.93),
+        size * (far ? 1.09 : 1),
+        size * (apple ? 0.79 : lean ? 0.93 : 1.11),
         palette[level < 0.26 ? 0 : level < 0.68 ? 1 : 2],
       )
       if (apple) {
@@ -215,8 +217,10 @@ export function flora(scene, b, atlas = maps.plants) {
       }
     }
     if (lean) {
-      put('oak', wood, 0, 0, 0, 1)
-      return oak(base, fork, tips)
+      addWood(scene, oak(base, fork, tips), 'oak')
+    } else {
+      grove ??= groveGeometry()
+      grove.grow(x, z, s, apple, far, limbs)
     }
   }
   const depth = new T.MeshDepthMaterial({
@@ -234,6 +238,7 @@ export function flora(scene, b, atlas = maps.plants) {
       )
   }
   function finish() {
+    if (grove) addWood(scene, grove.finish(), 'groves')
     for (const [key, items] of patches) {
       const leaves = key.startsWith('canopy')
       const geo = new T.PlaneGeometry(1, 1).translate(0, 0.5, 0)
@@ -268,5 +273,5 @@ export function flora(scene, b, atlas = maps.plants) {
     }
     patches.clear()
   }
-  return { tree, tuft, spray, crown, finish }
+  return { tree, skipTree, tuft, spray, crown, finish }
 }

@@ -1,4 +1,5 @@
-import {hillGarden} from './hillGarden.js'
+import { grovePlan } from './groves.js'
+import { hillGarden } from './hillGarden.js'
 import { corner, quietCorner } from './corner.js'
 import { caskSpot } from './relics.js'
 import { barrel } from './goods.js'
@@ -45,13 +46,16 @@ export function world(scene) {
     )
     shade(x, z, r * 1.55)
   }
+  const keepTree = grovePlan(),
+    removed = new Set()
   function tree(x, z, s, apple = false) {
     obstacles.add(x, z, 0.26 * s, true)
-    shade(x, z, 2.52 * s)
-    if ((x === -5 && z === -10) || (x === 6 && z === -13)) {
-      // The new silhouettes replace these two trees, not their collision or
-      // shade. Preserve the seed consumed by the old palette, top & 11 limbs.
-      for (let j = 0; j < 2 + 11 * 4; j++) rand()
+    // Retain the old exclusion circles until all seeded ground cover is placed.
+    const keep = keepTree(x, z, s, apple)
+    if (keep) shade(x, z, 2.52 * s)
+    else removed.add(obstacles.circles.at(-1))
+    if (!keep || (x === -5 && z === -10) || (x === 6 && z === -13)) {
+      plants.skipTree(x, z, apple)
     } else plants.tree(x, z, s, apple)
     if (Math.hypot(x, z) > 25) return
     for (let i = 0; i < 9; i++) {
@@ -237,7 +241,8 @@ export function world(scene) {
   // Place the riddle landmarks after the seeded landscape has been generated.
   for (const [i, x, z] of gardenRails)
     Object.assign(obstacles.circles[i], { x, z })
-  const oak = plants.tree(13.7, 6.65, 1.18, false, 0.85)
+  obstacles.circles = obstacles.circles.filter((c) => !removed.has(c))
+  plants.tree(13.7, 6.65, 1.18, false, 0.85)
   shade(13.7, 6.65, 2.77)
   shade(14.62, 5.46, 0.82)
   shade(15.44, 3.8, 0.72)
@@ -259,7 +264,7 @@ export function world(scene) {
   shade(x, z, 1)
   quietCorner(scene, obstacles, shade)
   plants.finish()
-  finish(undefined, { oak })
+  finish()
   obstacles.animateGarden = hillGarden(scene, obstacles, shade)
   obstacles.onPath = onPath
   return obstacles

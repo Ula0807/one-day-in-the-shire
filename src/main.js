@@ -47,7 +47,11 @@ async function start() {
     })
   // Preview links only set the initial viewpoint.
   const preview = new URLSearchParams(location.search)
-  if (preview.has('bark')) {
+  if (preview.has('orchard')) {
+    p.set(-8.85, height(-8.85, 6.53), 6.53)
+    hero.root.rotation.y = Math.PI * 1.5
+    rig.orbit(-Math.PI / 0.012, -23)
+  } else if (preview.has('bark')) {
     p.set(-4.32, height(-4.32, -10.64), -10.64)
   } else if (preview.has('tavern')) {
     const z = -11.2

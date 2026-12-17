@@ -1,3 +1,4 @@
+import { addWood } from './groves.js'
 import * as T from 'three'
 import { builder } from './geometry.js'
 import { flora } from './flora.js'
@@ -291,22 +292,15 @@ function tree(group, plants, rand) {
   }
   // The craft atlas uses one white texel for trim. Restore tube UVs for bark.
   for (const [i, g] of parts.entries()) {
-    const uv = g.attributes.uv,
+    const { uv, color, position } = g.attributes,
       n = i ? 7 : 10
-    for (let k = 0; k < uv.count; k++)
-      uv.setXY(k, (k % n) / (n - 1), Math.floor(k / n) / (uv.count / n - 1))
+    for (let k = 0; k < uv.count; k++) {
+      const v = Math.floor(k / n) / (uv.count / n - 1)
+      uv.setXY(k, (k % n) / (n - 1), v * (i ? 1.54 : 3.26))
+      color.setXYZ(k, Math.max(0, 3.35 - position.getY(k)), i ? 0.94 : 1, 1)
+    }
   }
-  const trunk = combine(parts)
-  const bark = new T.Mesh(
-    trunk,
-    new T.MeshLambertMaterial({
-      map: maps['bark-c'],
-      vertexColors: true,
-      color: new T.Color().setScalar(1.7),
-    }),
-  )
-  bark.castShadow = bark.receiveShadow = true
-  group.add(bark)
+  addWood(group, combine(parts), 'hill-tree')
 }
 function steps(parts) {
   for (let j = 0; j < 4; j++) {

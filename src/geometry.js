@@ -14,7 +14,6 @@ const shapes = {
   arch: new T.TorusGeometry(1, 0.09, 7, 32, Math.PI),
   disc: new T.CircleGeometry(1, 40),
 }
-shapes.trunk = new T.CylinderGeometry(0.68, 1.25, 1, 11)
 shapes.limb = new T.CylinderGeometry(0.41, 1, 1, 6)
 shapes.apple = apple()
 shapes.cask = new T.LatheGeometry(
@@ -122,8 +121,6 @@ export function builder(scene) {
         emissiveIntensity: 0,
       }),
       apple,
-      oak: bark,
-      trunk: bark,
       limb: bark,
       log: wood,
       box: wood,
