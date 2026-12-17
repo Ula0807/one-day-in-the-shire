@@ -1,3 +1,4 @@
+import { plantCottages } from './cottagePlants.js'
 import { linePaths } from './paths.js'
 import { plantShrubs } from './shrubs.js'
 import { bankArea, plantBank, surface } from './bank.js'
@@ -251,7 +252,8 @@ export function world(scene) {
   // Keep the key's hiding place, with clear ground on the approach.
   shrubs.push([15.34, 3.51, 0.49, 0.79, 0.38])
   for (let i = 0; i < 7; i++) rand()
-  plantShrubs(scene, shrubs, shade)
+  const beds = plantCottages(scene, homes)
+  plantShrubs(scene, shrubs, shade, beds)
   const { x, z, scale, lift } = caskSpot
   b.model('oak-barrel', barrel, x, height(x, z) + lift, z, scale)
   shade(x, z, 1)

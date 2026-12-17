@@ -83,3 +83,7 @@
 Модели Bush-01, Bush-02, Bush-03 и Bush-04 с текстурами взяты из [Shapespark low poly exterior plants kit](https://github.com/shapespark/shapespark-assets/tree/main/shapespark-low-poly-plants-kit). Автор Shapespark распространяет [набор по лицензии CC0 1.0](https://github.com/shapespark/shapespark-assets#readme). [Условия CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 Для повторной упаковки скачайте [исходный glTF](https://media.githubusercontent.com/media/shapespark/shapespark-assets/main/shapespark-low-poly-plants-kit/shapespark-low-poly-plants-kit.gltf). Из корня проекта запустите `python3 tools/shrubs.py shapespark-low-poly-plants-kit.gltf` с установленным Pillow. Скрипт проверяет контрольную сумму исходника и объединяет шесть изображений в атлас WebP. Геометрия с пересчитанными UV хранится в `src/shrubs.bin`, текстуры в `src/shrubs.webp`. Оба файла поставляются вместе с игрой. Травинки, рогоз, кувшинки и материал кромки тропинок созданы для проекта.
+
+### Растения на крышах и окнах
+
+Для шести фасадов повторно использованы четыре модели кустов Shapespark из указанного выше набора CC0. Формы вьющихся стеблей, листьев, лепестков и сердцевин созданы для игры в `src/cottagePlants.js`. Дополнительные модели, изображения и сетевые запросы для этих посадок не требуются.

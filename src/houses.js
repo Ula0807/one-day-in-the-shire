@@ -76,34 +76,10 @@ export function house(
       0xd1d68a,
       a + rand() * 0.9,
     )
-    if (i < 58) {
-      plants.spray(0, px, py - 0.19, pz + 0.045, 0.55, 0.49, 0xacc988, a + 0.1)
-      if (i % 4 === 0)
-        plants.spray(3, px, py + 0.045, pz, 0.33, 0.23, 0xffedcc, a)
-    }
   }
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 3; i++) {
-      const [u, v] = local(s * (2.5 + 0.45 * i), 0.76 + rand() * 0.43)
-      const bottom = height(u, v)
-      plants.tuft(2, u, bottom - 0.04, v, 1.05, 0.72)
-      plants.tuft(x < 0 ? 4 : 5, u, bottom, v, 0.58, 0.87)
-    }
-  }
-  for (let j = 0; j < (x < 0 ? 16 : 9); j++) {
-    const t = (x < 0 ? 0.46 : 2.73) + 0.08 * Math.sin(j)
-    const [u, v] = local(w * Math.cos(t) * 0.91, 0.32)
-    plants.spray(
-      0,
-      u,
-      y + h * Math.sin(t) + 0.06 - j * 0.078,
-      v,
-      0.45,
-      0.51,
-      0xb0cb89,
-      a,
-    )
-  }
+  // The new beds use their own seed. Preserve the old scatter stream
+  // (position and two angles for each of the six plants beside a house).
+  for (let i = 0; i < 18; i++) rand()
   const r = pub ? 1.16 : 0.97
   // Individual voussoirs around the timber door frame.
   for (let i = -9; i <= 9; i++) {
@@ -157,20 +133,6 @@ export function house(
       put('box', wood, u, 1.23, 0.14, 0.064, 0.95, 0.07)
       put('box', wood, u, 1.23, 0.14, 0.95, 0.064, 0.07)
       put('box', oak, u, 0.62, 0.22, 1.25, 0.25, 0.36)
-    }
-    for (let i = 0; i < 4; i++) {
-      const [px, pz] = local(u - 0.45 + 0.3 * i, 0.38)
-      plants.spray(0, px, y + 0.66, pz, 0.54, 0.35, 0x98b876, a)
-      plants.spray(
-        (x < 0 ? 3 : 4) + (i % 2),
-        px,
-        y + 0.72,
-        pz + 0.05,
-        0.44,
-        0.47,
-        0xffffff,
-        a,
-      )
     }
     for (let j = 0; j < 6; j++) {
       const dx = s * (1.3 + j * 0.405)

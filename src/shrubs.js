@@ -63,7 +63,7 @@ export async function loadShrubs() {
   map.flipY = false
   map.anisotropy = 4
 }
-export function plantShrubs(scene, scattered, shade) {
+export function plantShrubs(scene, scattered, shade, beds = []) {
   const groups = models.map(() => [])
   for (const [x, z, r, choice, angle] of scattered) {
     if (Math.hypot(x - 10, z - 4) < 5.22) continue
@@ -71,6 +71,7 @@ export function plantShrubs(scene, scattered, shade) {
     groups[id].push([x, z, 1.66 * r, r * (1.15 + 0.45 * angle), angle * 6.28])
   }
   for (const [x, z, w, h, id, a] of pondShrubs) groups[id].push([x, z, w, h, a])
+  for (const [x, z, w, h, id, a, y] of beds) groups[id].push([x, z, w, h, a, y])
   // One shared texture and one draw per shape, including the distant hills.
   const mat = new T.MeshLambertMaterial({
     map,
@@ -98,8 +99,8 @@ export function plantShrubs(scene, scattered, shade) {
   groups.forEach((items, i) => {
     const mesh = new T.InstancedMesh(models[i], mat, items.length)
     const m = new T.Object3D()
-    items.forEach(([x, z, w, h, a], j) => {
-      m.position.set(x, surface(x, z) - 0.028 * h, z)
+    items.forEach(([x, z, w, h, a, y], j) => {
+      m.position.set(x, y ?? surface(x, z) - 0.028 * h, z)
       m.rotation.y = a
       m.scale.set(w, h, w * (0.94 + 0.08 * Math.sin(a)))
       m.updateMatrix()
@@ -112,7 +113,7 @@ export function plantShrubs(scene, scattered, shade) {
           0.94 + 0.15 * Math.sin(z + x),
         ),
       )
-      shade(x, z, w * 0.94)
+      if (y == null) shade(x, z, w * 0.94)
     })
     mesh.name = 'shrub-' + (i + 1)
     mesh.receiveShadow = true

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { flora } from './flora.js'
 import { height } from './terrain.js'
 
-// One cutout sheet shared by the flowering vines, borders and tree crowns.
+// One cutout sheet shared by grass, borders and tree crowns.
 function atlas(rand) {
   const size = 256
   const canvas = document.createElement('canvas')
@@ -25,38 +25,19 @@ function atlas(rand) {
     g.ellipse(x, y, w, h, a, 0, Math.PI * 2)
     g.fill()
   }
-  function flower(x, y, r, rose) {
-    if (rose) {
-      oval(x, y, r, r * 0.94, 0, '#8e1739')
-      for (let j = 0; j < 24; j++) {
-        const a = j * 2.4,
-          d = r * (0.84 - j * 0.036)
-        const u = x + d * Math.cos(a),
-          v = y + d * Math.sin(a)
-        oval(
-          u,
-          v,
-          r * 0.41,
-          r * 0.29,
-          a + 1.57,
-          ['#ffada4', '#f86678', '#de234d', '#9d1439'][Math.floor(j / 6)],
-        )
-        oval(u, v, r * 0.32, r * 0.21, a + 1.57, j < 12 ? '#ed4565' : '#b9163b')
-      }
-    } else {
-      for (let j = 0; j < 16; j++) {
-        const a = j * 0.3927
-        oval(
-          x + r * 0.58 * Math.cos(a),
-          y + r * 0.58 * Math.sin(a),
-          r * 0.48,
-          r * 0.143,
-          a,
-          '#fff6de',
-        )
-      }
-      oval(x, y, r * 0.33, r * 0.32, 0, '#ffb126')
+  function flower(x, y, r) {
+    for (let j = 0; j < 16; j++) {
+      const a = j * 0.3927
+      oval(
+        x + r * 0.58 * Math.cos(a),
+        y + r * 0.58 * Math.sin(a),
+        r * 0.48,
+        r * 0.143,
+        a,
+        '#fff6de',
+      )
     }
+    oval(x, y, r * 0.33, r * 0.32, 0, '#ffb126')
   }
   g.save()
   tile(0)
@@ -89,15 +70,8 @@ function atlas(rand) {
     g.lineTo(x + 7 + rand() * 6, 254)
     g.fill()
   }
-  tile(2)
-  for (let j = 0; j < 52; j++) {
-    const a = rand() * 6.28,
-      d = rand() * 97
-    oval(128 + d * Math.sin(a), 128 + d * Math.cos(a), 27, 13, a, pick(greens))
-  }
-  flower(87, 115, 40, true)
-  flower(161, 96, 31, true)
-  flower(142, 162, 28, true)
+  // Preserve the tree seed after retiring the old flat rose tile.
+  for (let i = 0; i < 52 * 3; i++) rand()
   for (let tileId = 3; tileId <= 5; tileId++) {
     tile(tileId)
     for (let j = 0; j < 7; j++) {
@@ -120,7 +94,7 @@ function atlas(rand) {
           pick(greens),
         )
       }
-      if (tileId === 3) flower(x, top, rand() * 10 + 14, false)
+      if (tileId === 3) flower(x, top, rand() * 10 + 14)
       else
         for (let i = 0; i < 22; i++) {
           const w = i * 0.47 + 4
@@ -171,43 +145,23 @@ export function garden(scene, trees, base, z) {
         )
     }
   }
-  function vine(x, h, d, w) {
-    spray(
-      2,
-      x,
-      base + h - w * 0.5,
-      z + d,
-      w,
-      w,
-      0xffffff,
-      rand() * 0.45 - 0.225,
-    )
-    spray(2, x, base + h - w * 0.5, z + d, w, w, 0xffffff, 1.3 + rand() * 0.42)
-  }
   for (const side of [-1, 1]) {
-    for (let j = 0; j < 13; j++)
-      vine(
-        side * (3.74 + 0.105 * Math.sin(j)),
-        0.36 + j * 0.194,
-        2.14 + 0.43 * (j / 12) ** 5,
-        0.32 + rand() * 0.22,
-      )
-    for (let j = 0; j < 18; j++) {
-      const x = 1.36 + j * 0.172
-      vine(
-        side * x,
-        3.83 - x * 0.297 + rand() * 0.14,
-        2.64,
-        0.418 + rand() * 0.18,
-      )
-    }
-    for (let j = 0; j < 7; j++)
-      vine(side * (2.14 + j * 0.19), 0.82 + rand() * 0.07, 0.57, 0.35)
+    // Preserve the former vine angles for the seeded border and roof.
+    for (let i = 0; i < 76; i++) rand()
     for (let j = 0; j < 51; j++) {
       const x = side * (3.9 + rand() * 1.34),
         d = z + 0.53 + rand() * 1.97
       const h = 0.63 + rand() * 0.88
-      tuft(j % 4 ? 4 : 5, x, height(x, d) - 0.025, d, 0.43 + h * 0.24, h)
+      if (j % 3 === 0)
+        tuft(
+          j % 4 ? 4 : 5,
+          x,
+          height(x, d) - 0.025,
+          d,
+          0.43 + h * 0.24,
+          h * 0.86,
+        )
+      else rand()
     }
     for (let j = 0; j < 40; j++) {
       const x = side * (1.93 + rand() * 2.13),
@@ -240,7 +194,7 @@ export function garden(scene, trees, base, z) {
       const t = rand() * 1.46
       const x = 4.64 * Math.sin(t)
       spray(
-        i % 6 ? 1 : 3,
+        1,
         side * x,
         base + 4.57 * Math.cos(t),
         z + 0.34,
@@ -255,7 +209,7 @@ export function garden(scene, trees, base, z) {
         d = rand() * 2.52
       const y = 3.92 - 0.296 * x * side
       spray(
-        j % 12 ? 1 : 3,
+        1,
         x,
         base + y,
         z + d,

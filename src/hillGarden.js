@@ -87,28 +87,16 @@ function mantle(scene, plants, rand) {
       j = i < 138 ? 2 : 3 + Math.floor(rand() * 5)
     const [x, y, z] = point(t, j),
       [a, b] = gardenPoint(x, z)
-    if (i < 77)
-      plants.spray(
-        0,
-        a,
-        y0 + y - 0.21 - rand() * 0.25,
-        b + 0.02,
-        0.25 + rand() * 0.32,
-        0.47,
-        0xaac774,
-        facing + rand() - 0.5,
-      )
-    else
-      plants.spray(
-        i % 7 ? 1 : 3,
-        a,
-        y0 + y - 0.066,
-        b,
-        0.45 + rand() * 0.26,
-        0.16 + rand() * 0.29,
-        i % 7 ? 0xf9dc83 : 0xffe6ad,
-        rand() * PI,
-      )
+    plants.spray(
+      1,
+      a,
+      y0 + y - 0.066,
+      b,
+      0.45 + rand() * 0.26,
+      0.16 + rand() * 0.29,
+      0xf9dc83,
+      rand() * PI,
+    )
   }
 }
 function woodwork(parts) {
@@ -452,36 +440,8 @@ function flowers(parts, plants, rand) {
       )
     }
   }
-  for (const side of sides) {
-    let pts = []
-    for (let k = 0; k < 42; k++) {
-      let x = side * (3.25 - k * 0.071),
-        y = 0.02 + 2.67 * Math.sqrt(1 - (x / 3.39) ** 2) + 0.066 * sin(k * 0.6),
-        z = 0.36 + 0.064 * sin(k * 0.3)
-      pts.push([x, y, z])
-      const [u, v] = gardenPoint(x, z + 0.1)
-      plants.spray(
-        0,
-        u,
-        y0 + y - 0.21,
-        v,
-        0.39,
-        0.39,
-        0x87ab56,
-        facing + 0.27 * sin(k),
-      )
-      if (k % 3 === 0)
-        blossom(
-          x,
-          y - 0.04,
-          z + 0.107,
-          0.43 + rand() * 0.43,
-          palette[(k >> 3) % 5],
-          side * 0.39,
-        )
-    }
-    parts.push(arc(pts, 0.027, 0x594527, 36, 4, 0.42))
-  }
+  // The front arch is now planted by cottagePlants. Keep the yard seed.
+  for (let i = 0; i < 28; i++) rand()
   for (let i = 0; i < 365; i++) {
     let x = (rand() - 0.5) * 9,
       z = rand() * 2.68
