@@ -94,6 +94,7 @@ async function start() {
     from = performance.now()
   }
   const plants = scene.children.filter((m) => m.userData.plants)
+  const grass = scene.children.filter((m) => m.userData.selectGrass)
   let frames = 0,
     from = performance.now(),
     drawn = -Infinity
@@ -165,7 +166,8 @@ async function start() {
         if (!game.room)
           obstacles.animateGarden(clock.value, p, quality, daylight.birds)
         drawn = time
-        if (!game.room)
+        if (!game.room) {
+          for (const mesh of grass) mesh.userData.selectGrass(camera, quality)
           for (const mesh of plants) {
             const { leaves, count, core, reach } = mesh.userData.plants
             // Keep the silhouette stable. Only skip a patch after every blade has faded.
@@ -182,6 +184,7 @@ async function start() {
                 : count
               : Math.ceil(count * quality.density)
           }
+        }
         renderer.render(game.room?.scene || scene, camera)
         if (diag.checked) {
           frames++

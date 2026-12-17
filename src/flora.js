@@ -1,3 +1,4 @@
+import { meadow } from './meadow.js'
 import { addWood, groveGeometry, growth } from './groves.js'
 import { oak } from './oak.js'
 import * as T from 'three'
@@ -7,6 +8,7 @@ import { height } from './terrain.js'
 // Six cutouts share one atlas. Each patch is instanced, with coarse distance culling.
 export function flora(scene, b, atlas = maps.plants) {
   const { rand, pick, stick, put } = b
+  const blades = meadow(scene)
   const patches = new Map(),
     dummy = new T.Object3D()
   const mat = new T.MeshLambertMaterial({
@@ -20,9 +22,10 @@ export function flora(scene, b, atlas = maps.plants) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.breeze = wind
     shader.uniforms.reach = reach
+    shader.uniforms.detailRadius = blades.reach
     shader.uniforms.seconds = clock
     shader.vertexShader =
-      'uniform float breeze,seconds,reach; attribute vec2 offsetUV;\n' +
+      'uniform float breeze,seconds,reach,detailRadius; attribute vec2 offsetUV;\n' +
       shader.vertexShader
         .replace(
           '#include <uv_vertex>',
@@ -36,6 +39,8 @@ export function flora(scene, b, atlas = maps.plants) {
       if(!crown){
         float dist=length(cameraPosition-origin);
         transformed*=1.-smoothstep(reach-4.,reach,dist);
+        if(offsetUV.y>.4 && offsetUV.x>.25 && offsetUV.x<.5)
+          transformed*=smoothstep(detailRadius-3.,detailRadius-1.,dist);
       }
       transformed.x+=(crown?.009:.04)*breeze*uv.y*sin(seconds*1.4+origin.x*.83+origin.z*.42);
     `,
@@ -255,6 +260,7 @@ export function flora(scene, b, atlas = maps.plants) {
         ;[items[i], items[k]] = [items[k], items[i]]
       }
       if (leaves) items.sort((a, b) => Number(a[3]) - Number(b[3]))
+      if (!leaves) blades.add(items)
       const core = items.filter((item) => !item[3]).length
       items.forEach(([matrix, col, tile], i) => {
         mesh.setMatrixAt(i, matrix)
@@ -271,6 +277,7 @@ export function flora(scene, b, atlas = maps.plants) {
       mesh.userData.plants = { count: items.length, core, leaves, reach }
       scene.add(mesh)
     }
+    blades.finish()
     patches.clear()
   }
   return { tree, skipTree, tuft, spray, crown, finish }

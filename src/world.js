@@ -1,6 +1,6 @@
 import { linePaths } from './paths.js'
 import { plantShrubs } from './shrubs.js'
-import { bankArea, plantBank } from './bank.js'
+import { bankArea, plantBank, surface } from './bank.js'
 import { grovePlan } from './groves.js'
 import { hillGarden } from './hillGarden.js'
 import { corner, quietCorner } from './corner.js'
@@ -205,7 +205,7 @@ export function world(scene) {
         )
     } else if (Math.hypot(x - 10, z - 4) > 3.96) {
       const size = 0.13 + rand() * 0.18 + 0.07 * Math.sin(x * 1.6 + z)
-      if (bankArea(x, z) > 0.43) {
+      if (bankArea(x, z) > 0.43 || edge(x, z) < 0.06) {
         // Consume size, tint and yaw from the same random stream.
         rand()
         rand()
@@ -214,7 +214,7 @@ export function world(scene) {
         plants.spray(
           1,
           x,
-          y - 0.038,
+          surface(x, z) - 0.016,
           z,
           0.38 + rand() * 0.28,
           size,
@@ -258,6 +258,26 @@ export function world(scene) {
   quietCorner(scene, obstacles, shade)
   plantBank(scene, b, shade)
   linePaths(scene, b, shade, edge)
+  // Carry the meadow past the old square boundary to the walkable hills.
+  for (let i = 0; i < 8000; i++) {
+    const x = rand() * 54 - 27,
+      z = rand() * 54 - 27
+    if (
+      Math.max(Math.abs(x), Math.abs(z)) <= 21 ||
+      Math.hypot(x, z) > 27 ||
+      edge(x, z) < 0.06
+    )
+      continue
+    plants.spray(
+      1,
+      x,
+      surface(x, z) - 0.016,
+      z,
+      0.38 + rand() * 0.28,
+      0.14 + rand() * 0.17,
+      pick([0xbbca88, 0xd7d399, 0xc3e48b, 0xf2eeae]),
+    )
+  }
   plants.finish()
   finish()
   obstacles.animateGarden = hillGarden(scene, obstacles, shade)

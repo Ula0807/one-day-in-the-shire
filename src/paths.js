@@ -17,7 +17,7 @@ function tuft() {
       [0.17, h * 0.56, 0.034],
       [0.45, h, 0],
     ]) {
-      const k = 0.27 + y
+      const k = 0.41 + 1.28 * y
       for (const s of [-1, 1]) {
         pos.push(x * d - z * w * s, y, z * d + x * w * s)
         rgb.push(k, k, k)
@@ -31,6 +31,10 @@ function tuft() {
   g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
   g.setIndex(idx)
   g.computeVertexNormals()
+  const normals = g.attributes.normal
+  for (let i = 0; i < normals.count; i++)
+    normals.setY(i, Math.abs(normals.getY(i)) + 0.87)
+  g.normalizeNormals()
   return g
 }
 export function linePaths(scene, b, shade, edge) {
@@ -38,9 +42,11 @@ export function linePaths(scene, b, shade, edge) {
   const rand = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const plants = []
-  for (let i = 0; i < 18600; i++) {
-    const x = rand() * 32 - 16,
-      z = rand() * 39 - 16
+  for (let i = 0; i < 20500; i++) {
+    // Continue beyond the bend to the southern end of the main trail.
+    const extra = i >= 18600
+    const x = extra ? rand() * 14 - 10 : rand() * 32 - 16,
+      z = extra ? 23 + rand() * 4 : rand() * 39 - 16
     if (bankArea(x, z) > 0.25) continue
     const e = edge(x, z)
     if (e < -0.44 || e > 0.56) continue
@@ -82,6 +88,11 @@ export function linePaths(scene, b, shade, edge) {
       breeze: wind,
       reach: range,
     })
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <normal_fragment_begin>',
+      `#include <normal_fragment_begin>
+      normal*=faceDirection;`,
+    )
     shader.vertexShader =
       'uniform float seconds,breeze,reach;\n' +
       shader.vertexShader.replace(
