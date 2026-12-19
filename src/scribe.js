@@ -30,33 +30,48 @@ export function paper() {
   map.colorSpace = T.SRGBColorSpace
   return new T.MeshLambertMaterial({ map })
 }
+// The desk and both bookcases share the same boards, paper, gilt and round spine.
+function binding(c, bands = [-0.212, -0.185, 0.185, 0.212]) {
+  const stack = [block(0xe4c491, 0, 0, 0, 0.473, 0.083, 0.349, 2)]
+  for (const s of [-1, 1])
+    stack.push(block(c, 0, 0.048 * s, 0, 0.504, 0.013, 0.382, 1))
+  stack.push(
+    disc(c, 0, 0.055, 0.504, 16, 1)
+      .rotateZ(Math.PI / 2)
+      .scale(1, 1, 0.6)
+      .translate(0, 0, 0.172),
+  )
+  for (const x of bands)
+    stack.push(
+      rim(0xd6a34d, 0, 0.055, 0.004)
+        .rotateZ(Math.PI / 2)
+        .scale(1, 1, 0.62)
+        .translate(x, 0, 0.172),
+    )
+  for (const z of [-0.155, 0.155])
+    stack.push(block(0xc89847, 0, 0.055, z, 0.431, 0.002, 0.006))
+  for (const x of [-0.216, 0.216])
+    stack.push(block(0xc89847, x, 0.055, 0, 0.006, 0.002, 0.31))
+  stack.push(block(0xc89847, 0, 0.055, 0, 0.071, 0.003, 0.071).rotateY(0.785))
+  return combine(stack)
+}
+
+export function upright(color, style) {
+  const bands = [
+    [-0.21, -0.18, 0.18, 0.21],
+    [-0.19, -0.065, 0.12, 0.19],
+    [-0.204, 0.16, 0.2],
+  ]
+  return binding(color, bands[style])
+    .rotateZ(Math.PI / 2)
+    .translate(0, 0.252, -0.205)
+}
 export function volumes() {
   const parts = []
   for (const [i, c] of [0x742f20, 0x453123, 0x375143].entries()) {
     const y = 0.989 + i * 0.11
-    const stack = [block(0xe4c491, 0, 0, 0, 0.473, 0.083, 0.349, 2)]
-    for (const s of [-1, 1])
-      stack.push(block(c, 0, 0.048 * s, 0, 0.504, 0.013, 0.382, 1))
-    stack.push(
-      disc(c, 0, 0.055, 0.504, 16, 1)
-        .rotateZ(Math.PI / 2)
-        .scale(1, 1, 0.6)
-        .translate(0, 0, 0.172),
-    )
-    for (const x of [-0.212, -0.185, 0.185, 0.212])
-      stack.push(
-        rim(0xd6a34d, 0, 0.055, 0.004)
-          .rotateZ(Math.PI / 2)
-          .scale(1, 1, 0.62)
-          .translate(x, 0, 0.172),
-      )
-    for (const z of [-0.155, 0.155])
-      stack.push(block(0xc89847, 0, 0.055, z, 0.431, 0.002, 0.006))
-    for (const x of [-0.216, 0.216])
-      stack.push(block(0xc89847, x, 0.055, 0, 0.006, 0.002, 0.31))
-    stack.push(block(0xc89847, 0, 0.055, 0, 0.071, 0.003, 0.071).rotateY(0.785))
     parts.push(
-      combine(stack)
+      binding(c)
         .rotateY(0.135 * i - 0.072)
         .translate(0, y, 0),
     )

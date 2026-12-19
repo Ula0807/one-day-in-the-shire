@@ -60,6 +60,7 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
     pos = [],
     rgb = [],
     flex = [],
+    veins = [],
     core = [],
     detail = []
   let seed = paint
@@ -83,10 +84,11 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
       y == null ? undefined : base + y,
     ])
   }
-  function vertex(p, c, k = 1, bend = 0) {
+  function vertex(p, c, k = 1, bend = 0, across = 0, along = 0) {
     pos.push(p.x, p.y, p.z)
     rgb.push(c.r * k, c.g * k, c.b * k)
     flex.push(bend)
+    veins.push(across, along)
     return flex.length - 1
   }
   // Slim cordons and flower stems, with a sunlit lip.
@@ -130,24 +132,27 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
     const side = new V(-sin(angle), cos(angle), 0).applyAxisAngle(axis, tilt)
     const normal = axis.clone().cross(side)
     const color = new T.Color(pick(greens)).multiplyScalar(range(0.79, 1.27))
-    const breadth = range(0.27, 0.44)
+    const breadth = range(0.204, 0.397)
+    const curl = sin(angle * 6 + p.y * 7),
+      skew = 0.109 * cos(4 * angle)
+    const shoulder = 0.36 + 0.128 * curl
     const n = flex.length
     for (const [t, b, ridge, k] of [
       [0, 0, 0, 0.39],
-      [0.33, -1, 0, 0.76],
-      [0.44, 0, 0.17, 1.23],
-      [0.29, 1, 0, 0.87],
-      [0.66, -0.67, 0.04, 0.91],
-      [0.67, 0.69, 0.02, 1.02],
-      [1, 0, -0.09, 1.38],
+      [shoulder, -0.96, 0.035 * curl, 0.79],
+      [0.47, 0, 0.093, 1.13],
+      [shoulder + skew, 1, -0.031 * curl, 0.86],
+      [0.7, -0.72 - 0.19 * curl, -0.052, 0.94],
+      [0.71, 0.68 + 0.23 * curl, 0.057 * curl, 0.97],
+      [1, 0, -0.09 + 0.2 * curl, 1.18],
     ]) {
       const v = p
         .clone()
         .addScaledVector(axis, t * len)
-        .addScaledVector(side, b * breadth * len)
+        .addScaledVector(side, (b * breadth + skew * t * t) * len)
         .addScaledVector(normal, ridge * len)
-      v.y -= t * t * len * 0.18
-      vertex(v, color, k, t * t * 0.014)
+      v.y -= t * t * len * (0.19 + 0.18 * curl)
+      vertex(v, color, k, t * t * 0.014, b, t)
     }
     faces.push(
       n,
@@ -182,7 +187,9 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
     const phase = tau * rand()
     for (let layer = 0; layer < (rose ? 3 : 1); layer++) {
       const count = petals - layer
-      const color = new T.Color(tone).multiplyScalar(1 - 0.17 * layer)
+      const color = new T.Color(tone)
+        .lerp(new T.Color(0xe4ab8b), 0.075 + 0.064 * sin(phase))
+        .multiplyScalar(1 - 0.17 * layer)
       const reach = r * (1 - 0.26 * layer)
       for (let i = 0; i < count; i++) {
         const t = (i * tau) / count + phase + layer * 2.4
@@ -197,19 +204,26 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
           lift = range(0.21, 0.46) + layer * 0.19
         for (const [d, b, k, shade] of [
           [0.06, 0, 0, 0.4],
-          [0.59, -1, 0.54, 0.88],
-          [0.62, 0, 0.32, 1.1],
-          [0.59, 1, 0.54, 0.96],
-          [0.94, -0.58, 0.93, 1.35],
-          [1.04, 0, 1, 1.31],
-          [0.94, 0.58, 0.96, 1.26],
+          [0.54, -0.91, 0.63, 0.82],
+          [0.55, 0, 0.24, 1],
+          [0.59, 0.93, 0.64, 0.88],
+          [0.878, -0.68, 0.92, 1.16],
+          [1.03, 0, 0.72, 1.23],
+          [0.9, 0.64, 1, 1.18],
         ]) {
           const v = center
             .clone()
             .addScaledVector(ray, d * length)
-            .addScaledVector(cross, b * width)
-            .addScaledVector(axis, r * (k * lift + 0.06 * layer))
-          vertex(v, color, shade, d * 0.004)
+            .addScaledVector(cross, (b + 0.21 * d * d * sin(t * 4)) * width)
+            .addScaledVector(
+              axis,
+              r *
+                (k * lift +
+                  0.06 * layer +
+                  0.127 * b * d * cos(3 * t) +
+                  0.08 * d * d * sin(5 * t)),
+            )
+          vertex(v, color, shade, d * 0.004, b, -d)
         }
         const faces = layer ? detail : core
         faces.push(
@@ -334,9 +348,17 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
       const top = root
         .clone()
         .add(new V(range(-0.13, 0.13), range(0.5, main ? 1.13 : 0.83), 0.06))
-      stem(root, top, 0.009)
-      for (let k = 0; k < 5; k++)
-        leaf(root.clone().lerp(top, 0.36 + k * 0.14), k * 2.4, 0.175)
+      let previous = root
+      for (let k = 0; k < 5; k++) {
+        const t = 0.36 + k * 0.14
+        const joint = root.clone().lerp(top, t)
+        joint.x += 0.048 * sin(root.x * 11 + top.y * 6) * sin(t * PI)
+        joint.z += 0.035 * sin(t * PI)
+        stem(previous, joint, 0.009 - 0.0006 * k)
+        leaf(joint, k * 2.4, 0.175)
+        previous = joint
+      }
+      stem(previous, top, 0.006)
       bloom(top, 0.08 + rand() * 0.03, pick(palette))
     }
     // A few low shrubs are rooted in the turf, below the chimney.
@@ -446,6 +468,7 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
   geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
+  geo.setAttribute('vein', new T.Float32BufferAttribute(veins, 2))
   geo.setAttribute('flutter', new T.Float32BufferAttribute(flex, 1))
   geo.setIndex(core.concat(detail))
   geo.computeVertexNormals()
@@ -462,18 +485,37 @@ export function plantCottages(scene, homes) {
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { seconds: clock, breeze: wind })
     shader.vertexShader =
-      'attribute float flutter; uniform float breeze,seconds;\n' +
+      'attribute vec2 vein; varying vec2 blade; attribute float flutter; uniform float breeze,seconds;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
+      blade=vein;
       transformed.x+=flutter*breeze*sin(seconds*1.56+position.x*2.31+position.y);
       transformed.y+=.42*flutter*breeze*cos(seconds*2.1+position.y*4.);`,
       )
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <normal_fragment_begin>',
-      `#include <normal_fragment_begin>
+    shader.fragmentShader =
+      'varying vec2 blade;\n' +
+      shader.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+      float u=abs(blade.x), v=abs(blade.y);
+      float veinFade=1.-smoothstep(.07,.38,fwidth(blade.x));
+      if(blade.y>0.){
+        float rib=1.-smoothstep(.012,.065,u);
+        float ribs=pow(max(0.,cos(37.*v-7.*u)),8.);
+        diffuseColor.rgb+=vec3(.11,.105,.032)*(rib+.34*ribs)*(1.-v)*veinFade;
+      } else if(blade.y<0.){
+        float thread=cos(17.*u+3.*v);
+        diffuseColor.rgb*=1.+.082*thread*veinFade;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.169,.028),.59*(1.-smoothstep(.05,.56,v)));
+      }`,
+        )
+        .replace(
+          '#include <normal_fragment_begin>',
+          `#include <normal_fragment_begin>
       normal=normalize(normal+.57*mat3(viewMatrix)*vec3(0.,1.,0.));`,
-    )
+        )
   }
   const all = []
   for (const home of homes) {

@@ -18,19 +18,25 @@ test('Трава покрывает верх, бока и тыл каждой к
     mesh.userData.selectGrass(camera, { density: 0.32 })
     assert.ok(mesh.count < max)
     const sections = [0, 0, 0, 0]
+    let forward = 0
     const matrix = new T.Matrix4()
     for (let i = 0; i < mesh.count; i++) {
       mesh.getMatrixAt(i, matrix)
       const { x: u, y: v, z: d } = new T.Vector3().setFromMatrixPosition(matrix)
       const radius = Math.hypot(u / w, v / h, d / w)
       assert.ok(
-        radius > 0.97 && radius < (garden ? 1.24 : 1) && d <= 0 && v >= 0,
+        radius > 0.97 && radius < (garden ? 1.24 : 1) && v >= 0,
       )
+      if (d > 0) {
+        assert.ok(garden && d < .52 && radius < 1.15)
+        forward++
+      }
       if (u < -0.8 * w) sections[0]++
       if (u > 0.8 * w) sections[1]++
       if (d < -0.85 * w) sections[2]++
       if (v > 0.85 * h) sections[3]++
     }
+    if (garden) assert.ok(forward > 60)
     assert.ok(sections.every((n) => n > 50))
     camera.position.x += 40
     mesh.userData.selectGrass(camera, { density: 1 })

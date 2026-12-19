@@ -1,4 +1,5 @@
-import { projectStone, masonry } from './masonry.js'
+import { projectStone, masonry, dampStone } from './masonry.js'
+import { blade } from './botany.js'
 import { addWood } from './groves.js'
 import * as T from 'three'
 import { builder } from './geometry.js'
@@ -27,22 +28,33 @@ const rows = [
   [0.39, -1.62],
   [0.27, -2.36],
   [0.05, -3.04],
-  [-0.1, -3.55],
+  // Ease the last strip into the inner dome at its actual radius.
+  [-0.1, -3.55, -3.415],
 ]
 const point = (t, j) => {
-  const [offset, z] = rows[j],
+  const [offset, z, depth = z] = rows[j],
     u = Math.max(0.15, Math.sqrt(Math.max(0, 1 - (Math.min(z, 0) / 3.7) ** 2)))
   const d = offset + 0.095 * sin(t * 4 + 0.6) + 0.047 * cos(8 * t + j * 0.41)
   return [
     (3.68 + d) * u * cos(t),
     -0.04 + (3.05 + d) * u * sin(t),
-    z + rim(t) * Math.max(0, 1 - j * 0.16),
+    depth + rim(t) * Math.max(0, 1 - j * 0.16),
   ]
 }
 
 // Follow the outer sod between consecutive rings, including the curled lip.
-export function gardenTurf(position) {
+export function gardenTurf(position, lip) {
   const t = Math.atan2(position.y / 3.05, position.x / 3.68)
+  if (lip !== undefined) {
+    const front = point(t, 2),
+      shoulder = point(t, 3),
+      crown = point(t, 4)
+    const z = front[2] * (1 - lip)
+    const [a, b] = z > shoulder[2] ? [front, shoulder] : [shoulder, crown]
+    position.fromArray(a).lerp(new T.Vector3(...b), (a[2] - z) / (a[2] - b[2]))
+    position.y += 0.05
+    return
+  }
   // At the back the mantle ends in an open ring. Keep the exposed
   // dome inside that ring covered, without stretching its tufts to the rim.
   const back = point(t, rows.length - 1)
@@ -204,49 +216,85 @@ export function gardenWall(side, i) {
     ? [2.21 + t * 1.63, 1.46 - 0.13 * t - 0.98 * t * t]
     : [-3.62 - 0.78 * t, 2.1 - 1.71 * t]
 }
+// Keep the collision line and the garden random stream independent of the joints.
 function borders(parts, obstacles, shade, rand) {
-  for (const side of sides)
+  for (const side of sides) {
     for (let i = 0; i <= 8; i++) {
       const [x, z] = gardenWall(side, i)
       obstacles.add(...gardenPoint(x, z), 0.155)
       shade(...gardenPoint(x, z), 0.41)
-      for (let j = 0; j < 3; j++) {
-        const [u, v] = gardenWall(side, i + (j === 1 ? 0.44 : 0)),
-          y = ground(u, v)
-        const w =
-          (side < 0 ? 0.207 : 0.173 + 0.115 * (i / 8) ** 2) *
-          (0.91 + 0.19 * rand())
-        const col = [0xc9a888, 0xb7a18b, 0x968777, 0xb99772, 0x9b9979][
-          Math.floor(rand() * 5)
+      for (let j = 0; j < 9; j++) rand()
+    }
+    for (let row = 0; row < 3; row++) {
+      let start = -0.38
+      for (let i = 0; start < 8.36; i++) {
+        const seed = i * 7.13 + row * 4.9 + side
+        let end = start + 1.33 + 0.47 * sin(seed)
+        if (end > 7.68) end = 8.36
+        const [x, z] = gardenWall(side, (start + end) / 2)
+        const [a, b] = gardenWall(side, start),
+          [c, d] = gardenWall(side, end)
+        const width = Math.hypot(c - a, d - b) * 0.54
+        const depth = 0.187 + 0.022 * cos(3 * seed) - row * 0.009
+        const top = 0.096 + (row === 2 ? 0.037 : 0.012) * sin(2 * seed)
+        const tint = [0xcab59c, 0xaaa18e, 0xafa08d, 0xc3ac91, 0xaaa798][
+          (i + row * 3) % 5
         ]
         const block = form(
           [
-            [-0.125, 0],
-            [-0.1, w * 0.89, 0.159, 0, 0x65594d],
-            [0.033, w, 0.19],
-            [0.094, w * 0.81, 0.155, 0, j === 2 ? 0xaaa567 : col],
-            [0.109, 0],
+            [-0.117, 0],
+            [-0.103, 0.69, 0.66],
+            [-0.078, 0.92, 0.9],
+            [-0.024, 1, 1],
+            [top * 0.48, 0.98, 0.97],
+            [top * 0.88, 0.87, 0.82],
+            [top, 0.61, 0.56],
+            [top + 0.006, 0],
           ],
-          col,
-          7,
+          tint,
+          15,
           2,
-          (p, color, a, t) => {
-            p.y += 0.017 * sin(a * 3 + i)
-            p.x *= 1.08 - 0.13 * cos(a * 4)
-            p.z *= 1.1 - 0.12 * cos(a * 4)
-            color.multiplyScalar(0.82 + 0.22 * cos(a + i + t))
+          (p, col, angle, t) => {
+            const chip =
+              0.061 * sin(5 * angle + seed + t * 2) +
+              0.042 * cos(angle * 3 - seed)
+            const shape = (v) =>
+              Math.sign(v) *
+              Math.abs(v) ** (0.58 + 0.17 * sin(seed)) *
+              (1 + chip)
+            p.x = width * shape(p.x)
+            p.z = depth * shape(p.z)
+            p.y +=
+              0.014 * sin(3 * angle + seed) * sin(t * PI) +
+              0.063 * p.x * cos(seed)
+            col.multiplyScalar(0.66 + 0.33 * t + 0.076 * sin(angle * 4 + seed))
           },
         )
+        const p = block.attributes.position,
+          wet = new Float32Array(p.count)
+        for (let k = 0; k < p.count; k++) {
+          const seam = Math.max(
+            Math.abs(p.getX(k) / width),
+            Math.abs(p.getY(k) / top),
+          )
+          wet[k] =
+            0.13 +
+            (row === 0 ? 0.29 : 0.03) +
+            0.39 * seam ** 4 +
+            0.13 * sin(seed + 12 * p.getZ(k)) -
+            (0.11 * p.getY(k)) / top
+        }
+        block.setAttribute('damp', new T.BufferAttribute(wet, 1))
         parts.push(
           block
-            .rotateY(
-              side > 0 ? Math.atan((0.13 + (1.96 * i) / 8) / 1.63) : -1.04,
-            )
-            .rotateZ(rand() * 0.23 - 0.11)
-            .translate(u, y + 0.064 + j * 0.177 + 0.014 * sin(i * 3 + j), v),
+            .rotateY(Math.atan2(b - d, c - a) + 0.09 * sin(seed))
+            .rotateX(0.063 * cos(seed))
+            .translate(x, ground(x, z) + 0.062 + row * 0.177, z),
         )
+        start = end
       }
     }
+  }
 }
 function tree(group, plants, rand) {
   const parts = []
@@ -350,7 +398,7 @@ export function hillGarden(scene, obstacles, shade) {
   steps(parts)
   const wall = []
   borders(wall, obstacles, shade, rand)
-  const border = new T.Mesh(projectStone(combine(wall), 0.55), masonry(true))
+  const border = new T.Mesh(projectStone(combine(wall), 1.26), dampStone())
   border.castShadow = border.receiveShadow = true
   group.add(border)
   tree(group, plants, rand)
@@ -387,13 +435,15 @@ function flowers(parts, plants, rand) {
         [0.012, 0, 0, 0, 0x972745],
       ],
       col,
-      15,
+      25,
       0,
       (p, clr, a, t) => {
-        const k = cos(a * 5) * sin(t * PI)
-        p.x *= 1 + k * 0.075
-        p.z *= 1 + k * 0.075
-        p.y += 0.008 * k
+        const k =
+          (cos(a * 5 + angle) + 0.21 * sin(11 * a - angle)) * sin(t * PI)
+        p.x *= 1 + k * 0.17
+        p.z *= 1 + k * 0.17
+        p.y += 0.016 * k + 0.009 * sin(2 * a + angle) * t
+        clr.multiplyScalar(0.91 + 0.14 * cos(a * 5 + angle))
       },
     )
     const core = form(
@@ -450,20 +500,15 @@ function flowers(parts, plants, rand) {
     for (let j = 0; j < 5; j++) {
       const a = j * 2.4 + i
       parts.push(
-        form(
-          [
-            [0, 0.01],
-            [0.12, 0.074, 0.016],
-            [0.21, 0.087, 0.021],
-            [0.32, 0],
-          ],
-          j % 2 ? 0x8db93e : 0x729330,
-          5,
-          4,
-        )
-          .rotateX(0.88)
-          .rotateY(a)
-          .translate(x, y + j * 0.15, z),
+        blade(
+          0.25 + 0.043 * sin(i * 3 + j),
+          0.072 + 0.018 * cos(a),
+          0.11 + 0.105 * cos(i + j),
+          a,
+          0x456720,
+          j % 2 ? 0x95ac41 : 0x799533,
+          true,
+        ).translate(x, y + j * 0.15, z),
       )
     }
   }

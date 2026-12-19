@@ -132,6 +132,16 @@ export function glazing(inside = false) {
  diffuseColor.rgb*=mix(vec3(1.,.51,.19),landscape,${inside ? '1.' : '.56'})*(.58+.42*rim);
  diffuseColor.rgb+=shine*vec3(.85,.94,1.)*rim;`,
       )
+    if (!inside) {
+      // Keep the frame shadow and reflection visible as the lamps warm up.
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        float glassLight = .43 + .35*landscape.g + .13*p.y;
+        totalEmissiveRadiance *= glassLight * (.42 + .58*rim);
+        totalEmissiveRadiance += emissive.r * shine * vec3(.34,.51,.56);`,
+      )
+    }
   }
   return mat
 }

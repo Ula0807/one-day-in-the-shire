@@ -114,13 +114,19 @@
 | Карта | Применение |
 |---|---|
 | [Velour Velvet](https://polyhaven.com/a/velour_velvet) | Занавес |
-| [Poly Wool Herringbone](https://polyhaven.com/a/poly_wool_herringbone) | Обивка сидений таверны |
+| [Poly Wool Herringbone](https://polyhaven.com/a/poly_wool_herringbone) | Обивка сидений таверны и плед в кабинете Бильбо |
 | [Rough Linen](https://polyhaven.com/a/rough_linen) | Дорожки на столах и стойке |
 | [Wool Boucle](https://polyhaven.com/a/wool_boucle) | Кресло |
 | [Quatrefoil Jacquard Fabric](https://polyhaven.com/a/quatrefoil_jacquard_fabric) | Подушка |
 | [Lichen Rock](https://polyhaven.com/a/lichen_rock) | Надгробие, камни и ступени |
-| [Mossy Stone Wall](https://polyhaven.com/a/mossy_stone_wall) | Каменная ограда |
+| [Mossy Stone Wall](https://polyhaven.com/a/mossy_stone_wall) | Прежняя каменная ограда. Карта осталась в архиве материалов и больше не загружается игрой |
 
 Карты Diffuse 1K уменьшены до 512 пикселей по длинной стороне, переведены в градации серого, скорректированы по контрасту для окраски в игре и сохранены в WebP без метаданных. Имена в public/materials совпадают с идентификаторами источника.
 
 Рукопись набрана [Marck Script](https://github.com/google/fonts/tree/main/ofl/marckscript) (Denis Masharov и Marck Fogel), SIL Open Font License 1.1. Исходный шрифт и лицензия поставляются в public/type. Геометрия фонарей, письменных принадлежностей, книг, драпировки и сидений создана для игры.
+
+## Камень, ткань и фонари
+
+Плед создан для игры в Blender 4.3.2. Команда `blender -b -t 2 -P tools/throw.py` из корня проекта собирает `src/throw.glb` с нормалями, UV, окраской, каймой и материалом Wool. GLTFLoader из Three.js читает модель при первом входе в кабинет. В движке к ней применяется уже поставляемая с игрой Poly Wool Herringbone. Для стенки сада и надгробия повторно используются Rock Wall, Leafy Grass и Lichen Rock из списка выше. Геометрия листьев, овощей и книжных переплётов создана в проекте.
+
+Сохранена [модель игрового фонаря](https://github.com/Ula0807/one-day-in-the-shire/blob/438ee11a75057bec9f72d9bf2ae1930a00da6df7/src/goods.js#L499). В [эксперименте с таверной](https://github.com/Ula0807/one-day-in-the-shire/blob/82be14347b1f474a2f16945621e3740a0c2c9581/experiments/sculta-tavern/render.py#L143-L162) лампы собраны для рендера из отдельных примитивов. Подтверждённый исходник ранее согласованной модели фонаря с UV, картами и материалами в доступных репозиториях найти не удалось. Вариант из эксперимента не использован.
