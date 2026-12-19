@@ -15,7 +15,6 @@ export async function loadMaterials() {
     'wool_boucle',
     'quatrefoil_jacquard_fabric',
     'lichen_rock',
-    'mossy_stone_wall',
   ]
   const keys = [
     ...detail,

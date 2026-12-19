@@ -55,18 +55,22 @@ export function apple(big = false) {
     [
       [-0.72, 0],
       [-0.91, 0.39],
+      [-0.818, 0.605],
       [-0.65, 0.76],
+      [-0.33, 0.907],
       [0.04, 1],
+      [0.36, 1.014],
       [0.64, 0.92],
+      [0.828, 0.765],
       [0.91, 0.55],
       [0.79, 0.25],
       [0.6, 0],
     ],
     0xffffff,
-    big ? 16 : 9,
+    big ? 24 : 14,
     0,
     (p, c, a, t) => {
-      const v = 1 + 0.04 * cos(a * 5)
+      const v = 1 + (0.014 + 0.023 * cos(PI * t) ** 2) * cos(a * 5)
       p.x *= v
       p.z *= v
       p.y += 0.045 * cos(5 * a) * sin(PI * t)
@@ -123,7 +127,7 @@ export function mushroom(cap = 0xbb5123, small = false) {
       small ? 7 : 11,
       2,
       (p, c, a, t) => {
-        p.x = 0.033 * t * t
+        p.x += 0.033 * t * t
         c.multiplyScalar(1 - 0.3 * t)
       },
     ),
@@ -139,7 +143,7 @@ export function mushroom(cap = 0xbb5123, small = false) {
         [0.376, 0],
       ],
       0xbb5123,
-      small ? 8 : 15,
+      small ? 10 : 20,
       2,
       (p, c, a, t, j) => {
         p.x += 0.025
@@ -274,29 +278,58 @@ export function vegetables(orange) {
       [
         [-0.08, 0.14],
         [0.036, 0.213],
+        [0.095, 0.226],
         [0.157, 0.217],
+        [0.205, 0.193],
         [0.239, 0.148],
-        [0.266, 0],
+        [0.262, 0.083],
+        [0.252, 0],
       ],
-      orange ? 0xe67222 : 0x599333,
-      12,
+      orange ? 0xe67222 : 0x699641,
+      30,
       2,
       (p, c, a, t) => {
         const d = 1 + (orange ? 0.087 : 0.015) * cos(6 * a)
         p.x *= d
         p.z *= d
-        c.multiplyScalar(0.38 + 0.6 * t + 0.22 * cos(a * 6))
+        c.multiplyScalar(0.38 + 0.6 * t + (orange ? 0.15 : 0.035) * cos(a * 6))
       },
     ),
   ]
+  // The outer cabbage leaves cup the heart. Uneven margins turn out at the tip.
+  if (!orange) {
+    for (let j = 0; j < 8; j++) {
+      const leaf = blade(0.21, 0.14, 0.21, 0, 0x285433, 0xabc669, false, 10)
+      const { position: v, uv } = leaf.attributes
+      for (let i = 0; i < v.count; i++) {
+        const t = (Math.floor(i / 3) % 11) / 10
+        const side = (i % 3) - 1
+        const edge = side ** 2
+        const curl = sin(PI * t)
+        const ripple = 0.012 * sin(j * 3 + t * 19 + side * 4)
+        const rise = 0.272 + 0.037 * cos(2 * j)
+        const reach = 0.102 + 0.145 * sin(t * 2.45) + 0.043 * sin(j * 4) * t
+        v.setXYZ(
+          i,
+          side * (0.153 + ripple) * curl ** 0.48 + 0.021 * sin(j) * t,
+          0.024 + rise * t + 0.025 * curl + (ripple - 0.016) * edge * curl,
+          reach + 0.03 * t ** 5 + (ripple - 0.071) * edge * curl,
+        )
+        uv.setXY(i, 0.28 + side * 0.205, 0.51 + 0.475 * t)
+      }
+      leaf.computeVertexNormals()
+      arr.push(leaf.rotateY(j * 2.4))
+    }
+    return combine(arr)
+  }
   for (let j = 0; j < 6; j++) {
     const leaf = blade(
-      orange ? 0.163 : 0.205,
-      orange ? 0.047 : 0.121,
-      orange ? 0.182 : j % 2 ? 0.13 : 0.245,
+      0.15 + 0.023 * cos(j * 3),
+      0.047,
+      0.16 + 0.034 * sin(j * 2),
       0,
       0x326128,
-      orange ? 0x9ab933 : 0x99bf51,
+      0x9ab933,
       false,
       5,
     )
@@ -304,17 +337,6 @@ export function vegetables(orange) {
     for (let i = 0; i < v.count; i++) {
       const t = (Math.floor(i / 3) % 6) / 5
       const curl = sin(PI * t)
-      if (!orange) {
-        const side = (i % 3) - 1
-        const reach = 0.086 + 0.157 * sin(t * 2.35) + (j % 2 ? 0.037 : 0) * t
-        v.setXYZ(
-          i,
-          side * 0.144 * Math.pow(curl, 0.43),
-          -0.06 + 0.268 * t + 0.028 * sin(PI * t) + 0.014 * side * side,
-          reach - 0.036 * side * side * curl,
-        )
-        continue
-      }
       const r = 1 + 0.16 * curl
       v.setXYZ(
         i,
@@ -324,7 +346,7 @@ export function vegetables(orange) {
       )
     }
     leaf.computeVertexNormals()
-    arr.push(leaf.rotateY(j * 2.4).translate(0, orange ? 0.235 : 0.095, 0))
+    arr.push(leaf.rotateY(j * 2.4).translate(0, 0.235, 0))
   }
   return combine(arr)
 }

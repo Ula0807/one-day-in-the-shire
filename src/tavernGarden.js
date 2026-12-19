@@ -152,14 +152,20 @@ export function garden(scene, trees, base, z) {
       const x = side * (3.9 + rand() * 1.34),
         d = z + 0.53 + rand() * 1.97
       const h = 0.63 + rand() * 0.88
+      // Three thin violet clumps on each side, with open grass between.
+      // Consume the omitted rotations so trees, other flowers and roof keep their seed.
+      if (j % 3 === 0 && j % 4 && ![3, 21, 39].includes(j)) {
+        rand()
+        continue
+      }
       if (j % 3 === 0)
         tuft(
           j % 4 ? 4 : 5,
           x,
           height(x, d) - 0.025,
           d,
-          0.43 + h * 0.24,
-          h * 0.86,
+          j % 4 ? 0.33 + h * 0.12 : 0.43 + h * 0.24,
+          h * (j % 4 ? 0.73 : 0.86),
         )
       else rand()
     }

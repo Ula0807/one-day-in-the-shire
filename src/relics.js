@@ -1,4 +1,4 @@
-import { projectStone, masonry } from './masonry.js'
+import { projectStone, masonry, dampStone } from './masonry.js'
 import * as T from 'three'
 import { form, combine, finish } from './craft.js'
 import { rim, block } from './goods.js'
@@ -100,7 +100,7 @@ export function relics(scene, save) {
     const mesh = new T.Mesh(
       models[id](),
       id === 'grave'
-        ? [mineral, finish]
+        ? [dampStone(), finish]
         : id === 'mysterious_ring' || id === 'dragon_coin'
           ? metal
           : finish,

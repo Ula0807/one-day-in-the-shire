@@ -55,7 +55,7 @@ material.onBeforeCompile = (shader) => {
 }
 
 export function roofGrass(x, y, z, angle, w, h, fitTurf) {
-  const count = Math.ceil(Math.PI * w * w * 69)
+  const count = Math.ceil(Math.PI * w * w * 69 * (fitTurf ? 1.09 : 1))
   const mesh = new T.InstancedMesh(blades, material, count)
   mesh.name = 'roof-grass'
   mesh.position.set(x, y - 0.05, z)
@@ -75,8 +75,20 @@ export function roofGrass(x, y, z, angle, w, h, fitTurf) {
       d = -radius * Math.sin(a)
     normal.set(u / w, v / h, d / w).normalize()
     obj.position.set(u * w, v * h, d * w)
-    fitTurf?.(obj.position)
+    // Sample the narrow, forward-facing strip separately. Projecting
+    // the dome alone misses this area beyond its front plane.
+    const lip = fitTurf && i % 12 === 0
+    if (lip) {
+      const t = Math.PI * ((i * 0.41421356237) % 1)
+      obj.position.set(w * Math.cos(t), h * Math.sin(t), 0)
+      normal.set(Math.cos(t) / w, Math.sin(t) / h, 0.065).normalize()
+    }
+    fitTurf?.(obj.position, lip ? v : undefined)
     obj.position.addScaledVector(normal, -0.042)
+    // Where the inner dome meets the back seam, blades pointing straight
+    // out are seen end-on. Comb them uphill like the neighbouring turf.
+    if (fitTurf && !lip)
+      normal.y += 0.72 * T.MathUtils.smoothstep(-d, 0.87, 0.98)
     normal.y += 0.48 + 0.29 * Math.sin(i * 1.7)
     normal.x += 0.17 * Math.cos(i * 1.31)
     obj.quaternion.setFromUnitVectors(up, normal.normalize())

@@ -265,7 +265,7 @@ export function guitar(c) {
   return combine(parts)
 }
 export function armchair() {
-  const soft = (c) => tint(new T.SphereGeometry(1, 16, 12), c, 2)
+  const soft = (c) => tint(new T.SphereGeometry(1, 32, 20), c, 2)
   const cushion = (c, w, h, d) => {
     const g = soft(c)
     g.userData.panel = c === 0xb35733 ? 2 : 1
@@ -279,6 +279,14 @@ export function armchair() {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
       uv.setXY(i, 0.5 + x + (w < 0.2 ? z * 0.62 : z * 0.08), 0.5 + y - z * (d > h ? 1 : 0.21))
     }
+    if (g.userData.panel === 2) {
+      for (let i = 0; i < p.count; i++) {
+        const u = p.getX(i) / w, v = p.getY(i) / h
+        const pinch = (u ** 6 + v ** 6) * sin(13 * u + 16 * v)
+        p.setZ(i, p.getZ(i) * (1 + .14 * pinch))
+        uv.setXY(i, .5 + .18 * u, .5 + .18 * v)
+      }
+    }
     g.computeVertexNormals()
     return g
   }
@@ -287,38 +295,43 @@ export function armchair() {
     cushion(0x809144, 0.521, 0.557, 0.135).rotateX(-0.13).translate(0, 1.037, -0.296),
     cushion(0x8c9b4c, 0.464, 0.118, 0.446).translate(0, 0.43, 0.075),
     cushion(0xb35733, 0.233, 0.237, 0.104).rotateX(-0.28).rotateZ(-0.23).translate(0.115, 0.759, -0.045),
-    bead(0xb56328, 0.111, 0.76, 0.048, 0.028),
   ]
   for (const s of sides) {
     parts.push(
       cushion(green, 0.134, 0.305, 0.491).translate(0.52 * s, 0.571, 0),
       cushion(0x7f8e46, 0.162, 0.148, 0.536).translate(0.52 * s, 0.823, 0),
-      rim(gold, 0, 0.121, 0.009)
-        .rotateX(PI / 2)
-        .translate(0.52 * s, 0.823, 0.48),
-      bead(gold, 0.52 * s, 0.823, 0.537, 0.036, 0.036, 0.015),
     )
     for (const y of [0.91, 1.238]) parts.push(bead(0x475724, 0.202 * s, y, -0.171 - (y - 1) * 0.13, 0.027))
   }
-  const wool = [
-    [0, 1.208, -0.139],
-    [0, 1.486, -0.195],
-    [0, 1.644, -0.321],
-    [0, 1.66, -0.538],
-    [0, 1.376, -0.659],
-  ]
-  for (let i = 0; i < 10; i++)
-    parts.push(arc(wool, 0.029, i % 3 === 0 ? 0xc57437 : 0xb34a25, 12, 5).translate(-0.46 + 0.046 * i, 0, 0))
-  for (const y of [1.244, 1.298]) parts.push(block(gold, -0.25, y, -0.175, 0.467, 0.017, 0.025))
   return upholstered(parts)
 }
-export function book(w, h, c) {
-  const parts = [
-    block(0xe5bc80, 0, h / 2, -0.146, w - 0.015, h - 0.021, 0.243, 2),
-    block(c, 0, h / 2, -0.019, w, h, 0.043, 2),
-  ]
-  for (const s of sides) parts.push(block(c, s * (w / 2 - 0.006), h / 2, -0.138, 0.012, h, 0.269))
-  for (const y of [0.15, 0.76, 0.84]) parts.push(block(gold, 0, h * y, 0.005, w * 0.93, 0.009, 0.006))
+
+// Two hazel sprays follow the curtain ties. Smaller leaves open at the tips.
+export function sprays() {
+  const parts = []
+  for (const s of sides) {
+    const point = t => [
+      s * (1.43 + .59 * sin(1.58 * t) + .014 * sin(12 * t)),
+      2.92 - .66 * (1 - cos(1.58 * t)) + .014 * sin(9 * t + s),
+      -.536 + .018 * sin(9 * t),
+    ]
+    parts.push(arc(Array.from({length: 12}, (_, i) => point(i / 11)), .014, 0x684528, 22, 6, .24))
+    for (let i = 0; i < 13; i++) {
+      const t = (i + .4) / 13, a = 1.6 * t + (i % 2 ? .98 : -.82) + .23 * cos(i * 5 + s)
+      const root = point(t)
+      const dir = new T.Vector3(s * cos(a), -sin(a), .4).normalize()
+      const tip = new T.Vector3(...root).addScaledVector(dir, .05 + .034 * sin(i * 2.9))
+      parts.push(arc([root,tip.toArray()], .005, 0x716437, 3, 4, .54))
+      for (const side of [1,-1]) {
+        const length = (.155 + .03 * cos(i * 3.8 + side)) * (1 - .34*t) * (side > 0 ? 1 : .68)
+        const axis = dir.clone().applyAxisAngle(new T.Vector3(0,0,1), side * .56)
+        const g = blade(length, length * (.23 + .064*sin(i + s)), .016, 0,
+          0x385325, i % 3 ? 0x92ad4c : 0xb0ba59, true)
+        g.rotateZ(.24*sin(i * 2)).rotateX(-1.13).rotateZ(Math.atan2(axis.y,axis.x) - PI / 2)
+        parts.push(g.translate(...tip.toArray()))
+      }
+    }
+  }
   return combine(parts)
 }
 export function flame() {

@@ -1,3 +1,4 @@
+import { BufferAttribute } from 'three'
 import { projectStone } from './masonry.js'
 import { form, sides, combine, arc, tau } from './craft.js'
 import { disc, block, rim, bead } from './goods.js'
@@ -8,8 +9,7 @@ const bark = 0x785038,
   dark = 0x452a24,
   gold = 0xf5bd54,
   light = 0xffe099,
-  bronze = 0x99501c,
-  moss = 0x869849
+  bronze = 0x99501c
 
 function fold(p, c, a, t) {
   const wave = sin(5 * a + 3 * t) + 0.47 * sin(a * 8 - t * 5)
@@ -539,21 +539,6 @@ function grave() {
         7,
       ),
     )
-  for (let i = 0; i < 13; i++) {
-    const y = i < 8 ? 0.16 : 0.968,
-      x = i < 8 ? sin(i * 4) * 0.37 : -0.28 + (i - 8) * 0.054
-    parts.push(
-      bead(
-        i % 2 ? moss : 0x626e32,
-        x,
-        y + 0.047 * sin(i * 3.4),
-        0.101,
-        0.086,
-        0.061,
-        0.071,
-      ),
-    )
-  }
   for (const [x, z, r] of [
     [-0.49, 0.167, 0.63],
     [-0.368, 0.31, 0.4],
@@ -563,7 +548,26 @@ function grave() {
   const count = slab.index.count + parts[1].index.count
   projectStone(slab)
   projectStone(parts[1])
-  const g = combine(parts).rotateZ(-0.07)
+  const g = combine(parts)
+  const p = g.attributes.position
+  const wet = new Float32Array(p.count)
+  for (
+    let i = 0;
+    i < slab.attributes.position.count + parts[1].attributes.position.count;
+    i++
+  ) {
+    const x = p.getX(i),
+      y = p.getY(i)
+    const foot = Math.max(0, 1.04 - 2.46 * y)
+    const ledge = 0.62 * Math.exp(-((y - 0.74) ** 2) / 0.002)
+    const crown = Math.max(0, (y - 0.83) * 3.7 - x * 0.59)
+    wet[i] =
+      Math.max(foot, ledge, crown) +
+      0.1 * sin(21 * x + y) +
+      0.08 * cos(29 * p.getZ(i))
+  }
+  g.setAttribute('damp', new BufferAttribute(wet, 1))
+  g.rotateZ(-0.07)
   g.addGroup(0, count, 0)
   g.addGroup(count, g.index.count - count, 1)
   return g

@@ -1,10 +1,11 @@
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { fabric, pillow, armMaterials, curtains, runner } from './textiles.js'
-import { paper, volumes, quill } from './scribe.js'
+import { paper, volumes, quill, upright } from './scribe.js'
 import { roundTable, seatFrame, deskFrame } from './furniture.js'
 import { placeBarrel, tankard } from './cooperage.js'
 import { joinery, fittings, glazing } from './finishes.js'
 import * as decor from './decor.js'
-import { combine } from './craft.js'
+import { finish } from './craft.js'
 import * as goods from './goods.js'
 import * as T from 'three'
 import { builder } from './geometry.js'
@@ -75,6 +76,21 @@ function materials() {
     halo: new T.MeshBasicMaterial({ ...soft, blending: T.AdditiveBlending, opacity: 0.42 }),
   }
 }
+// Load only on entering the study. Keep the GLB's dye, UVs, normals and roughness.
+async function hangThrow(scene, x, z, angle) {
+  const gltf = await new GLTFLoader().loadAsync(new URL('./throw.glb', import.meta.url).href)
+  const cloth = gltf.scene.getObjectByName('Throw')
+  const weave = maps.poly_wool_herringbone.clone()
+  weave.flipY = false
+  weave.needsUpdate = true
+  cloth.material.map = weave
+  cloth.material.color.setScalar(2.5)
+  cloth.castShadow = cloth.receiveShadow = true
+  gltf.scene.rotation.y = angle
+  gltf.scene.position.set(x, 0, z)
+  scene.add(gltf.scene)
+}
+
 let shared, forms
 export function furnish(room) {
   const { scene, width: w, depth: d } = room,
@@ -400,7 +416,10 @@ export function furnish(room) {
     for (const s of sides) for (const v of sides) shade(s * width * 0.38, v * depth * 0.38, 0.41, 0.41, 0.019)
     b.model('frame-' + kind, () => seatFrame(kind, width, depth), 0, 0, 0)
     if (kind === 'stool') put('smooth', 0x889747, 0, 0.503, 0, 0.452, 0.044, 0.452)
-    else if (arm) b.model('armchair', decor.armchair, 0, 0, 0)
+    else if (arm) {
+      b.model('armchair', decor.armchair, 0, 0, 0)
+      if (maps.poly_wool_herringbone) hangThrow(scene, x, z, a).catch(console.error)
+    }
     else put('smooth', 0x889747, 0, 0.462, 0, width * 0.976, 0.112, depth * 0.96)
     frame()
     room.targets.push({
@@ -515,7 +534,6 @@ export function furnish(room) {
     function books(x, z, a, id) {
       const parts = room.row(x, z, a ? 0.51 : 2.08, a ? 2.08 : 0.51, true)
       frame(x, 0, z, a)
-      const volumes = []
       box(iron, 0, 1.3, -0.17, 2, 2.59, 0.131)
       for (const s of sides) box(dark, s * 0.971, 1.251, 0, 0.102, 2.5, 0.481)
       for (let i = 0; i < 6; i++) {
@@ -526,11 +544,14 @@ export function furnish(room) {
           const width = 0.083 + 0.091 * rand(),
             h = 0.254 + rand() * 0.138,
             dz = 0.18 + rand() * 0.043
-          volumes.push(decor.book(width, h, pick(bindings)).translate(u + width / 2, y + 0.039, dz))
+          const c = pick(bindings), style = bindings.indexOf(c) % 3
+          const key = 'binding-' + c
+          forms[key] ??= upright(c, style)
+          shared[key] = finish
+          put(key, 0xffffff, u + width / 2, y + .039, dz, width / .11, h / .504, .69 + width * .35)
           u += width + 0.013
         }
       }
-      b.model(id + '-volumes', () => combine(volumes), 0, 0, 0)
       box(dark, 0, 2.568, 0, 2.162, 0.069, 0.574)
       flowers(-0.61, 2.603, 0, 0.8)
       frame()
@@ -696,27 +717,7 @@ export function furnish(room) {
     for (let i = -8; i <= 8; i++) box(oak, i * 0.254, 0.333, 0, 0.248, 0.082, 1.966)
     put('curtain', 0x397352, 0, 0, 0, 1)
     box(oak, 0, 3.003, -0.741, 4.468, 0.131, 0.278)
-    for (const s of sides) {
-      for (let j = 0; j <= 8; j++) {
-        const a = (j * pi) / 16
-        const u = s * (1.46 + 0.56 * Math.sin(a)),
-          y = 2.92 - 0.66 * (1 - Math.cos(a))
-        ball(brass, u, y, -0.523, 0.033)
-        put(
-          'tiny',
-          j % 2 ? 0x658237 : 0x859e48,
-          u,
-          y - 0.073,
-          -0.505,
-          0.057,
-          0.12,
-          0.021,
-          0,
-          0,
-          s * (j % 2 ? 0.59 : -0.59),
-        )
-      }
-    }
+    b.model('stage-hazel', decor.sprays, 0, 0, 0)
     for (const s of sides) {
       candle(s * 1.883, 0.38, 0.641)
       flowers(s * 1.844, 0.38, -0.228, 0.972)

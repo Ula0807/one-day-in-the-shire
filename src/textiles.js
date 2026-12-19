@@ -25,11 +25,10 @@ export function upholstered(parts) {
   return g
 }
 export function armMaterials() {
-  return [
-    finish,
-    fabric('wool_boucle', 1.72, true),
-    fabric('quatrefoil_jacquard_fabric', 2.1, true),
-  ]
+  const jacquard = fabric('quatrefoil_jacquard_fabric', 2.48, true)
+  jacquard.bumpMap = maps.quatrefoil_jacquard_fabric || null
+  jacquard.bumpScale = 0.016
+  return [finish, fabric('wool_boucle', 1.72, true), jacquard]
 }
 export function pillow() {
   const g = new T.SphereGeometry(1, 32, 18)
