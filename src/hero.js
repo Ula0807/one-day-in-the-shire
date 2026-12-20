@@ -1,3 +1,4 @@
+import { hingeBag } from './bodice.js'
 import { articulate, torso, serve, followThrough } from './motion.js'
 import { portraitMaterial } from './portrait.js'
 import * as T from 'three'
@@ -9,8 +10,14 @@ export function createHero() {
     model = new T.Group()
   root.add(model)
   const rig = hobbit(model, 'hero')
+  const pouchEnd = rig.body.children[0].geometry.attributes.position.count
   bindFigure(model, portraitMaterial(hobbitSurface, rig.eyes))
   articulate(model, rig)
+  const restBag = hingeBag(
+    model.children.find((o) => o.isSkinnedMesh),
+    pouchEnd,
+    rig.pouchCount,
+  )
   attachEyes(rig)
   const { head, arms, legs, eyes } = rig
   const shadow = new T.Mesh(
@@ -42,6 +49,7 @@ export function createHero() {
     time += dt
     const blend = dt ? 1 - Math.exp(-16 * dt) : 1
     sitting += ((seated ? 1 : 0) - sitting) * blend
+    restBag(sitting)
     gait += (speed - gait) * blend
     phase += speed * dt * 4.85
     reachTime = Math.max(0, reachTime - dt)
@@ -80,10 +88,12 @@ export function createHero() {
         0,
         0,
       )
+      // Sweep the hand outside the flap while settling into the chair.
       arms[i].rotation.set(
         -0.402 * sitting - 0.79 * swing - (i ? bend * 0.74 : 0),
         0,
-        (i ? 1 : -1) * (0.244 + 0.04 * Math.abs(stride) - 0.35 * sitting),
+        (i ? 1 : -1) * (0.244 + 0.04 * Math.abs(stride) - 0.35 * sitting) +
+          (i ? 0.31 * Math.sin(Math.PI * sitting) + 0.13 * sitting : 0),
       )
     })
     if (serving && !serving.pose(dt)) serving = null

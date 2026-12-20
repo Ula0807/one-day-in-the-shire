@@ -1,3 +1,4 @@
+import { bodice, shoulderBag } from './bodice.js'
 import { form } from './craft.js'
 import { portrait, portraits } from './portrait.js'
 import * as T from 'three'
@@ -444,13 +445,15 @@ export function hobbit(root, id) {
   root.scale.set(p.width, p.stature, 1)
   portrait(head, p, portraits[id])
   body(skin, 0, 0.986, 0, 0.112, 0.128, 0.116)
-  garment(body, p.vest, [
-    [woman || apron ? 0.545 : 0.436, 0.255, 0.188],
-    [0.59, 0.248, 0.18],
-    [0.744, 0.261, 0.2],
-    [0.884, 0.269, 0.18],
-    [0.94, 0.155, 0.132],
-  ])
+  if (woman) bodice(body, p.vest, linen, stroke)
+  else
+    garment(body, p.vest, [
+      [woman || apron ? 0.545 : 0.436, 0.255, 0.188],
+      [0.59, 0.248, 0.18],
+      [0.744, 0.261, 0.2],
+      [0.884, 0.269, 0.18],
+      [0.94, 0.155, 0.132],
+    ])
   if (!woman) {
     stroke(
       body,
@@ -565,11 +568,6 @@ export function hobbit(root, id) {
       0.047,
       woman ? 'skirt' : null,
     )
-    if (woman)
-      garment(body, hide, [
-        [0.542, 0.272, 0.211],
-        [0.577, 0.269, 0.207],
-      ])
   }
   if (!apron)
     garment(
@@ -612,32 +610,34 @@ export function hobbit(root, id) {
       0.003,
     )
   }
-  // Shirt bib, pointed lapels and raised seams break up the centre of the vest.
-  body(linen, 0, 0.908, 0.119, 0.093, 0.083, 0.061)
-  for (const s of sides) {
-    body(linen, s * 0.058, 0.904, 0.164, 0.065, 0.028, 0.021, -0.11, s * 0.63)
-    const lapel = cloak ? p.coat : apron ? p.vest : p.coat
-    body(
-      tint(lapel, 1.28),
-      s * 0.17,
-      0.818,
-      0.142,
-      0.05,
-      0.118,
-      0.028,
-      -0.15,
-      -s * 0.55,
-    )
-    stroke(
-      body,
-      tint(p.vest, 1.5),
-      [
-        [s * 0.118, 0.927, 0.132],
-        [s * 0.084, 0.852, 0.188],
-        [s * 0.024, 0.769, 0.2],
-      ],
-      0.008,
-    )
+  if (!woman) {
+    // Shirt bib, pointed lapels and raised seams break up the centre of the vest.
+    body(linen, 0, 0.908, 0.119, 0.093, 0.083, 0.061)
+    for (const s of sides) {
+      body(linen, s * 0.058, 0.904, 0.164, 0.065, 0.028, 0.021, -0.11, s * 0.63)
+      const lapel = cloak ? p.coat : apron ? p.vest : p.coat
+      body(
+        tint(lapel, 1.28),
+        s * 0.17,
+        0.818,
+        0.142,
+        0.05,
+        0.118,
+        0.028,
+        -0.15,
+        -s * 0.55,
+      )
+      stroke(
+        body,
+        tint(p.vest, 1.5),
+        [
+          [s * 0.118, 0.927, 0.132],
+          [s * 0.084, 0.852, 0.188],
+          [s * 0.024, 0.769, 0.2],
+        ],
+        0.008,
+      )
+    }
   }
   if (!woman && !cloak) {
     garment(body, hide, [
@@ -647,21 +647,9 @@ export function hobbit(root, id) {
     body.block(gold, 0.027, 0.56, 0.201, 0.029, 0.022, 0.006, 0, 0)
     body.block(hide, 0.027, 0.56, 0.209, 0.017, 0.013, 0.004, 0, 0)
   }
-  if (woman) {
-    for (let j = 0; j < 3; j++)
-      for (const s of sides)
-        stroke(
-          body,
-          gold,
-          [
-            [s * 0.046, 0.603 + j * 0.073, 0.21],
-            [-s * 0.044, 0.674 + j * 0.073, 0.21],
-          ],
-          0.005,
-          2,
-        )
-  }
-  if (!apron) satchel(body)
+  let pouchCount = 0
+  if (woman) pouchCount = shoulderBag(body, stroke)
+  else if (!apron) satchel(body)
   else {
     body.block(0x67452b, -0.088, 0.462, 0.197, 0.075, 0.052, 0.009, 0, 0)
     body.block(0xc19660, -0.088, 0.508, 0.206, 0.075, 0.007, 0.006, 0, 0)
@@ -707,6 +695,7 @@ export function hobbit(root, id) {
   headJoint.children[0].geometry.scale(...proportions)
   return {
     body: body.done(),
+    pouchCount,
     head: headJoint,
     eyes,
     arms,

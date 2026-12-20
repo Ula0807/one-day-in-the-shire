@@ -34,6 +34,7 @@ export async function loadMaterials() {
     'plants',
     'ulyana',
     'friends',
+    'brown_leather',
   ]
   await Promise.all([
     loadFinishes(),

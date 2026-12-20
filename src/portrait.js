@@ -7,7 +7,9 @@ import { waves } from './waves.js'
 // The original blink bone selects a matching strip of the face texture.
 export function portraitMaterial(base, eyes, slot = -1) {
   const material = base.clone()
+  if (slot < 0) material.defines = { ...material.defines, ULYANA_LEATHER: 1 }
   material.onBeforeCompile = (shader) => {
+    if (slot < 0) shader.uniforms.leather = { value: maps.brown_leather }
     shader.uniforms.portrait = { value: slot < 0 ? maps.ulyana : maps.friends }
     // A tile in the shared 3 by 2 sheet, or the full original hero atlas.
     shader.uniforms.tileUV = {
@@ -22,7 +24,7 @@ export function portraitMaterial(base, eyes, slot = -1) {
       },
     }
     shader.fragmentShader =
-      'uniform vec4 tileUV; uniform sampler2D portrait;\nuniform float lid;\n' +
+      '#ifdef ULYANA_LEATHER\nuniform sampler2D leather;\n#endif\nuniform vec4 tileUV; uniform sampler2D portrait;\nuniform float lid;\n' +
       shader.fragmentShader
         .replace(
           '#include <map_fragment>',
@@ -39,7 +41,14 @@ export function portraitMaterial(base, eyes, slot = -1) {
         paint.rgb*=clamp(1.21-.94*paint.r,.62,1.12);
       }
       diffuseColor*=paint;
-    }else{
+    }
+    #ifdef ULYANA_LEATHER
+    else if(vMapUv.x>.75){
+      vec2 hideUV=vec2(4.*vMapUv.x-3.,vMapUv.y);
+      diffuseColor.rgb*=textureGrad(leather,hideUV,portraitDx*vec2(4.,1.),portraitDy*vec2(4.,1.)).r*1.42;
+    }
+    #endif
+    else{
       #include <map_fragment>
       if(tileUV.x==1. && vMapUv.x>.25 && vMapUv.x<.5){
         // Diagonal wool twill, filtered out below a pixel.
