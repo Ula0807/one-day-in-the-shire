@@ -456,12 +456,6 @@ export function village(
     if (e.code === 'KeyJ') el('book').click()
     if (e.code === 'KeyI') bag()
   })
-  // The separate quest pin is owned by the campaign. Regular conversations
-  // use the action button alone, even when we cycle past a quest.
-  function focusTarget() {
-    const obj = selected?.obj
-    return selected?.quest || obj?.lines || obj?.relic ? null : obj
-  }
   function project(node, obj, offset) {
     node.hidden = !obj
     if (!obj) return
@@ -495,7 +489,7 @@ export function village(
       el('toast').hidden = now > toastEnd
       project(
         el('focus'),
-        focusTarget(),
+        selected?.quest || selected?.obj?.relic ? null : selected?.obj,
         selected?.obj?.marker ?? 1.32,
       )
       return
@@ -526,11 +520,11 @@ export function village(
     drawFinds(save, player, now)
     update()
     el('toast').hidden = now > toastEnd
-    const obj = focusTarget()
+    const obj = selected?.quest || selected?.obj?.relic ? null : selected?.obj
     project(
       el('focus'),
       obj === subject && !aside.hidden ? null : obj,
-      obj?.kind === 'pony' ? 1.93 : obj?.actions ? 1.18 : 0.82,
+      obj?.lines || obj?.kind === 'pony' ? 1.93 : obj?.actions ? 1.18 : 0.82,
     )
   }
   function canMove(x, z) {
