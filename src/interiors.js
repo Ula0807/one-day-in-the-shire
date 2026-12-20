@@ -465,7 +465,7 @@ export function furnish(room) {
       pub ? 'В кружке пенится эль' : 'Чай пахнет мятой и мёдом',
       y + 0.42, 1.54,
     )
-    action.cup = { mesh: cup, home: cup.position.clone(), yaw, bar, tea: !pub }
+    action.cup = { mesh: cup, home: cup.position.clone(), yaw, bar, tea: !pub, circles: room.circles }
   }
   function pie(x, y, z) {
     shade(x, z, 0.82, 0.82, y + 0.007)

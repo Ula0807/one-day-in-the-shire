@@ -605,7 +605,14 @@ export function hobbit(root, id) {
     hero: [0.97, 1.01, 1],
   }[id]
   headJoint.children[0].geometry.scale(...proportions)
-  return { body: body.done(), head: headJoint, eyes, arms, legs }
+  return {
+    body: body.done(),
+    head: headJoint,
+    eyes,
+    arms,
+    legs,
+    longHair: woman,
+  }
 }
 // Keep the original blink control attached to the head after binding.
 export function attachEyes(rig) {

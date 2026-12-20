@@ -98,6 +98,7 @@ export function createHero() {
       if (serving?.cup === cup) return
       release()
       reachTime = 0
+      gait = sitting = 0
       serving = serve(root, model, rig, shadow, cup)
     },
     reach() {

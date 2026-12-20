@@ -114,6 +114,34 @@ for (const door of entrances) {
   })
   for (const target of targets.filter((t) => t.cup)) {
     test(
+      target.id + ' — дальний подход не пересекает мебель и не двигает игрока',
+      () => {
+        const hero = createHero()
+        const { home, bar, mesh } = target.cup
+        const model = hero.root.children[0]
+        const start = home
+          .clone()
+          .setY(0)
+          .add(bar ? new Vector3(-1, 0, -0.3) : new Vector3(0.3, 0, -1.5))
+        assert.ok(room.clear(start.x, start.z, 0.259))
+        assert.ok(nearby(start, 0, [target], circles, fresh(), 0).length)
+        hero.root.position.copy(start)
+        hero.root.rotation.y = Math.atan2(home.x - start.x, home.z - start.z)
+        hero.drink(target.cup)
+        let lifted = false
+        for (let i = 0; i < 300; i++) {
+          hero.animate(1 / 30, 0, false)
+          const p = model.localToWorld(new Vector3())
+          assert.ok(room.clear(p.x, p.z, 0.221))
+          assert.deepEqual(hero.root.position, start)
+          if (mesh.position.y > home.y + 0.07) lifted = true
+        }
+        assert.ok(lifted)
+        assert.equal(model.position.length(), 0)
+        assert.deepEqual(mesh.position, home)
+      },
+    )
+    test(
       target.id +
         ' — от захвата до возврата ручка остаётся в ладони, стопы на полу',
       () => {
@@ -150,7 +178,9 @@ for (const door of entrances) {
           room.tick(1 / 60)
           assert.ok(mesh.position.distanceTo(last) < 0.06)
           last.copy(mesh.position)
-          assert.ok(mesh.position.y >= home.y - 1e-6)
+          const axis = new Vector3(0, 1, 0).applyQuaternion(mesh.quaternion)
+          const drop = (tea ? 0.062 : 0.087) * Math.hypot(axis.x, axis.z)
+          assert.ok(mesh.position.y - drop >= home.y - 1e-6)
           legs.forEach((leg, j) => {
             const sole = leg.localToWorld(new Vector3(0, -0.446, 0.065))
             assert.ok(
@@ -170,6 +200,16 @@ for (const door of entrances) {
         }
         assert.deepEqual(mesh.position, home)
         assert.equal(mesh.rotation.y, yaw)
+        // Leaving the action cannot strand the cup or the visual approach offset.
+        for (const seated of [true, false]) {
+          hero.drink(target.cup)
+          hero.animate(0.55, 0, false)
+          assert.ok(mesh.position.y > home.y)
+          hero.animate(1 / 60, seated ? 0 : 2.24, seated)
+          assert.deepEqual(mesh.position, home)
+          assert.equal(mesh.rotation.y, yaw)
+          assert.equal(model.rotation.y, 0)
+        }
       },
     )
   }

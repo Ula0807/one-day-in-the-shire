@@ -47,8 +47,8 @@ export function ringlets(head, style) {
     head.geometry(geo)
     pos.length = uv.length = color.length = index.length = 0
   }
-  const n = 36,
-    rings = 7
+  const n = 42,
+    rings = 9
   add(scalp(0, 0, 0), 810, 45, 0.68)
   for (let j = 1; j <= rings; j++)
     for (let i = 0; i < n; i++) {
@@ -77,12 +77,23 @@ export function ringlets(head, style) {
   function curl(guide, width, depth, steps, light) {
     const offset = pos.length / 3,
       sides = 6
-    const path = new T.CatmullRomCurve3(guide)
+    // Round the guide through tight bends without moving either end.
+    const rounded = [guide[0]]
+    for (let i = 1; i < guide.length; i++) {
+      const a = guide[i - 1],
+        b = guide[i]
+      rounded.push(a.clone().lerp(b, 0.23), a.clone().lerp(b, 0.77))
+    }
+    rounded.push(guide.at(-1))
+    const path = new T.CatmullRomCurve3(rounded)
     const phase = ++ordinal * 2.39 + seed
     for (let j = 0; j <= steps; j++) {
       const t = j / steps,
         p = path.getPoint(t),
-        axis = path.getTangent(t)
+        axis = path
+          .getPoint(Math.min(1, t + 0.043))
+          .sub(path.getPoint(Math.max(0, t - 0.043)))
+          .normalize()
       const across = p
         .clone()
         .sub(v(0, 17, -10))
@@ -114,7 +125,7 @@ export function ringlets(head, style) {
           q,
           851 + b * 151,
           28 + 533 * t + 17 * sin(phase + t * 9) + 19 * b * b,
-          shade,
+          shade * (1 + 0.046 * sin(7 * b + phase + 3 * t)),
         )
         if (j)
           sew(
@@ -166,7 +177,7 @@ export function ringlets(head, style) {
         guide,
         (tier === 0 ? 78 : 66) * r,
         (tier === 0 ? 44 : 39) * r,
-        tier === 0 ? 11 : front ? 15 : 13,
+        tier === 0 ? 14 : front ? 18 : 16,
         tier === 2 ? 0.89 : 1,
       )
     }

@@ -66,8 +66,8 @@ test('Пять портретов используют разные участк
       .children.filter((o) => o.isSkinnedMesh)
     assert.equal(meshes.length, 1)
     const [skin] = meshes
-    assert.equal(skin.skeleton.bones.length, 7)
-    assert.ok(skin.geometry.index.count / 3 <= 18000)
+    assert.equal(skin.skeleton.bones.length, 15)
+    assert.ok(skin.geometry.index.count / 3 <= 19600)
     for (const attr of Object.values(skin.geometry.attributes)) {
       assert.ok(attr.array.every(Number.isFinite))
     }
@@ -83,4 +83,38 @@ test('Пять портретов используют разные участк
     assert.equal(lid.value, 0)
   }
   assert.equal(regions.size, 5)
+})
+
+test('Пряди следуют за поворотом, портрет и уши остаются на кости головы', () => {
+  const hero = createHero()
+  const model = hero.root.children[0]
+  const skin = model.children.find((n) => n.isSkinnedMesh)
+  const tips = model.getObjectByName('hairTips')
+  const { skinIndex, skinWeight, uv } = skin.geometry.attributes
+  let hair = 0,
+    face = 0
+  for (let i = 0; i < skinIndex.count; i++) {
+    let sum = 0
+    for (let j = 0; j < 4; j++) {
+      const weight = skinWeight.getComponent(i, j)
+      assert.ok(weight >= 0 && weight <= 1)
+      sum += weight
+    }
+    assert.ok(Math.abs(sum - 1) < 1e-6)
+    if (skin.skeleton.bones[skinIndex.getX(i)] !== tips.parent) continue
+    if (uv.getX(i) <= 1.6) {
+      face++
+      assert.equal(skinWeight.getX(i), 1)
+    } else if (skinWeight.getY(i) > 0) {
+      hair++
+      assert.equal(skin.skeleton.bones[skinIndex.getY(i)], tips)
+    }
+  }
+  assert.ok(face > 50 && hair > 50)
+  hero.animate(1 / 60, 0, false)
+  hero.root.rotation.y += 0.5
+  hero.animate(1 / 60, 0, false)
+  assert.ok(tips.rotation.y < -0.1 && tips.rotation.y >= -0.22)
+  for (let i = 0; i < 60; i++) hero.animate(1 / 60, 0, false)
+  assert.ok(Math.abs(tips.rotation.y) < 0.01)
 })

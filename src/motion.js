@@ -1,4 +1,13 @@
-import { Bone, MathUtils, Quaternion, Skeleton, Vector3 } from 'three'
+import { clearView } from './play.js'
+import {
+  Bone,
+  CurvePath,
+  LineCurve3,
+  MathUtils,
+  Quaternion,
+  Skeleton,
+  Vector3,
+} from 'three'
 const { smoothstep, lerp, clamp } = MathUtils
 const v = (x, y, z) => new Vector3(x, y, z)
 const up = v(0, 1, 0),
@@ -50,7 +59,10 @@ export function articulate(model, rig) {
       }
     } else if (source === rig.head && uv.getX(j) > 1.6) {
       // Hair strip of the portrait atlas, never face or ears.
-      blend(j, tips, 1 - smoothstep(y, 0.78, 1.26))
+      const ends = !rig.longHair
+        ? 0.83 * (1 - smoothstep(uv.getY(j), 0.44, 0.79))
+        : 1 - smoothstep(y, 0.78, 1.26)
+      blend(j, tips, ends)
     }
   }
   model.updateMatrixWorld(true)
@@ -123,6 +135,59 @@ function hold(rig, i, target, weight) {
   )
 }
 
+// Find a short detour only if a table or chair blocks the approach.
+// Search once per drink in a small patch around the cup. Prune visible
+// intermediate points so the feet do not follow a grid.
+function approach(origin, stance, cup, yaw) {
+  const path = new CurvePath()
+  const local = (p) => p.clone().sub(origin).applyAxisAngle(up, -yaw)
+  const nearby = cup.circles.filter(
+    (c) => Math.hypot(c.x - cup.home.x, c.z - cup.home.z) < 3.4 + c.r,
+  )
+  const clear = (a, b) => clearView(a, b, nearby, 0.226)
+  let at = origin
+  if (!clear(origin, stance)) {
+    const spacing = cup.bar && origin.x < cup.home.x ? 0.054 : 0.156
+    const queue = [{ point: origin, x: 0, z: 0 }],
+      seen = new Set([0])
+    for (const node of queue) {
+      if (clear(node.point, stance)) {
+        const stops = []
+        for (let n = node; n.prev; n = n.prev) stops.push(n.point)
+        while (!clear(at, stance)) {
+          const next = stops.findIndex((p) => clear(at, p))
+          const point = stops[next]
+          path.add(new LineCurve3(local(at), local(point)))
+          stops.length = next
+          at = point
+        }
+        break
+      }
+      for (const [dx, dz] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const x = node.x + dx,
+          z = node.z + dz,
+          key = x * 200 + z
+        if (seen.has(key)) continue
+        const point = origin.clone().add(v(x * spacing, 0, z * spacing))
+        if (
+          Math.hypot(point.x - cup.home.x, point.z - cup.home.z) > 3.1 ||
+          !clear(node.point, point)
+        )
+          continue
+        seen.add(key)
+        queue.push({ point, x, z, prev: node })
+      }
+    }
+  }
+  path.add(new LineCurve3(local(at), local(stance)))
+  return path
+}
+
 // The player collider stays put. From further away the model steps up
 // before reaching and retraces those steps after releasing the handle.
 export function serve(root, model, rig, shadow, cup) {
@@ -149,8 +214,8 @@ export function serve(root, model, rig, shadow, cup) {
   )
     .applyAxisAngle(up, bearing)
     .add(stance)
-  const offset = stance.sub(root.position).applyAxisAngle(up, -start)
-  const distance = offset.length()
+  const path = approach(root.position, stance, cup, start)
+  const distance = path.getLength()
   const travel = distance > 0.025 ? Math.max(0.22, distance / 2) : 0
   const duration = 1 / 0.88
   let time = 0
@@ -169,7 +234,7 @@ export function serve(root, model, rig, shadow, cup) {
       return false
     }
     const step = travel ? clamp(Math.min(time, remaining) / travel, 0, 1) : 1
-    model.position.copy(offset).multiplyScalar(step)
+    path.getPoint(step, model.position)
     shadow.position.copy(model.position).y = 0.019
     model.rotation.y = turn * step
     if (step < 1) {
@@ -180,10 +245,10 @@ export function serve(root, model, rig, shadow, cup) {
         const f = clamp(stride - beat, 0, 1)
         const dest = beat >= beats - 2 ? beats : beat + 1
         const from = beat >= beats ? beats : Math.max(0, beat - 1)
-        const delta = (lerp(from, dest, smoothstep(f, 0, 1)) - stride) / beats
-        const shift = offset
-          .clone()
-          .multiplyScalar(delta)
+        const plant = lerp(from, dest, smoothstep(f, 0, 1)) / beats
+        const shift = path
+          .getPoint(plant)
+          .sub(model.position)
           .applyAxisAngle(up, -model.rotation.y)
         leg.position.x += shift.x / model.scale.x
         leg.position.z += shift.z
