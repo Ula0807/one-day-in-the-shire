@@ -41,6 +41,46 @@ for (const door of entrances) {
       assert.ok(count('plank') >= 72)
     },
   )
+  if (!door.pub) {
+    test('Кресло Бильбо — голени и стопы остаются перед подушкой', () => {
+      const { seatFront } = targets.find((t) => t.bench)
+      const hero = createHero()
+      const model = hero.root.children[0]
+      const skin = model.children.find((node) => node.isSkinnedMesh)
+      const { position, skinIndex } = skin.geometry.attributes
+      const legs = ['knee0', 'knee1'].map(
+        (name) => model.getObjectByName(name).parent,
+      )
+      const lower = []
+      for (let i = 0; i < position.count; i++) {
+        if (
+          position.getY(i) < 0.19 &&
+          legs.includes(skin.skeleton.bones[skinIndex.getX(i)])
+        )
+          lower.push(i)
+      }
+      assert.ok(lower.length > 0)
+      // Local chair coordinates, looking along +Z.
+      hero.root.position.z = 0.095
+      hero.seatEdge = seatFront - hero.root.position.z
+      const point = new Vector3()
+      for (let frame = 0; frame < 40; frame++) {
+        hero.animate(1 / 60, 0, true)
+        hero.root.updateMatrixWorld(true)
+        for (const i of lower) {
+          skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld)
+          assert.ok(point.y >= 0)
+          if (point.y < 0.548) assert.ok(point.z > seatFront)
+        }
+      }
+      for (const leg of legs) {
+        const hip = leg.getWorldPosition(point).z
+        assert.ok(hip < seatFront && hip > seatFront - 0.14)
+      }
+      hero.animate(0, 0, false)
+      assert.equal(model.position.z, 0)
+    })
+  }
   test(door.id + ' — к каждому действию и выходу есть путь от порога', () => {
     assert.ok(room.clear(spawn.x, spawn.z, 0.26))
     const state = fresh(),

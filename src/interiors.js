@@ -435,6 +435,8 @@ export function furnish(room) {
       marker: arm ? 1.8 : 1.04,
       range: arm ? 1.69 : 1.27,
       bench: true,
+      // Front of the deep cushion in armchair space (decor.armchair).
+      seatFront: arm ? 0.075 + 0.446 : undefined,
       a,
     })
   }

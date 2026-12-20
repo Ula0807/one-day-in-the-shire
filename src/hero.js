@@ -32,7 +32,8 @@ export function createHero() {
   shadow.rotation.x = -Math.PI / 2
   shadow.position.y = 0.019
   root.add(shadow)
-  let serving
+  let serving,
+    seatEdge = null
   function release() {
     if (!serving) return
     serving.reset()
@@ -64,7 +65,14 @@ export function createHero() {
       0.16 * stride,
       0.027 * stride,
     )
-    if (!serving) model.position.z = 0.127 * sitting
+    if (!serving) {
+      // The armchair is deeper than the other seats. Start in front of the
+      // cushion, then slide back until the hip is 9 cm behind its front edge.
+      model.position.z =
+        seated && seatEdge != null
+          ? seatEdge + 0.21 - 0.3 * sitting * sitting
+          : 0.127 * sitting
+    }
     head.rotation.set(
       0.025 * Math.sin(time * 1.72) + bend * 0.28,
       0.047 * Math.sin(time * 0.93) - 0.047 * stride,
@@ -102,6 +110,9 @@ export function createHero() {
   }
   return {
     root,
+    set seatEdge(z) {
+      seatEdge = z
+    },
     animate,
     release,
     drink(cup) {

@@ -241,10 +241,12 @@ export function village(
       quiet = obj.id === 'quiet'
       if (quiet) rig.faceVillage(obj.a)
       seated = player.clone()
+      const offset = 0.095
+      hero.seatEdge = obj.seatFront == null ? null : obj.seatFront - offset
       player.set(
-        obj.x + 0.095 * Math.sin(obj.a),
+        obj.x + offset * Math.sin(obj.a),
         room ? 0 : height(obj.x, obj.z),
-        obj.z + 0.095 * Math.cos(obj.a),
+        obj.z + offset * Math.cos(obj.a),
       )
       hero.root.rotation.y = obj.a
     }
