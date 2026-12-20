@@ -1,3 +1,4 @@
+import { loadPeriwinkle } from './periwinkle.js'
 import { memorial, villageFacing } from './relics.js'
 import { loadShrubs } from './shrubs.js'
 import { loadTavern } from './tavern.js'
@@ -19,7 +20,13 @@ import { village } from './village.js'
 const canvas = document.querySelector('canvas'),
   status = document.querySelector('#status')
 async function start() {
-  await Promise.all([loadMaterials(), loadPony(), loadTavern(), loadShrubs()])
+  await Promise.all([
+    loadMaterials(),
+    loadPony(),
+    loadTavern(),
+    loadShrubs(),
+    loadPeriwinkle(),
+  ])
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,

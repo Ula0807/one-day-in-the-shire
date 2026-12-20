@@ -154,8 +154,8 @@ GLB упакованы с помощью glTF Transform. Карты преобр
 
 ## Листья фасадов и посадки у таверны
 
-[Creeping Ivy](https://tevy.dev/models/creeping-ivy) от **tevy**, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Использован [оригинал v1, LOD0](https://tevy.dev/models/creeping-ivy/v1/lod0.glb) с SHA-256 `8a10df0a6677ab0b7e8bb4c30af959dabc551049d5bbcb95fcf0301c958b628a`.
+[Periwinkle Plant](https://polyhaven.com/a/periwinkle_plant) — **Amal Kumar**, Poly Haven, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Источники — [glTF 1K](https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/periwinkle_plant/periwinkle_plant_1k.gltf) и [карты автора](https://api.polyhaven.com/files/periwinkle_plant).
 
-В `src/ivyProfiles.js` записаны контуры шести листьев из альфа-канала ivy_color и рельеф из соответствующих участков геометрии. Для каждого контура взяты 24 точки вокруг узла прожилок. Пропорции изгиба черешков получены по центрам трёх поперечных сечений побега. В `src/cottagePlants.js` изменены размеры, наклоны и изгибы под цветущие ветви, применены матовая окраска и процедурные прожилки. Полная почвопокровная сетка и атлас в сборку не входят.
+В `src/periwinkle.bin` входят две ветки с цветками из исходных сеток `periwinkle_plant_06_LOD0` и `periwinkle_plant_05_LOD0`, а также четыре отдельных листа первой ветки для стеблей существующих цветов. Сохранены исходные UV и нормали используемых вершин. Совпадающие вершины объединены, ближний и дальний наборы индексов подготовлены в meshoptimizer с учётом UV. При посадке в игре изменены масштаб, направление и изгиб веток, вместе с ними повёрнуты нормали. Цвет и прозрачность объединены с ослабленным затенением AO в `periwinkle.webp` (1024 × 1024), карта нормалей OpenGL уменьшена до 512 × 512 в `periwinkle-n.webp`. Обе текстуры используются с общим матовым материалом Ламберта. Внешние ресурсы при игре не запрашиваются.
 
 Наперстянки у таверны (`src/foxgloves.js`) созданы в проекте с использованием его геометрии листьев, стеблей и поверхностей вращения.

@@ -2,25 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene } from 'three'
 import { garden } from '../src/tavernGarden.js'
-import { profiles } from '../src/ivyProfiles.js'
 import { roofGrass } from '../src/roofGrass.js'
-
-test('Шесть профилей плюща имеют рельеф, черешковую выемку и непрерывный контур', () => {
-  assert.equal(profiles.length, 6)
-  for (const p of profiles) {
-    assert.equal(p.length, 72)
-    const depth = p.filter((_, i) => i % 3 === 2)
-    assert.ok(Math.max(...depth) - Math.min(...depth) > 30)
-    assert.ok(p[1] > 160)
-    let notch = false
-    for (let i = 0; i < p.length; i += 3) {
-      const j = (i + 3) % p.length
-      assert.ok(p[i + 1] * p[j] - p[i] * p[j + 1] > 0)
-      if (Math.abs(p[i]) < 10 && p[i + 1] < 0 && p[i + 1] > -50) notch = true
-    }
-    assert.ok(notch)
-  }
-})
 
 test('У таверны две объёмные группы, нет розовых карточек, сохранены ромашки и лаванда', (t) => {
   const canvas = new Proxy({}, { get: () => () => canvas })
