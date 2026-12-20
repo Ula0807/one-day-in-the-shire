@@ -8,7 +8,7 @@ const vec = (x, y, z) => new T.Vector3(x, y, z)
 // and continues below the ears at the back.
 function cap() {
   const n = 42,
-    rings = 8
+    rings = 9
   const geo = new T.BufferGeometry(),
     pos = [0, 0.351, -0.013],
     uv = [1.75, 0.97],
@@ -59,7 +59,7 @@ export function waves(head, hair) {
   const tone = new T.Color(hair),
     base = new T.Color(0x593a29)
   const tint = vec(tone.r / base.r, tone.g / base.g, tone.b / base.b)
-  const section = [0, 0.255, 0.5, 0.745, 1, 1.5]
+  const section = [0, 0.19, 0.394, 0.602, 0.81, 1, 1.5]
   let ordinal = 0
   function lock(path, w, h, shade = 1, steps = 17, side = 0) {
     const n = section.length,
@@ -99,7 +99,12 @@ export function waves(head, hair) {
           1 + (852 + 155 * u) / 1024,
           1 - (18 + t * 544 + 12 * sin(seed + t * 9) + 15 * u * u) / 1024,
         )
-        colors.push(tint.x * light, tint.y * light, tint.z * light)
+        const ridge = 1 + 0.085 * Math.cos(7 * u + 1.1 * Math.sin(5 * t + seed))
+        colors.push(
+          tint.x * light * ridge,
+          tint.y * light * ridge,
+          tint.z * light * ridge,
+        )
         if (i) {
           const k = start + (i - 1) * n + j,
             l = start + (i - 1) * n + ((j + 1) % n)
@@ -134,14 +139,14 @@ export function waves(head, hair) {
         z * r - 38 + 22 * cos(phase * 0.32 + j * 1.63),
       ])
     }
-    lock(path, 75, 34, 0.88, 20)
+    lock(path, 75, 34, 0.88, 29)
   }
   for (const s of [-1, 1]) {
     // Connected ridges sweep from a narrow off-centre part over each temple.
     const start = pos.length / 3,
-      m = 30
-    for (let i = 0; i <= 12; i++) {
-      const t = i / 12,
+      m = 46
+    for (let i = 0; i <= 16; i++) {
+      const t = i / 16,
         theta = s * t * 1.65
       for (let j = 0; j <= m; j++) {
         const f = j / m,
@@ -151,14 +156,14 @@ export function waves(head, hair) {
           0.54 * t * t +
           0.13 * sin(t * 5 + q * 2) * t +
           0.96 * t * T.MathUtils.smoothstep(f, 0.51, 1)
-        const lobe = sin(PI * f * 7.5) ** 2
+        const lobe = sin(PI * f * 7.5 + 0.42 * sin(6 * f + 3 * t + s)) ** 2
         const part = 1 - Math.exp(-t * 22)
         const end = 1 - T.MathUtils.smoothstep(t, 0.75, 1)
         const edge =
           T.MathUtils.smoothstep(f, 0, 0.115) *
           (1 - T.MathUtils.smoothstep(f, 0.86, 1))
         const r =
-          (0.99 + part * (0.063 + 0.031 * lobe)) *
+          (0.99 + part * (0.057 + 0.033 * lobe)) *
           (0.77 + 0.23 * end) *
           (0.76 + 0.24 * edge)
         const x = sin(theta),
@@ -170,7 +175,7 @@ export function waves(head, hair) {
           -0.018 +
             r * (0.313 + 0.042 * T.MathUtils.smoothstep(f, 0.6, 0.87)) * z,
         )
-        const shade = (0.59 + 0.52 * lobe) * (0.69 + 0.31 * part)
+        const shade = (0.63 + 0.44 * lobe) * (0.69 + 0.31 * part)
         colors.push(shade, shade, shade)
         uv.push(
           1 + (752 + 186 * f) / 1024,

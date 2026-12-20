@@ -1,6 +1,7 @@
+import { createHero } from '../src/hero.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { PerspectiveCamera } from 'three'
+import { PerspectiveCamera, Vector3 } from 'three'
 import { entrances, Room } from '../src/rooms.js'
 import { follow } from '../src/camera.js'
 import { maps } from '../src/materials.js'
@@ -110,13 +111,66 @@ for (const door of entrances) {
       room.tick(1)
       assert.ok(scene.getObjectByName('lid').rotation.z < 0.01)
     }
-    const cup = targets.find((t) => t.id.endsWith('-mug')),
-      mesh = scene.getObjectByName(cup.id)
-    const start = mesh.position.y
-    cup.use()
-    room.tick(0.5)
-    assert.ok(mesh.position.y > start + 0.3)
-    room.tick(1)
-    assert.equal(mesh.position.y, start)
   })
+  for (const target of targets.filter((t) => t.cup)) {
+    test(
+      target.id +
+        ' — от захвата до возврата ручка остаётся в ладони, стопы на полу',
+      () => {
+        const hero = createHero(),
+          { mesh, home, bar, tea, yaw } = target.cup
+        const pos = hero.root.position
+        pos
+          .copy(home)
+          .setY(0)
+          .add(
+            bar
+              ? new Vector3(0.554, 0, 0.46)
+              : target.id === 'elm-mug'
+                ? new Vector3(-0.38, 0, 0.58)
+                : new Vector3(-0.43, 0, 0.534),
+          )
+        assert.ok(room.clear(pos.x, pos.z, 0.259))
+        hero.root.rotation.y = Math.atan2(home.x - pos.x, home.z - pos.z)
+        const model = hero.root.children[0]
+        const elbow = model.getObjectByName(bar ? 'elbow0' : 'elbow1')
+        const legs = model.children.filter(
+          (n) => n.isBone && Math.abs(n.position.x) === 0.123,
+        )
+        assert.equal(legs.length, 2)
+        hero.animate(0, 0, false)
+        const feet = legs.map((leg) =>
+          leg.localToWorld(new Vector3(0, -0.446, 0.065)),
+        )
+        assert.match(target.use(), tea ? /Чай/ : /эль/)
+        hero.drink(target.cup)
+        let last = mesh.position.clone()
+        for (let i = 1; i <= 75; i++) {
+          hero.animate(1 / 60, 0, false)
+          room.tick(1 / 60)
+          assert.ok(mesh.position.distanceTo(last) < 0.06)
+          last.copy(mesh.position)
+          assert.ok(mesh.position.y >= home.y - 1e-6)
+          legs.forEach((leg, j) => {
+            const sole = leg.localToWorld(new Vector3(0, -0.446, 0.065))
+            assert.ok(
+              Math.abs(sole.y) < 0.002 && feet[j].distanceTo(sole) < 1e-6,
+            )
+          })
+          if (i >= 14 && i <= 54) {
+            const hand = elbow.localToWorld(
+              new Vector3(bar ? -0.027 : 0.027, -0.185, 0.028),
+            )
+            const handle = mesh.localToWorld(
+              new Vector3(tea ? 0.209 : 0.183, tea ? 0.14 : 0.126, 0),
+            )
+            assert.ok(hand.distanceTo(handle) < 0.001)
+          }
+          if (i === 34) assert.ok(mesh.position.y > home.y + 0.07)
+        }
+        assert.deepEqual(mesh.position, home)
+        assert.equal(mesh.rotation.y, yaw)
+      },
+    )
+  }
 }

@@ -128,7 +128,7 @@ function garment(part, color, rows, opening = 0, fold = 0.025) {
     indices = [],
     uv = [],
     colors = [],
-    steps = 28
+    steps = opening || fold > 0.04 ? 54 : 30
   const [hem, w0, d0] = rows[0],
     [next, w1, d1] = rows[1]
   const lined = opening || fold > 0.04
@@ -142,6 +142,22 @@ function garment(part, color, rows, opening = 0, fold = 0.025) {
         d0 + (d1 - d0) * t + 0.002,
       ])
     }
+    // Continue around the turned hem to its underside.
+    rows.unshift(
+      [hem + 0.017, w0 - 0.011, d0 - 0.011],
+      [hem + 0.002, w0 - 0.009, d0 - 0.009],
+      [hem - 0.002, w0 - 0.004, d0 - 0.004],
+    )
+    for (let i = rows.length - 1; i > 4; i--) {
+      const [a, b, c] = rows[i - 1],
+        [y, w, d] = rows[i]
+      if (y - a > 0.105)
+        rows.splice(i, 0, [
+          (a + y) / 2,
+          (b + w) / 2 + 0.003,
+          (c + d) / 2 + 0.003,
+        ])
+    }
   }
   for (const [i, [y, w, d]] of rows.entries())
     for (let j = 0; j <= steps; j++) {
@@ -150,17 +166,25 @@ function garment(part, color, rows, opening = 0, fold = 0.025) {
       const wave = Math.cos(
         (opening ? 10 : 12) * a + 0.7 * Math.sin(4 * a) + t * 1.6,
       )
-      const pleat = 1 + fold * wave * (lined ? 1.64 - t : 0.58)
+      const waist = Math.exp(-(((y - 0.57) / 0.096) ** 2))
+      const gather = Math.sin(7 * a + 13 * y + 0.53 * Math.cos(3 * a))
+      const pleat =
+        1 +
+        fold * wave * (lined ? 1.22 - 0.75 * t : 0.58) +
+        0.021 * waist * gather
       const seam = opening && (j === 0 || j === steps)
       vertices.push(
         w * Math.sin(a) * pleat,
-        y + (lined ? 0.008 * (1 - t) * Math.sin(5 * a) : 0),
+        y +
+          (lined
+            ? 0.006 * (1 - t) * Math.sin(5 * a) + 0.004 * gather * waist
+            : 0),
         d * Math.cos(a) * pleat,
       )
       const c = tint(color, 0.98 + 0.16 * wave - 0.09 * Math.sin(t * 7 + a * 2))
-      if (lined && i === 1) c.lerp(new T.Color(gold), 0.52)
+      if (lined && i === 4) c.lerp(new T.Color(gold), 0.52)
       else if (seam) c.lerp(new T.Color(gold), 0.21)
-      else if (lined && !i) c.multiplyScalar(0.47)
+      else if (lined && i < 3) c.multiplyScalar(0.47)
       colors.push(...c.toArray())
       uv.push(j / steps, t)
       if (i && j) {
@@ -176,17 +200,27 @@ function garment(part, color, rows, opening = 0, fold = 0.025) {
   geo.computeVertexNormals()
   part.geometry(tile(geo, color === hide ? 3 : 1))
 }
-// Cuffs and gathered sleeves share the existing rigid arm and leg joints.
+// Short, asymmetric folds sit either side of the elbow flexion zone.
 function tailored(part, rows, color, s = 0) {
-  const g = form(rows, color, 10, 0, (p, c, a, t) => {
+  const n = s ? 16 : 10
+  const g = form(rows, color, n, 0, (p, c, a, t) => {
     p.x += s * (0.071 - 0.18 * (p.y + 0.26))
     const fold = Math.cos(5 * a + 2 * t)
+    if (s) {
+      const elbow = Math.exp(-(((p.y + 0.19) / 0.062) ** 2))
+      const wrinkle = Math.cos(138 * p.y + 1.7 * Math.sin(2 * a + s) + a)
+      const pinch = 0.008 * elbow * wrinkle
+      p.y += 0.009 * elbow * Math.sin(a * 2 + s + p.y * 9)
+      p.x += Math.sin(a) * pinch
+      p.z += Math.cos(a) * pinch
+      c.multiplyScalar(1 + 0.085 * elbow * wrinkle)
+    }
     p.z *= 1 + 0.052 * fold
     c.multiplyScalar(0.96 + 0.15 * fold)
   })
   const { uv } = g.attributes
   for (let i = 0; i < uv.count; i++)
-    uv.setXY(i, (i % 11) / 10, Math.floor(i / 11) / (rows.length - 1))
+    uv.setXY(i, (i % (n + 1)) / n, Math.floor(i / (n + 1)) / (rows.length - 1))
   part.geometry(tile(g, 1))
 }
 
@@ -373,16 +407,26 @@ export function hobbit(root, id) {
     tailored(
       arm,
       [
-        [-0.303, 0.064, 0.065, 0.01],
+        [-0.299, 0.053, 0.054, 0.01, cuff],
+        [-0.305, 0.066, 0.066, 0.01, cuff],
         [-0.291, 0.081, 0.082, 0.008, cuff],
         [-0.254, 0.082, 0.084, 0.007, cuff],
-        [-0.244, 0.073, 0.078],
+        [-0.247, 0.078, 0.081, 0.008, cuff],
+        [-0.242, 0.074, 0.076],
+        [-0.235, 0.089, 0.086],
         [-0.222, 0.098, 0.097],
-        [-0.181, 0.103, 0.105],
+        [-0.211, 0.102, 0.096],
+        [-0.198, 0.099, 0.093],
+        [-0.185, 0.101, 0.099],
+        [-0.172, 0.104, 0.097],
+        [-0.16, 0.101, 0.096],
         [-0.148, 0.098, 0.098],
-        [-0.123, 0.109, 0.106],
+        [-0.132, 0.108, 0.109],
+        [-0.108, 0.114, 0.112],
         [-0.063, 0.107, 0.101],
+        [-0.018, 0.101, 0.098],
         [0.018, 0.083, 0.082],
+        [0.043, 0.049, 0.052],
         [0.054, 0],
       ],
       sleeve,

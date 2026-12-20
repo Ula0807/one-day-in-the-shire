@@ -28,7 +28,7 @@ test('Стопы Ульяны остаются над землёй на прот
   }
 })
 
-test('Ульяна сохраняет одну сетку, семь костей и моргание на атласе', () => {
+test('Ульяна сохраняет одну сетку, сгибы локтей и моргание на атласе', () => {
   const hero = createHero()
   const meshes = []
   hero.root.traverse((node) => {
@@ -36,8 +36,8 @@ test('Ульяна сохраняет одну сетку, семь костей
   })
   assert.equal(meshes.length, 1)
   const [skin] = meshes
-  assert.equal(skin.skeleton.bones.length, 7)
-  assert.ok(skin.geometry.index.count / 3 <= 17000)
+  assert.equal(skin.skeleton.bones.length, 15)
+  assert.ok(skin.geometry.index.count / 3 <= 23500)
   for (const attr of Object.values(skin.geometry.attributes)) {
     assert.ok(attr.array.every(Number.isFinite))
   }
@@ -67,7 +67,7 @@ test('Пять портретов используют разные участк
     assert.equal(meshes.length, 1)
     const [skin] = meshes
     assert.equal(skin.skeleton.bones.length, 7)
-    assert.ok(skin.geometry.index.count / 3 <= 16000)
+    assert.ok(skin.geometry.index.count / 3 <= 18000)
     for (const attr of Object.values(skin.geometry.attributes)) {
       assert.ok(attr.array.every(Number.isFinite))
     }
