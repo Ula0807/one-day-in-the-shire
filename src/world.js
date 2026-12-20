@@ -1,4 +1,6 @@
 import { porchLanterns } from './lanternSamples.js'
+import { placeAccents } from './gardenAccents.js'
+import { maps } from './materials.js'
 import { fences } from './fences.js'
 import { placeBarrel } from './cooperage.js'
 import { plantCottages } from './cottagePlants.js'
@@ -233,6 +235,7 @@ export function world(scene) {
   finish()
   porchLanterns(scene)
   obstacles.animateGarden = hillGarden(scene, obstacles, shade)
+  placeAccents(scene, surface, maps.accents)
   obstacles.onPath = onPath
   return obstacles
 }

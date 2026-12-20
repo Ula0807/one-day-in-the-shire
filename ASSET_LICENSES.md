@@ -159,3 +159,22 @@ GLB упакованы с помощью glTF Transform. Карты преобр
 В `src/periwinkle.bin` входят две ветки с цветками из исходных сеток `periwinkle_plant_06_LOD0` и `periwinkle_plant_05_LOD0`, а также четыре отдельных листа первой ветки для стеблей существующих цветов. Сохранены исходные UV и нормали используемых вершин. Совпадающие вершины объединены, ближний и дальний наборы индексов подготовлены в meshoptimizer с учётом UV. При посадке в игре изменены масштаб, направление и изгиб веток, вместе с ними повёрнуты нормали. Цвет и прозрачность объединены с ослабленным затенением AO в `periwinkle.webp` (1024 × 1024), карта нормалей OpenGL уменьшена до 512 × 512 в `periwinkle-n.webp`. Обе текстуры используются с общим матовым материалом Ламберта. Внешние ресурсы при игре не запрашиваются.
 
 Наперстянки у таверны (`src/foxgloves.js`) созданы в проекте с использованием его геометрии листьев, стеблей и поверхностей вращения.
+
+## Восемь посадок у домов, в саду и на опушке
+
+Все восемь моделей и их карты получены из [Poly Haven](https://polyhaven.com/license) по [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Первая ссылка в каждой строке ведёт к оригиналу. По ссылке «файлы» доступен каталог исходных glTF 1K, буферов, текстур и масок прозрачности. В репозитории лежат самостоятельные игровые варианты с текстурами внутри GLB.
+
+| Оригинал и исходные файлы | Авторство Poly Haven | Лицензия | Сохранённый вариант | Что использовано |
+| --- | --- | --- | --- | --- |
+| [Shrub 01](https://polyhaven.com/a/shrub_01) · [файлы](https://api.polyhaven.com/files/shrub_01) | Rico Cilliers | CC0 | [public/botany/shrub_01.glb](public/botany/shrub_01.glb) | Один белоцветущий побег из группы a |
+| [Shrub Sorrel 01](https://polyhaven.com/a/shrub_sorrel_01) · [файлы](https://api.polyhaven.com/files/shrub_sorrel_01) | Rico Cilliers | CC0 | [public/botany/shrub_sorrel_01.glb](public/botany/shrub_sorrel_01.glb) | Веточки d, b, k и e |
+| [Potted Plant 01](https://polyhaven.com/a/potted_plant_01) · [файлы](https://api.polyhaven.com/files/potted_plant_01) | Rico Cilliers | CC0 | [public/botany/potted_plant_01.glb](public/botany/potted_plant_01.glb) | Горшок, камешки, стебель и листья |
+| [Single Root](https://polyhaven.com/a/single_root) · [файлы](https://api.polyhaven.com/files/single_root) | Jenelle van Heerden | CC0 | [public/botany/single_root.glb](public/botany/single_root.glb) | Корень с вершинными цветами, в игре подогнан под склон |
+| [Nettle Plant](https://polyhaven.com/a/nettle_plant) · [файлы](https://api.polyhaven.com/files/nettle_plant) | Rob Tuytel — фото, Rico Cilliers — модель | CC0 | [public/botany/nettle_plant.glb](public/botany/nettle_plant.glb) | Три высоты варианта a |
+| [Celandine 01](https://polyhaven.com/a/celandine_01) · [файлы](https://api.polyhaven.com/files/celandine_01) | Rob Tuytel — фото, Rico Cilliers — модель | CC0 | [public/botany/celandine_01.glb](public/botany/celandine_01.glb) | Варианты c, a и e |
+| [Flower Empodium](https://polyhaven.com/a/flower_empodium) · [файлы](https://api.polyhaven.com/files/flower_empodium) | Jenelle van Heerden — фото, Rico Cilliers — модель | CC0 | [public/botany/flower_empodium.glb](public/botany/flower_empodium.glb) | Варианты a, b, c и e |
+| [Flower Gazania](https://polyhaven.com/a/flower_gazania) · [файлы](https://api.polyhaven.com/files/flower_gazania) | Jenelle van Heerden — фото, James Ray Cock — модель | CC0 | [public/botany/flower_gazania.glb](public/botany/flower_gazania.glb) | Варианты h, f и d |
+
+Веточки повёрнуты, сгруппированы и масштабированы. Совпадающие вершины объединены. Для тяжёлых сеток и дальних планов сокращено число треугольников в meshoptimizer с сохранением UV и нормалей используемых вершин. Сцена GLB 0 содержит ближний вариант, сцена 1 — дальний. Для просмотра достаточно открыть сцену 0 в программе с поддержкой EXT_texture_webp.
+
+Цвет объединён с маской прозрачности и частью затенения AO там, где эти карты были у автора. Края вырезов дополнены цветом соседних листьев. Карты цвета уменьшены до 512 или 768 пикселей, нормалей OpenGL до 256 или 384, шероховатости до 128. Материалы матовые, без металличности. Масштаб посадок и местные поправки цвета записаны в [src/gardenAccents.js](src/gardenAccents.js). Страница оригинала и автор также записаны внутри каждого GLB.

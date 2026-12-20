@@ -1,3 +1,4 @@
+import { loadAccents } from './gardenAccents.js'
 import { loadFinishes } from './finishes.js'
 import { loadCraft } from './craft.js'
 import * as T from 'three'
@@ -37,6 +38,9 @@ export async function loadMaterials() {
   ]
   await Promise.all([
     loadFinishes(),
+    loadAccents().then((models) => {
+      maps.accents = models
+    }),
     new FontFace(
       'Marck',
       'url(' + import.meta.env.BASE_URL + 'type/MarckScript-Regular.ttf)',
