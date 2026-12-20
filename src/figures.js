@@ -8,6 +8,7 @@ import { bindFigure } from './models.js'
 import { height } from './terrain.js'
 import { distance } from './play.js'
 
+import { articulate, torso, followThrough } from './motion.js'
 import { hobbit, attachEyes, blink, stepLeg, hobbitSurface } from './hobbits.js'
 const shade = new T.MeshBasicMaterial({
   color: 0x392012,
@@ -30,7 +31,10 @@ export function figure(scene, actor) {
     root,
     eyes ? portraitMaterial(hobbitSurface, eyes, portraits[id].slot) : finish,
   )
-  if (eyes) attachEyes(rig)
+  if (eyes) {
+    articulate(root, rig)
+    attachEyes(rig)
+  }
   if (!arms && !pawShade && typeof document !== 'undefined') {
     pawShade = shade.clone()
     pawShade.map = haze()
@@ -50,6 +54,7 @@ export function figure(scene, actor) {
       d = distance(p, a)
     root.visible = d < (hen ? 14 : 23)
     if (!root.visible || (!force && d > 10 && t - last < 0.12)) return
+    const dt = T.MathUtils.clamp(t - last, 0, 0.12)
     last = t
     root.position.set(a.x, height(a.x, a.z), a.z)
     root.rotation.y = a.yaw
@@ -64,17 +69,38 @@ export function figure(scene, actor) {
     legs[1].rotation.x = -walk * 0.45
     if (arms) {
       blink(eyes, t + a.phase)
+      const gesture = a.walking
+        ? 0
+        : Math.max(0, Math.sin(t * 1.6 + a.phase)) ** 5
+      const pitch =
+        (a.walking ? 0.138 : 0.019) + 0.072 * gesture + 0.024 * Math.sin(breath)
+      const turn = head.rotation.y * 0.43 - 0.086 * walk
+      torso(rig, bounce, pitch, turn, 0.026 * walk - 0.03 * gesture)
+      head.rotation.x += pitch * 0.42
+      head.rotation.z = walk * 0.016 + 0.025 * Math.sin(breath * 0.58)
       for (const [i, leg] of legs.entries()) {
-        const swing = walk * (i ? -1 : 1) * 0.45
-        const clearance = a.walking
-          ? 0.023 * Math.max(0, (i ? 1 : -1) * Math.cos(a.phase))
-          : 0
-        stepLeg(leg, swing, clearance)
+        const s = i ? 1 : -1
+        const swing = -s * walk * 0.45
+        const passing = a.walking ? Math.max(0, s * Math.cos(a.phase)) : 0
+        const flex = passing * 0.37
+        const angle = swing + 0.35 * flex
+        stepLeg(leg, angle, 0.032 * passing)
+        leg.position.y += 0.194 * (Math.cos(angle - flex) - Math.cos(angle))
+        leg.rotation.x -= flex
+        rig.knees[i].rotation.x = flex
+        // Keep Bilbo's tucked arm and Pippin's apple clear of their coats.
+        const tucked = id === 'ada' && !i
+        const raise = i ? gesture : 0
+        arms[i].rotation.set(
+          tucked ? -0.29 : -0.78 * swing - 0.66 * raise,
+          0,
+          s * (0.225 + 0.073 * raise),
+        )
+        rig.elbows[i].rotation.x = tucked
+          ? -0.38
+          : -0.16 - 0.49 * raise - 0.14 * Math.abs(walk)
       }
-      arms[0].rotation.x = id === 'ada' ? -0.45 : -walk * 0.4
-      arms[1].rotation.x =
-        walk * 0.4 -
-        (a.walking ? 0 : Math.max(0, Math.sin(t * 1.6 + a.phase)) ** 5 * 1.23)
+      followThrough(rig, dt, a.yaw, -0.45 * walk)
     } else if (a.joy) {
       head.rotation.x = 0.37 * Math.sin(a.joy * 9)
       head.rotation.z = 0.24 * Math.sin(a.joy * 6)

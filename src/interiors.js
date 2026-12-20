@@ -435,6 +435,8 @@ export function furnish(room) {
       marker: arm ? 1.8 : 1.04,
       range: arm ? 1.69 : 1.27,
       bench: true,
+      // Front of the deep cushion in armchair space (decor.armchair).
+      seatFront: arm ? 0.075 + 0.446 : undefined,
       a,
     })
   }
@@ -456,26 +458,16 @@ export function furnish(room) {
   function liftCup(id, x, y, z, parts) {
     shade(x, z, 0.346, 0.34, y + 0.005)
     const cup = moving(id, x, y, z, (k) => mug(0, 0, 0, cream, k))
-    let progress = 1
-    animations.push((t, dt) => {
-      progress = Math.min(1, progress + dt * 0.88)
-      const lift = Math.sin(progress * pi)
-      cup.position.y = y + 0.37 * lift
-      cup.rotation.z = -0.42 * lift
-    })
-    target(
-      id,
-      x,
-      z,
-      parts,
+    const bar = id === 'bar-mug'
+    const yaw = bar ? 0 : pi + 0.16
+    cup.rotation.y = yaw
+    const action = target(
+      id, x, z, parts,
       pub ? 'Выпить эль' : 'Выпить чаю',
-      () => {
-        progress = 0
-        return pub ? 'В кружке пенится эль' : 'Чай пахнет мятой и мёдом'
-      },
-      y + 0.42,
-      1.54,
+      pub ? 'В кружке пенится эль' : 'Чай пахнет мятой и мёдом',
+      y + 0.42, 1.54,
     )
+    action.cup = { mesh: cup, home: cup.position.clone(), yaw, bar, tea: !pub, circles: room.circles }
   }
   function pie(x, y, z) {
     shade(x, z, 0.82, 0.82, y + 0.007)

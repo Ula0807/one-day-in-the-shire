@@ -241,10 +241,12 @@ export function village(
       quiet = obj.id === 'quiet'
       if (quiet) rig.faceVillage(obj.a)
       seated = player.clone()
+      const offset = 0.095
+      hero.seatEdge = obj.seatFront == null ? null : obj.seatFront - offset
       player.set(
-        obj.x + 0.095 * Math.sin(obj.a),
+        obj.x + offset * Math.sin(obj.a),
         room ? 0 : height(obj.x, obj.z),
-        obj.z + 0.095 * Math.cos(obj.a),
+        obj.z + offset * Math.cos(obj.a),
       )
       hero.root.rotation.y = obj.a
     }
@@ -372,6 +374,7 @@ export function village(
     const entry = available().find((a) => a.key === key)
     if (!entry || selected?.key !== key) return
     const { obj } = entry
+    if (!obj?.cup) hero.release()
     if (key === 'quiet/1') audio.toggleRadio(joy.log.heard, notify)
     else if (key === 'stand' || obj.bench) sit(obj)
     else if (obj.enter || obj.exit) crossDoor(obj)
@@ -395,7 +398,8 @@ export function village(
       joy.interact(obj)
     } else if (room) {
       hero.root.rotation.y = bearing(player, obj)
-      hero.reach()
+      if (obj.cup) hero.drink(obj.cup)
+      else hero.reach()
       if (room.door.pub && obj.id.endsWith('-mug')) audio.mug()
       notify(obj.use())
       if (obj.id === 'tea-mug') joy.log.tea()

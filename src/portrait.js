@@ -7,7 +7,9 @@ import { waves } from './waves.js'
 // The original blink bone selects a matching strip of the face texture.
 export function portraitMaterial(base, eyes, slot = -1) {
   const material = base.clone()
+  if (slot < 0) material.defines = { ...material.defines, ULYANA_LEATHER: 1 }
   material.onBeforeCompile = (shader) => {
+    if (slot < 0) shader.uniforms.leather = { value: maps.brown_leather }
     shader.uniforms.portrait = { value: slot < 0 ? maps.ulyana : maps.friends }
     // A tile in the shared 3 by 2 sheet, or the full original hero atlas.
     shader.uniforms.tileUV = {
@@ -22,7 +24,7 @@ export function portraitMaterial(base, eyes, slot = -1) {
       },
     }
     shader.fragmentShader =
-      'uniform vec4 tileUV; uniform sampler2D portrait;\nuniform float lid;\n' +
+      '#ifdef ULYANA_LEATHER\nuniform sampler2D leather;\n#endif\nuniform vec4 tileUV; uniform sampler2D portrait;\nuniform float lid;\n' +
       shader.fragmentShader
         .replace(
           '#include <map_fragment>',
@@ -33,9 +35,27 @@ export function portraitMaterial(base, eyes, slot = -1) {
       if(lid>0. && abs(p.x-336.)<206. && abs(p.y-295.)<56.){
         p+=vec2(mod(lid,2.)*512.-80.,427.+floor(lid*.5)*120.);
       }
-      diffuseColor*=textureGrad(portrait,vec2(p.x,1024.-p.y)/1024.*tileUV.xy+tileUV.zw,portraitDx*tileUV.xy,portraitDy*tileUV.xy);
-    }else{
+      vec4 paint=textureGrad(portrait,vec2(p.x,1024.-p.y)/1024.*tileUV.xy+tileUV.zw,portraitDx*tileUV.xy,portraitDy*tileUV.xy);
+      // Compress the two bright bands painted into the chestnut hair tile.
+      if(tileUV.x==1. && vMapUv.x>1.664){
+        paint.rgb*=clamp(1.21-.94*paint.r,.62,1.12);
+      }
+      diffuseColor*=paint;
+    }
+    #ifdef ULYANA_LEATHER
+    else if(vMapUv.x>.75){
+      vec2 hideUV=vec2(4.*vMapUv.x-3.,vMapUv.y);
+      diffuseColor.rgb*=textureGrad(leather,hideUV,portraitDx*vec2(4.,1.),portraitDy*vec2(4.,1.)).r*1.42;
+    }
+    #endif
+    else{
       #include <map_fragment>
+      if(tileUV.x==1. && vMapUv.x>.25 && vMapUv.x<.5){
+        // Diagonal wool twill, filtered out below a pixel.
+        vec2 grain=vec2(490.,129.)*vMapUv;
+        float fade=1.-smoothstep(.19,.54,max(length(portraitDx*vec2(490.,129.)),length(portraitDy*vec2(490.,129.))));
+        diffuseColor.rgb*=1.+fade*(.076*cos(6.283*grain.x+2.*grain.y)+.048*sin(6.283*grain.y-grain.x));
+      }
     }`,
         )
         .replace(
