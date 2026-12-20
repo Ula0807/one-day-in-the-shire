@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { foxgloves } from './foxgloves.js'
 import { flora } from './flora.js'
 import { height } from './terrain.js'
 
@@ -146,6 +147,7 @@ export function garden(scene, trees, base, z) {
     }
   }
   for (const side of [-1, 1]) {
+    scene.add(foxgloves(side, z))
     // Preserve the former vine angles for the seeded border and roof.
     for (let i = 0; i < 76; i++) rand()
     for (let j = 0; j < 51; j++) {
@@ -226,5 +228,6 @@ export function garden(scene, trees, base, z) {
       )
     }
   }
-  finish()
+  // Remove both rows of pink cards after the seeded shuffle.
+  finish(5)
 }

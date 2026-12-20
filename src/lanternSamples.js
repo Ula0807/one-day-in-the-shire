@@ -1,8 +1,7 @@
-import { FrontSide } from 'three'
+import { FrontSide, InstancedMesh, Matrix4 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
-// Only these five specimens are under review. No new light, environment map,
-// shadow caster or post-processing pass. Keep the old meshes until load succeeds.
+// Keep the original frames until the complete model is ready.
 function specimen(parent, name, x, y, z, scale, angle, ready) {
   if (typeof window === 'undefined') return
   new GLTFLoader().load(
@@ -25,7 +24,7 @@ function specimen(parent, name, x, y, z, scale, angle, ready) {
           if ('transmission' in m) m.transmission = 0
           m.transparent = true
           m.depthWrite = false
-          m.opacity = name === 'brass_diya_lantern' ? 0.21 : 0.29
+          m.opacity = 0.29
           m.roughness = 0.45
           if (name === 'vintage_oil_lamp') {
             m.metalness = 0
@@ -44,65 +43,40 @@ function specimen(parent, name, x, y, z, scale, angle, ready) {
   )
 }
 
-export function porchSample(scene, x, y, z, angle, right) {
-  const name = right ? 'wooden_lantern_01' : 'brass_diya_lantern'
-  specimen(
-    scene,
-    name,
-    x,
-    y - (right ? 0.151 : 0.157),
-    z,
-    right ? 0.82 : 2.64,
-    angle,
-    (model) => {
-      if (!right) {
-        // Fit the existing hanging chain to the short bracket, keeping the
-        // lower link on the original eyelet and the frame at its full size.
-        const chain = model.getObjectByName('brass_diya_lantern_chain')
-        chain.scale.y *= 0.066
-        chain.position.y -= 0.218 * (1 - 0.066)
+// One copy of the original GLB per village. Reuse the bracket transforms
+// for each part, including the offsets of the handle and hinged door.
+export function porchLanterns(scene) {
+  specimen(scene, 'wooden_lantern_01', 0, 0, 0, 1, 0, (model) => {
+    const frames = scene.getObjectByName('porch-frame')
+    const inserts = scene.getObjectByName('lantern')
+    const fit = new Matrix4()
+      .makeScale(0.82, 0.82, 0.82)
+      .setPosition(0, -0.151, 0)
+    const matrix = new Matrix4()
+    const parts = []
+    model.updateMatrixWorld(true)
+    model.traverse((node) => {
+      if (!node.isMesh) return
+      const part = new InstancedMesh(node.geometry, node.material, frames.count)
+      part.name = node.name
+      part.receiveShadow = true
+      for (let i = 0; i < frames.count; i++) {
+        frames.getMatrixAt(i, matrix)
+        part.setMatrixAt(i, matrix.multiply(fit).multiply(node.matrixWorld))
       }
-      scene.getObjectByName(name + '-fallback').visible = false
-      // The same emissive inserts still feed dayNight and warmGlow. Narrow
-      // just their visible shells so they fit inside the new window frames.
-      const inserts = scene.getObjectByName('lantern')
-      const matrices = inserts.instanceMatrix
-      for (let i = 0; i < inserts.count; i++) {
-        const k = 16 * i
-        if (
-          Math.hypot(matrices.array[k + 12] - x, matrices.array[k + 14] - z) >
-          0.001
-        )
-          continue
-        for (let j = 0; j < 12; j++)
-          matrices.array[k + j] *= j >= 4 && j < 8 ? 0.6 : 0.36
-        matrices.needsUpdate = true
-      }
-    },
-  )
-}
-
-export function streetSample(scene, height) {
-  // No street fixture existed here. Place one unlit post inside the orchard fence.
-  specimen(
-    scene,
-    'Lantern',
-    -2.83,
-    height(-2.83, 6.38) - 0.038,
-    6.38,
-    0.135,
-    0,
-    (model) => {
-      const material = model.getObjectByName('LanternPole_Body').material
-      const source = scene.getObjectByName('lantern')
-      model.traverse((node) => {
-        if (node.isMesh)
-          node.onBeforeRender = () => {
-            material.emissiveIntensity = source.material.emissiveIntensity
-          }
-      })
-    },
-  )
+      parts.push(part)
+    })
+    model.clear().add(...parts)
+    frames.visible = false
+    // Fit the visible insert inside the glass. The same material, centres
+    // and instance count still drive dayNight and warmGlow.
+    const size = new Matrix4().makeScale(0.36, 0.6, 0.36)
+    for (let i = 0; i < inserts.count; i++) {
+      inserts.getMatrixAt(i, matrix)
+      inserts.setMatrixAt(i, matrix.multiply(size))
+    }
+    inserts.instanceMatrix.needsUpdate = true
+  })
 }
 
 export function pendantSample(group) {

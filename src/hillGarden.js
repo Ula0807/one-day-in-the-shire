@@ -91,7 +91,7 @@ function mantle(scene, plants, rand) {
       uv.push(i / 14, j * 0.19)
       rgb.push(
         ...new T.Color(
-          j === 0 ? 0x433927 : j < 2 ? 0x7d913d : j < 4 ? 0x98df62 : 0x9be961,
+          j === 0 ? 0x433927 : j < 2 ? 0x5e843f : j < 4 ? 0x76bc72 : 0x79c577,
         )
           .multiplyScalar(1.45 + 0.32 * sin(7 * t + j))
           .toArray(),
@@ -129,8 +129,9 @@ function mantle(scene, plants, rand) {
       b,
       0.45 + rand() * 0.26,
       0.16 + rand() * 0.29,
-      0xf9dc83,
+      0x89c881,
       rand() * PI,
+      0, false, true,
     )
   }
 }

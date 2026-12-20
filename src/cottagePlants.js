@@ -1,3 +1,4 @@
+import { plantPeriwinkle } from './periwinkle.js'
 import * as T from 'three'
 import { clock, wind } from './materials.js'
 import { height } from './terrain.js'
@@ -8,50 +9,20 @@ const V = T.Vector3
 const tau = 2 * PI
 
 // Each planting follows its own door, even if the order of the houses changes.
-// Petal colours, leaf tones, petal count, dominant side.
+// Petal colours, petal count, dominant side.
 const beds = {
-  0x317a5c: [
-    [0xffe6c6, 0xe78187, 0xfffaf0],
-    [0x446926, 0x679130, 0x8caa42],
-    6,
-    1,
-  ],
-  0xad4030: [
-    [0xfff4d0, 0xffc04b, 0xffe698],
-    [0x406726, 0x68852c, 0x8ba33b],
-    9,
-    -1,
-  ],
-  0x476483: [
-    [0xb7bdff, 0xfff2d3, 0x9b90dc],
-    [0x325d32, 0x548143, 0x88aa59],
-    5,
-    1,
-  ],
-  0xd99029: [
-    [0xe87c54, 0xffeb9f, 0xffb147],
-    [0x5d752d, 0x899630, 0x9bab47],
-    7,
-    1,
-  ],
-  0x704770: [
-    [0xd59cd6, 0xffdae2, 0xfff3d9],
-    [0x395e35, 0x60843c, 0x8ca850],
-    5,
-    -1,
-  ],
-  0x803520: [
-    [0xcd4855, 0xf28d80, 0xffdeb7],
-    [0x355d2a, 0x5e8030, 0x8b9b3b],
-    6,
-    -1,
-  ],
+  0x317a5c: [[0xffe6c6, 0xe78187, 0xfffaf0], 6, 1],
+  0xad4030: [[0xfff4d0, 0xffc04b, 0xffe698], 9, -1],
+  0x476483: [[0xb7bdff, 0xfff2d3, 0x9b90dc], 5, 1],
+  0xd99029: [[0xe87c54, 0xffeb9f, 0xffb147], 7, 1],
+  0x704770: [[0xd59cd6, 0xffdae2, 0xfff3d9], 5, -1],
+  0x803520: [[0xcd4855, 0xf28d80, 0xffdeb7], 6, -1],
 }
 
 // Local coordinates are relative to the foot of the door. Raised shrubs
 // share the village atlas and do not leave shadows on the ground below.
 export function cottageGarden([x, z, a, paint, pub = false]) {
-  const [palette, greens, petals, dominant] = beds[paint]
+  const [palette, petals, dominant] = beds[paint]
   const hill = paint === 0x317a5c
   const base = height(x, z) - 0.1
   const w = pub ? 4.6 : 3.58,
@@ -62,6 +33,7 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
     flex = [],
     veins = [],
     core = [],
+    placements = [],
     detail = []
   let seed = paint
   const rand = () =>
@@ -123,57 +95,40 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
     }
   }
 
-  // Fold each leaf along its midrib. Alternate the blade pitch so the
-  // silhouette remains open from the side as well as straight on.
-  function leaf(p, angle, len, faces = core) {
-    const tilt = range(-0.88, 0.88),
-      lift = range(-0.22, 0.91)
-    const axis = new V(cos(angle), sin(angle), lift).normalize()
-    const side = new V(-sin(angle), cos(angle), 0).applyAxisAngle(axis, tilt)
-    const normal = axis.clone().cross(side)
-    const color = new T.Color(pick(greens)).multiplyScalar(range(0.79, 1.27))
-    const breadth = range(0.204, 0.397)
-    const curl = sin(angle * 6 + p.y * 7),
-      skew = 0.109 * cos(4 * angle)
-    const shoulder = 0.345 + 0.094 * curl
-    const n = flex.length
-    for (const [t, b, ridge, k] of [
-      [0, 0, 0, 0.39],
-      [shoulder, -0.96, 0.035 * curl, 0.79],
-      [0.47, 0, 0.093, 1.13],
-      [shoulder + skew, 1, -0.031 * curl, 0.86],
-      [0.66, -0.83 - 0.133 * curl, -0.052, 0.94],
-      [0.68, 0.81 + 0.139 * curl, 0.057 * curl, 0.97],
-      [1, 0, -0.09 + 0.2 * curl, 1.18],
-    ]) {
-      const v = p
-        .clone()
-        .addScaledVector(axis, t * len)
-        .addScaledVector(side, (b * breadth + skew * t * t) * len)
-        .addScaledVector(normal, ridge * len)
-      v.y -= t * t * len * (0.19 + 0.18 * curl)
-      vertex(v, color, k, t * t * 0.014, b, t)
-    }
-    faces.push(
-      n,
-      n + 1,
-      n + 2,
-      n,
-      n + 2,
-      n + 3,
-      n + 1,
-      n + 4,
-      n + 2,
-      n + 2,
-      n + 5,
-      n + 3,
-      n + 2,
-      n + 4,
-      n + 6,
-      n + 2,
-      n + 6,
-      n + 5,
-    )
+  // Keep the original random sequence for the flowers and the shrubs.
+  // Each retained joint carries one or two individual leaves from branch 06.
+  function leaf(p, angle, len) {
+    const roll = range(-1, 1)
+    const tilt = range(-0.15, 0.77)
+    const part = 2 + Math.floor(rand() * 4)
+    const light = range(0.91, 1.38)
+    const size = len * range(0.54, 0.85)
+    placements.push({
+      part,
+      root: p,
+      size,
+      tilt,
+      turn: angle - PI / 2,
+      roll,
+      curl: 0,
+      light,
+    })
+  }
+  function sprig(root, part, size, turn, tilt, curl) {
+    const phase = root.x * 27 + root.y * 14 + paint
+    placements.push({
+      root,
+      part,
+      size,
+      turn,
+      tilt,
+      curl,
+      roll: phase % tau,
+      light: 1.57 + 0.12 * sin(phase),
+    })
+  }
+  function skip(n) {
+    for (let j = 0; j < n; j++) rand()
   }
 
   function bloom(root, r, tone, rose = false) {
@@ -275,13 +230,12 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
       Math.max(3, Math.ceil(curve.getLength() / step)),
     )
     points.forEach((p, i) => {
-      if (i) stem(points[i - 1], p, 0.013)
-      const len =
-        size * range(0.72, 1.19) * (1 - 0.35 * (i / points.length) ** 3)
+      if (i) stem(points[i - 1], p, 0.0065)
+      const len = size * range(0.72, 1.19)
       const dir = 2.4 * i + range(-0.38, 0.38)
-      leaf(p, dir, len)
-      leaf(p, dir + 2.6, 0.81 * len, detail)
-      if (i % 2 === 0) leaf(p, dir + 1.25, len * 0.69, detail)
+      leaf(p, dir, len * 0.81)
+      if (i % 2 === 0) leaf(p, dir + 2.59, len * 0.69)
+      skip(5) // omit one former leaf per joint
     })
     return points
   }
@@ -307,13 +261,22 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
         .clone()
         .add(new V(range(-0.07, 0.07), range(0.056, 0.2), range(0.01, 0.11)))
       stem(p, q, 0.009)
-      for (let k = 0; k < 4; k++)
-        leaf(q, k * 1.63 + j, 0.14 + rand() * 0.07, k > 1 ? detail : core)
+      leaf(q, j * 1.57, 0.14 + rand() * 0.07)
+      skip(18) // three former lengths and five draws per leaf
+      if (j === 1 || j === 4 || j === 8)
+        sprig(
+          p,
+          j === 4 ? 1 : 0,
+          2.16 + 0.25 * sin(j + x),
+          0.64 * cos(j + x),
+          0.45,
+          1.1,
+        )
       if (j % 4 !== 2)
         bloom(q, range(0.055, 0.091), palette[(j >> 2) % 3], pub && j % 3 === 0)
     }
     const edge = u + side * (main ? 0.44 : 0.29)
-    vine(
+    const spill = vine(
       [
         new V(edge, ledge + 0.09, depth),
         new V(edge + 0.06, ledge - 0.06, depth + 0.2),
@@ -322,6 +285,7 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
       0.132,
       0.074,
     )
+    sprig(spill[2], main ? 1 : 0, 2.01, side * 0.53, 1.65, 0.81)
     // Taller, asymmetrical bushes grow against the two ends of the wall.
     const flank = pub ? 4.08 : 3.24
     shrub(
@@ -392,6 +356,16 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
     )
     for (const f of [0.28, 0.71, ...(main ? [0.85] : [])]) {
       const idx = Math.floor(f * branch.length)
+      const node = branch[Math.max(0, idx - 2)]
+      sprig(
+        node,
+        f === 0.85 ? 0 : 1,
+        2.35 + 0.28 * sin(node.x * 6),
+        side * (0.95 - f),
+        1.4,
+        0.98,
+      )
+      if (f === 0.28) sprig(branch[1], 0, 2.38, -0.49 * side, 1.69, 0.71)
       for (let i = 0; i < 3; i++) {
         const p = branch[Math.min(branch.length - 1, idx + i)].clone()
         p.z += 0.078
@@ -421,6 +395,8 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
         }),
         0.172,
       )
+      if (j < 2)
+        sprig(trail[2], j, 2.23, side * (j === 1 ? -0.57 : 0.63), 1.66, 0.74)
       if (j === 0)
         for (const f of [0.27, 0.43, 0.78])
           bloom(trail[Math.floor(f * trail.length)], 0.096, pick(palette), pub)
@@ -470,11 +446,15 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
   geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
   geo.setAttribute('vein', new T.Float32BufferAttribute(veins, 2))
   geo.setAttribute('flutter', new T.Float32BufferAttribute(flex, 1))
-  geo.setIndex(core.concat(detail))
+  // The extra inner whorl is only present on roses.
+  const full = core.concat(detail)
+  geo.setIndex(full)
   geo.computeVertexNormals()
   geo.computeBoundingSphere()
   geo.userData.core = core.length
-  return { geo, shrubs, base }
+  geo.userData.full = full.length
+  geo.setDrawRange(0, full.length)
+  return { geo, shrubs, base, placements }
 }
 
 export function plantCottages(scene, homes) {
@@ -501,11 +481,7 @@ export function plantCottages(scene, homes) {
           `#include <color_fragment>
       float u=abs(blade.x), v=abs(blade.y);
       float veinFade=1.-smoothstep(.07,.38,fwidth(blade.x));
-      if(blade.y>0.){
-        float rib=1.-smoothstep(.012,.065,u);
-        float ribs=pow(max(0.,cos(37.*v-7.*u)),8.);
-        diffuseColor.rgb+=vec3(.11,.105,.032)*(rib+.34*ribs)*(1.-v)*veinFade;
-      } else if(blade.y<0.){
+      if(blade.y<0.){
         float thread=cos(17.*u+3.*v);
         diffuseColor.rgb*=1.+.082*thread*veinFade;
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.169,.028),.59*(1.-smoothstep(.05,.56,v)));
@@ -520,7 +496,7 @@ export function plantCottages(scene, homes) {
   const all = []
   for (const home of homes) {
     const [x, z, a] = home
-    const { geo, shrubs, base } = cottageGarden(home)
+    const { geo, shrubs, base, placements } = cottageGarden(home)
     const mesh = new T.Mesh(geo, mat)
     mesh.position.set(x, base, z)
     mesh.rotation.y = a
@@ -529,15 +505,11 @@ export function plantCottages(scene, homes) {
     mesh.onBeforeRender = (_, world, camera) => {
       const d = mesh.position.distanceTo(camera.position)
       const q = world.userData.quality
-      geo.setDrawRange(
-        0,
-        d > 29
-          ? 0
-          : d > (q?.low ? 7 : q?.high ? 15 : 11)
-            ? geo.userData.core
-            : geo.index.count,
-      )
+      const { full, core } = geo.userData
+      if (d > (q?.low ? 7 : q?.high ? 15 : 11)) geo.setDrawRange(0, core)
+      else geo.setDrawRange(0, full)
     }
+    plantPeriwinkle(mesh, placements)
     scene.add(mesh)
     all.push(...shrubs)
   }

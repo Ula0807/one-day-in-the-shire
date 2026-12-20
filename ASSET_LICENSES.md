@@ -137,9 +137,9 @@
 
 | Модель | Автор | Подгонка в игре |
 | --- | --- | --- |
-| [Lantern](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Lantern) | Microsoft, 2017, sbtron. В исходном наборе также указан Frank Galligan, 2018, за вариант Draco | GLB без Draco. Столб у сада, свечение карты следует действующему циклу фонарей |
-| [Wooden Lantern 01](https://polyhaven.com/a/wooden_lantern_01) | James Ray Cock, Poly Haven | Правый кронштейн у зелёной двери, прозрачность стекла |
-| [Brass Diya Lantern](https://polyhaven.com/a/brass_diya_lantern) | Bhargav Kubal, Poly Haven | Левый кронштейн, укорочен подвес, изменена прозрачность стекла |
+| [Lantern](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Lantern) | Microsoft, 2017, sbtron. В исходном наборе также указан Frank Galligan, 2018, за вариант Draco | GLB без Draco. Файл прежнего образца сохранён, столб у сада удалён из сцены |
+| [Wooden Lantern 01](https://polyhaven.com/a/wooden_lantern_01) | James Ray Cock, Poly Haven | Все 12 настенных кронштейнов. Сохранены масштаб 0,82 и стекло правого образца у зелёной двери |
+| [Brass Diya Lantern](https://polyhaven.com/a/brass_diya_lantern) | Bhargav Kubal, Poly Haven | Архивный образец для левого кронштейна, в игре больше не загружается |
 | [Vintage Oil Lamp](https://polyhaven.com/a/vintage_oil_lamp) | Monsta3D, Poly Haven | Стол в кабинете, отображение наружного слоя тонкой стеклянной трубы |
 | [Lantern Chandelier 01](https://polyhaven.com/a/lantern_chandelier_01) | Kirill Sannikov, Poly Haven | Подвес у стойки, прозрачное стекло без рефракции |
 
@@ -150,3 +150,12 @@ GLB упакованы с помощью glTF Transform. Карты преобр
 - [Cabbage](https://sketchfab.com/3d-models/cabbage-a2ce58a7c4a64a42bfb13af2350d18db) автора [Yu](https://sketchfab.com/FFT_kedar), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Скан получен через [Objaverse](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-017/a2ce58a7c4a64a42bfb13af2350d18db.glb). Ссылка, автор и лицензия сверены с метаданными GLB. В `cabbage.glb` сохранена исходная сетка, карты перепакованы в WebP до 1024 пикселей, качество 92. Изменены положение, масштаб, оттенок, сила карты нормалей и шероховатость. Для дальней дистанции из этой же модели в Blender 4.3.2 сделан `leaves.glb` с Decimate 0,105, UV и нормалями. Материал и текстуры общие с ближним вариантом. Обе версии распространяются по CC BY 4.0.
 - [Farm Furrows](https://polyhaven.com/a/farm_furrows) автора Amal Kumar, Poly Haven, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Цвет, нормали OpenGL и упакованная карта ARM преобразованы в WebP 1K, качество 90. На общем рельефе грядок используются цвет, шероховатость и ослабленные нормали, у края добавлен переход в траву.
 - Тыква, плети, клёпки кружек и геометрия зелени созданы в проекте. [Large Pumpkin 3D Scan](https://sketchfab.com/3d-models/large-pumpkin-3d-scan-468e8e1daf284a81a017d2333ef075a1) от Arkify 3D в сборку не входит. Доступ к файлу через Sketchfab требовал авторизации.
+
+
+## Листья фасадов и посадки у таверны
+
+[Periwinkle Plant](https://polyhaven.com/a/periwinkle_plant) — **Amal Kumar**, Poly Haven, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Источники — [glTF 1K](https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/periwinkle_plant/periwinkle_plant_1k.gltf) и [карты автора](https://api.polyhaven.com/files/periwinkle_plant).
+
+В `src/periwinkle.bin` входят две ветки с цветками из исходных сеток `periwinkle_plant_06_LOD0` и `periwinkle_plant_05_LOD0`, а также четыре отдельных листа первой ветки для стеблей существующих цветов. Сохранены исходные UV и нормали используемых вершин. Совпадающие вершины объединены, ближний и дальний наборы индексов подготовлены в meshoptimizer с учётом UV. При посадке в игре изменены масштаб, направление и изгиб веток, вместе с ними повёрнуты нормали. Цвет и прозрачность объединены с ослабленным затенением AO в `periwinkle.webp` (1024 × 1024), карта нормалей OpenGL уменьшена до 512 × 512 в `periwinkle-n.webp`. Обе текстуры используются с общим матовым материалом Ламберта. Внешние ресурсы при игре не запрашиваются.
+
+Наперстянки у таверны (`src/foxgloves.js`) созданы в проекте с использованием его геометрии листьев, стеблей и поверхностей вращения.
