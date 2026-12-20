@@ -33,9 +33,20 @@ export function portraitMaterial(base, eyes, slot = -1) {
       if(lid>0. && abs(p.x-336.)<206. && abs(p.y-295.)<56.){
         p+=vec2(mod(lid,2.)*512.-80.,427.+floor(lid*.5)*120.);
       }
-      diffuseColor*=textureGrad(portrait,vec2(p.x,1024.-p.y)/1024.*tileUV.xy+tileUV.zw,portraitDx*tileUV.xy,portraitDy*tileUV.xy);
+      vec4 paint=textureGrad(portrait,vec2(p.x,1024.-p.y)/1024.*tileUV.xy+tileUV.zw,portraitDx*tileUV.xy,portraitDy*tileUV.xy);
+      // Compress the two bright bands painted into the chestnut hair tile.
+      if(tileUV.x==1. && vMapUv.x>1.664){
+        paint.rgb*=clamp(1.21-.94*paint.r,.62,1.12);
+      }
+      diffuseColor*=paint;
     }else{
       #include <map_fragment>
+      if(tileUV.x==1. && vMapUv.x>.25 && vMapUv.x<.5){
+        // Diagonal wool twill, filtered out below a pixel.
+        vec2 grain=vec2(490.,129.)*vMapUv;
+        float fade=1.-smoothstep(.19,.54,max(length(portraitDx*vec2(490.,129.)),length(portraitDy*vec2(490.,129.))));
+        diffuseColor.rgb*=1.+fade*(.076*cos(6.283*grain.x+2.*grain.y)+.048*sin(6.283*grain.y-grain.x));
+      }
     }`,
         )
         .replace(

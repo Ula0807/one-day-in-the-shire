@@ -59,33 +59,44 @@ export function waves(head, hair) {
   const tone = new T.Color(hair),
     base = new T.Color(0x593a29)
   const tint = vec(tone.r / base.r, tone.g / base.g, tone.b / base.b)
-  const section = [0, 0.19, 0.394, 0.602, 0.81, 1, 1.5]
+  const section = [0, 0.135, 0.26, 0.41, 0.535, 0.67, 0.82, 1, 1.3, 1.68]
   let ordinal = 0
-  function lock(path, w, h, shade = 1, steps = 17, side = 0) {
+  function lock(path, w, h, shade = 1, steps = 17, side = 0, style = 'fringe') {
     const n = section.length,
       start = pos.length / 3,
       seed = ++ordinal * 4.76
     const curve = new T.CatmullRomCurve3(path.map((q) => vec(...q)))
     for (let i = 0; i <= steps; i++) {
-      const t = i / steps,
+      const f = i / steps,
+        t = style === 'loose' && f > 0.75 ? f + 2 * (f - 0.75) * (1 - f) : f,
         p = curve.getPointAt(t),
         axis = curve.getTangentAt(t)
       const normal = vec(p.x, Math.max(0, p.y), p.z + 18)
       if (side) normal.lerp(vec(side * 130, Math.max(p.y, 0), 280), 0.55)
       const across = normal.clone().cross(axis).normalize()
       normal.crossVectors(axis, across)
+      // Keep the free ends full until their last bend. Sample the rounded
+      // end cap more densely than the middle of a hanging wave.
+      const free = style === 'loose'
+      const crown = style === 'crown'
+      const grow = Math.pow(T.MathUtils.smoothstep(t, 0, 0.25), 0.39)
+      const end = free ? 0.83 + 0.08 * sin(seed) : crown ? 0.75 : 0.71
+      const taper = Math.sqrt(
+        Math.max(0, 1 - Math.max(0, (t - end) / (1 - end)) ** 2),
+      )
+      const shape = free
+        ? 1 - (0.62 + 0.116 * sin(seed)) * T.MathUtils.smoothstep(t, 0.57, 0.99)
+        : 1
       const width =
         w *
-        (0.01 +
-          0.99 *
-            Math.pow(sin(PI * t), 0.32) *
-            (1 - 0.8 * T.MathUtils.smoothstep(t, 0.74, 1))) *
-        (1 + 0.07 * sin(t * 16 + seed))
-      const thick = h * (0.02 + 0.98 * Math.pow(sin(PI * t), 0.51))
+        (0.045 + 0.955 * grow * taper) *
+        shape *
+        (1 + 0.105 * sin(t * 12 + seed))
+      const thick = h * (0.045 + 0.955 * grow * taper) * shape
       const light =
         shade *
-        (0.98 + 0.11 * sin(seed) + 0.095 * cos(t * 17 + seed)) *
-        (0.79 + 0.21 * T.MathUtils.smoothstep(t, 0, 0.32))
+        (0.94 + 0.118 * sin(seed) + 0.048 * cos(t * 13 + seed)) *
+        (0.74 + 0.26 * grow)
       for (let j = 0; j < n; j++) {
         const a = section[j] * PI,
           u = cos(a),
@@ -93,13 +104,20 @@ export function waves(head, hair) {
         const b = p
           .clone()
           .addScaledVector(across, width * u)
-          .addScaledVector(normal, thick * v * (1 + 0.28 * u))
+          .addScaledVector(
+            normal,
+            thick *
+              v *
+              (1 + 0.21 * u + 0.17 * cos(8 * u + 1.8 * sin(4 * t + seed))),
+          )
         pos.push(b.x / 1000, b.y / 1000, b.z / 1000)
         uv.push(
-          1 + (852 + 155 * u) / 1024,
-          1 - (18 + t * 544 + 12 * sin(seed + t * 9) + 15 * u * u) / 1024,
+          1 + (850 + 150 * u + 8 * sin(6 * t + seed)) / 1024,
+          1 - (52 + t * 468 + 31 * sin(seed + t * 6) + 32 * u * u) / 1024,
         )
-        const ridge = 1 + 0.085 * Math.cos(7 * u + 1.1 * Math.sin(5 * t + seed))
+        const ridge =
+          (0.71 + 0.29 * Math.max(0, v)) *
+          (1 + 0.162 * Math.cos(8 * u + 1.1 * sin(5 * t + seed)))
         colors.push(
           tint.x * light * ridge,
           tint.y * light * ridge,
@@ -117,78 +135,82 @@ export function waves(head, hair) {
       index.push(start, start + i + 1, start + i, end, end + i, end + i + 1)
     }
   }
-  // Broad waves at the back overlap at the shoulders.
-  for (let i = 0; i < 10; i++) {
+  // Off-centre part. Overlapping sections fan across the skull and
+  // sweep back under the twists. Each guide starts inside the scalp.
+  const widths = [49, 65, 52, 73, 48, 71, 68, 55, 74, 47, 65, 59, 48]
+  for (let i = 0; i < widths.length; i++) {
+    const u = (i - 6) / 6,
+      spread = Math.abs(u)
+    const phase = i * 2.39
+    const guides = []
+    for (let j = 0; j <= 10; j++) {
+      const t = j / 10
+      const theta = (2.09 - 0.64 * spread + 0.055 * sin(phase)) * t
+      const sweep =
+        1.69 * u +
+        0.18 * sin(7 * t + phase * 0.17) +
+        0.072 * sin(phase) * sin(PI * t)
+      const x = sin(theta) * sin(sweep) - 0.119 * (1 - t) ** 2
+      const y = cos(theta)
+      const z =
+        -sin(theta) * cos(sweep) + (0.88 * spread ** 1.45 - 0.08) * (1 - t) ** 2
+      const r =
+        (0.84 +
+          0.172 * T.MathUtils.smoothstep(t, 0, 0.26) +
+          0.027 * sin(phase + 7 * t) -
+          0.13 * T.MathUtils.smoothstep(t, 0.88, 1)) /
+        Math.hypot(x, y, z)
+      guides.push([304 * r * x, 22 + 341 * r * y, -16 + 319 * r * z])
+    }
+    lock(
+      guides,
+      widths[i],
+      26 + 7 * cos(phase),
+      0.95 + 0.106 * sin(phase),
+      21,
+      0,
+      'crown',
+    )
+  }
+
+  // The loose lengths curl back on themselves at different heights.
+  // The middle waves overlap the shorter underlayer rather than forming
+  // a line of equally spaced tips.
+  const lengths = [411, 362, 497, 449, 571, 490, 548, 434, 479, 382]
+  for (let i = 0; i < lengths.length; i++) {
     const a = (i - 4.5) * 0.318,
       x = sin(a),
       z = -cos(a),
-      phase = 1.79 * i
+      phase = 2.39 * i
     const path = [
-      [x * 58, 267, -108],
-      [x * 170, 244, z * 162 - 64],
-      [x * 252, 152, z * 236 - 38],
-      [x * 266, 51, z * 269 - 22],
+      [x * 170, 201, z * 175 - 55],
+      [x * 265, 90, z * 241 - 28],
     ]
-    for (let j = 1; j <= 6; j++) {
-      const f = j / 6,
-        sw = sin(phase + j * 1.65),
-        r = 291 + 12 * sw
+    for (let j = 0; j <= 7; j++) {
+      const t = j / 7
+      const wave = t * (6.7 + 1.09 * sin(phase)) + 0.37 * i
+      const r =
+        275 +
+        16 * cos(wave + phase) -
+        12 * x * x -
+        44 * (1 - T.MathUtils.smoothstep(t, 0, 0.34))
       path.push([
-        x * (r - 12 * f) + (38 - 13 * x * x) * sin(phase * 0.25 + j * 1.67),
-        50 - f * (651 - 244 * x * x + 36 * cos(phase)),
-        z * r - 38 + 22 * cos(phase * 0.32 + j * 1.63),
+        x * (r - 26 * t) +
+          (43 - 14 * x * x) * sin(wave) +
+          11 * sin(phase + t * 7),
+        20 - t * lengths[i],
+        z * r - 41 + 16 * cos(phase) - 17 * cos(wave),
       ])
     }
-    lock(path, 75, 34, 0.88, 29)
+    const [px, py, pz] = path.at(-1)
+    const flip = Math.sign(px - path.at(-2)[0]) || 1
+    path.push(
+      [px + flip * 14, py - 31, pz - 9],
+      [px + flip * 42, py - 50, pz + 6],
+    )
+    lock(path, 72 + 12 * cos(phase), 31 + 6 * sin(phase), 0.96, 30, 0, 'loose')
   }
   for (const s of [-1, 1]) {
-    // Connected ridges sweep from a narrow off-centre part over each temple.
-    const start = pos.length / 3,
-      m = 46
-    for (let i = 0; i <= 16; i++) {
-      const t = i / 16,
-        theta = s * t * 1.65
-      for (let j = 0; j <= m; j++) {
-        const f = j / m,
-          q = 1.07 - 3.42 * f + 0.076 * sin(f * 19 + s * 0.4 * t)
-        const b =
-          q -
-          0.54 * t * t +
-          0.13 * sin(t * 5 + q * 2) * t +
-          0.96 * t * T.MathUtils.smoothstep(f, 0.51, 1)
-        const lobe = sin(PI * f * 7.5 + 0.42 * sin(6 * f + 3 * t + s)) ** 2
-        const part = 1 - Math.exp(-t * 22)
-        const end = 1 - T.MathUtils.smoothstep(t, 0.75, 1)
-        const edge =
-          T.MathUtils.smoothstep(f, 0, 0.115) *
-          (1 - T.MathUtils.smoothstep(f, 0.86, 1))
-        const r =
-          (0.99 + part * (0.057 + 0.033 * lobe)) *
-          (0.77 + 0.23 * end) *
-          (0.76 + 0.24 * edge)
-        const x = sin(theta),
-          y = cos(theta) * cos(b),
-          z = cos(theta) * sin(b)
-        pos.push(
-          0.304 * r * x - 0.032 * y,
-          0.022 + r * (0.335 * y + 0.03 * x),
-          -0.018 +
-            r * (0.313 + 0.042 * T.MathUtils.smoothstep(f, 0.6, 0.87)) * z,
-        )
-        const shade = (0.63 + 0.44 * lobe) * (0.69 + 0.31 * part)
-        colors.push(shade, shade, shade)
-        uv.push(
-          1 + (752 + 186 * f) / 1024,
-          1 - (26 + 391 * t + 66 * sin(q * 3.6) + 60) / 1024,
-        )
-        if (i && j) {
-          const k = start + i * (m + 1) + j,
-            l = k - m - 1
-          if (s > 0) index.push(l - 1, k - 1, k, l - 1, k, l)
-          else index.push(l - 1, k, k - 1, l - 1, l, k)
-        }
-      }
-    }
     // S-shaped fringe and loose strands framing the face.
     const path = (rows) =>
       rows.map(([x, y, z]) => [s * x - 42 * Math.max(0, (y - 165) / 120), y, z])
@@ -289,29 +311,133 @@ export function waves(head, hair) {
         const t = k / 10,
           a = t * 1.82 - 0.14,
           w = t * PI * 3 + j * PI,
-          r = 238 + 124 * T.MathUtils.smoothstep(t, 0, 0.37) + 11 * sin(w)
+          r =
+            238 +
+            124 * T.MathUtils.smoothstep(t, 0, 0.37) +
+            14 * sin(w) -
+            33 * T.MathUtils.smoothstep(t, 0.92, 1)
         points.push([
           s * r * cos(a),
-          117 - 255 * t + 16 * cos(w),
+          117 - 231 * t + 19 * cos(w) - 22 * sin(t * PI) + 12 * s * t,
           -r * sin(a) - 24,
         ])
       }
-      lock(points, 36, 23, 1.09, 17)
+      lock(points, 33, 22, 1.02, 22)
     }
   }
   lock(
     [
       [5, -51, -291],
-      [-14, -153, -393],
-      [12, -206, -360],
-      [41, -270, -352],
+      [-14, -160, -371],
+      [10, -218, -365],
+      [39, -270, -375],
       [25, -343, -363],
       [-21, -386, -367],
-      [-46, -473, -340],
+      [-51, -431, -350],
+      [-38, -458, -333],
     ],
     49,
     26,
     1.05,
+    24,
+    0,
+    'loose',
+  )
+  // A few finer ribbons echo the main waves and break up the outline.
+  lock(
+    [
+      [-48, 293, -104],
+      [-45, 251, -248],
+      [-70, 172, -321],
+      [-101, 104, -355],
+      [-120, 21, -344],
+      [-151, -39, -296],
+      [-110, -88, -270],
+    ],
+    10,
+    6,
+    1.21,
+    21,
+  )
+  lock(
+    [
+      [68, 299, -128],
+      [119, 284, -221],
+      [162, 199, -277],
+      [147, 101, -329],
+      [91, -10, -358],
+      [88, -100, -311],
+    ],
+    15,
+    8,
+    0.86,
+    21,
+  )
+  lock(
+    [
+      [-198, -31, -179],
+      [-195, -92, -241],
+      [-199, -160, -303],
+      [-191, -234, -314],
+      [-167, -311, -307],
+      [-133, -399, -311],
+      [-158, -478, -266],
+      [-187, -502, -241],
+    ],
+    20,
+    11,
+    0.97,
+    26,
+    0,
+    'loose',
+  )
+  lock(
+    [
+      [121, -55, -248],
+      [113, -120, -308],
+      [144, -190, -341],
+      [161, -264, -326],
+      [135, -331, -334],
+      [85, -401, -328],
+      [70, -466, -307],
+      [90, -513, -286],
+    ],
+    22,
+    13,
+    1.05,
+    27,
+    0,
+    'loose',
+  )
+  lock(
+    [
+      [245, -68, -117],
+      [277, -150, -119],
+      [296, -222, -105],
+      [266, -304, -152],
+      [272, -385, -150],
+      [298, -412, -127],
+    ],
+    16,
+    10,
+    1.1,
+    23,
+    0,
+    'loose',
+  )
+  // A loose wrap holds the crossing of the two twists.
+  lock(
+    [
+      [-65, -50, -317],
+      [-40, -89, -385],
+      [0, -122, -409],
+      [31, -154, -389],
+      [44, -178, -339],
+    ],
+    26,
+    16,
+    0.95,
+    15,
   )
   // A loose asymmetric sweep conceals the joins at the temples.
   lock(
