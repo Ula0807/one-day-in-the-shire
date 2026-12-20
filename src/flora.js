@@ -71,6 +71,7 @@ export function flora(scene, b, atlas = maps.plants, roof = false) {
     angle = rand() * 6.28,
     tilt = 0,
     extra = false,
+    onRoof = false,
   ) {
     if (
       tile &&
@@ -91,7 +92,7 @@ export function flora(scene, b, atlas = maps.plants, roof = false) {
     dummy.updateMatrix()
     patches
       .get(key)
-      .push([dummy.matrix.clone(), new T.Color(tint), tile, extra])
+      .push([dummy.matrix.clone(), new T.Color(tint), tile, extra, onRoof])
   }
   function tuft(tile, x, y, z, w, h, color = 0xffffff) {
     const a = rand() * 3.14
@@ -242,9 +243,20 @@ export function flora(scene, b, atlas = maps.plants, roof = false) {
         '#include <uv_vertex>\n vMapUv=offsetUV+(uv*.984+.008)/vec2(3.,2.);',
       )
   }
-  function finish() {
+  function finish(retiredTile) {
     if (grove) addWood(scene, grove.finish(), 'groves')
-    for (const [key, items] of patches) {
+    for (const [key, patch] of patches) {
+      // Shuffle before thinning so every species survives on low.
+      for (let i = patch.length - 1; i > 0; i--) {
+        const k = Math.floor(rand() * (i + 1))
+        ;[patch[i], patch[k]] = [patch[k], patch[i]]
+      }
+      // Keep seeded rotations and the relative order of the surviving plants.
+      const items =
+        retiredTile === undefined
+          ? patch
+          : patch.filter((item) => item[2] !== retiredTile)
+      if (!items.length) continue
       const leaves = key.startsWith('canopy')
       const geo = new T.PlaneGeometry(1, 1).translate(0, 0.5, 0)
       const uv = new T.InstancedBufferAttribute(
@@ -254,11 +266,6 @@ export function flora(scene, b, atlas = maps.plants, roof = false) {
       geo.setAttribute('offsetUV', uv)
       for (let i = 0; i < 4; i++) geo.attributes.normal.setXYZ(i, 0, 0.98, 0.18)
       const mesh = new T.InstancedMesh(geo, mat, items.length)
-      // Shuffle before thinning so every species survives on low.
-      for (let i = items.length - 1; i > 0; i--) {
-        const k = Math.floor(rand() * (i + 1))
-        ;[items[i], items[k]] = [items[k], items[i]]
-      }
       if (leaves) items.sort((a, b) => Number(a[3]) - Number(b[3]))
       if (!leaves) blades.add(items)
       const core = items.filter((item) => !item[3]).length

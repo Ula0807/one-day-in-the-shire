@@ -1,4 +1,4 @@
-import { streetSample } from './lanternSamples.js'
+import { porchLanterns } from './lanternSamples.js'
 import { fences } from './fences.js'
 import { placeBarrel } from './cooperage.js'
 import { plantCottages } from './cottagePlants.js'
@@ -231,7 +231,7 @@ export function world(scene) {
   shade(memorial.x, memorial.z, 1.35)
   plants.finish()
   finish()
-  streetSample(scene, height)
+  porchLanterns(scene)
   obstacles.animateGarden = hillGarden(scene, obstacles, shade)
   obstacles.onPath = onPath
   return obstacles

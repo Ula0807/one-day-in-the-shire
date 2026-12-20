@@ -1,3 +1,4 @@
+import { profiles } from './ivyProfiles.js'
 import * as T from 'three'
 import { clock, wind } from './materials.js'
 import { height } from './terrain.js'
@@ -62,6 +63,7 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
     flex = [],
     veins = [],
     core = [],
+    far = [],
     detail = []
   let seed = paint
   const rand = () =>
@@ -123,57 +125,65 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
     }
   }
 
-  // Fold each leaf along its midrib. Alternate the blade pitch so the
-  // silhouette remains open from the side as well as straight on.
+  // Keep the same five seeded draws so every bloom, stem and shrub remains
+  // where it was. The CC0 cutout is traced as a lobed contour in 3D.
   function leaf(p, angle, len, faces = core) {
-    const tilt = range(-0.88, 0.88),
-      lift = range(-0.22, 0.91)
+    const tilt = range(-0.96, 0.96),
+      lift = range(-0.25, 0.86)
     const axis = new V(cos(angle), sin(angle), lift).normalize()
     const side = new V(-sin(angle), cos(angle), 0).applyAxisAngle(axis, tilt)
     const normal = axis.clone().cross(side)
-    const color = new T.Color(pick(greens)).multiplyScalar(range(0.79, 1.27))
-    const breadth = range(0.204, 0.397)
-    const curl = sin(angle * 6 + p.y * 7),
-      skew = 0.109 * cos(4 * angle)
-    const shoulder = 0.345 + 0.094 * curl
-    const n = flex.length
-    for (const [t, b, ridge, k] of [
-      [0, 0, 0, 0.39],
-      [shoulder, -0.96, 0.035 * curl, 0.79],
-      [0.47, 0, 0.093, 1.13],
-      [shoulder + skew, 1, -0.031 * curl, 0.86],
-      [0.66, -0.83 - 0.133 * curl, -0.052, 0.94],
-      [0.68, 0.81 + 0.139 * curl, 0.057 * curl, 0.97],
-      [1, 0, -0.09 + 0.2 * curl, 1.18],
+    const color = new T.Color(pick(greens)).multiplyScalar(range(0.72, 1.09))
+    color.r *= 0.78
+    color.b *= 1.34
+    const breadth = range(0.26, 0.41)
+    const curl = sin(angle * 6 + p.y * 7)
+    const profile =
+      profiles[Math.floor((angle + 12) * 17 + p.y * 51) % profiles.length]
+    const root = p.clone().addScaledVector(axis, 0.33 * len)
+    const middle = p
+      .clone()
+      .lerp(root, 0.692)
+      .addScaledVector(normal, 0.0576 * len)
+    const start = flex.length
+    for (const [center, radius, light] of [
+      [p, 0.016, 0.48],
+      [middle, 0.013, 0.7],
+      [root, 0.009, 0.99],
     ]) {
-      const v = p
-        .clone()
-        .addScaledVector(axis, t * len)
-        .addScaledVector(side, (b * breadth + skew * t * t) * len)
-        .addScaledVector(normal, ridge * len)
-      v.y -= t * t * len * (0.19 + 0.18 * curl)
-      vertex(v, color, k, t * t * 0.014, b, t)
+      vertex(center.clone().addScaledVector(side, -radius * len), color, light)
+      vertex(
+        center.clone().addScaledVector(side, radius * len),
+        color,
+        light * 1.26,
+      )
     }
-    faces.push(
-      n,
-      n + 1,
-      n + 2,
-      n,
-      n + 2,
-      n + 3,
-      n + 1,
-      n + 4,
-      n + 2,
-      n + 2,
-      n + 5,
-      n + 3,
-      n + 2,
-      n + 4,
-      n + 6,
-      n + 2,
-      n + 6,
-      n + 5,
-    )
+    for (let j = start; j < start + 4; j += 2)
+      faces.push(j, j + 1, j + 2, j + 1, j + 3, j + 2)
+    const hub = vertex(root, color, 1.09, 0, 0, 0.5)
+    for (let i = 0; i < profile.length; i += 3) {
+      const u = profile[i] / 145,
+        v = profile[i + 1] / 195
+      const ridge =
+        (profile[i + 2] - 25) * 0.0016 + 0.088 * curl * v * v + 0.054 * u * v
+      const point = root
+        .clone()
+        .addScaledVector(axis, v * 0.62 * len)
+        .addScaledVector(side, (u * breadth + 0.049 * curl * v * v) * len)
+        .addScaledVector(normal, ridge * len)
+      point.y -= v * v * len * (0.12 + 0.097 * curl)
+      const t = vertex(
+        point,
+        color,
+        0.84 + 0.19 * v + 0.08 * u,
+        0.009 * (u * u + v * v),
+        u,
+        0.5 + 0.5 * v,
+      )
+      detail.push(hub, t, i + 3 === profile.length ? hub + 1 : t + 1)
+      if (faces === core && i % 6 === 0)
+        far.push(hub, t, i + 6 === profile.length ? hub + 1 : t + 2)
+    }
   }
 
   function bloom(root, r, tone, rose = false) {
@@ -470,10 +480,17 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
   geo.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
   geo.setAttribute('vein', new T.Float32BufferAttribute(veins, 2))
   geo.setAttribute('flutter', new T.Float32BufferAttribute(flex, 1))
-  geo.setIndex(core.concat(detail))
+  // Both ranges share the stems, flowers and vertices. Compute the normals
+  // once from the full contours before prepending the distant leaf indices.
+  const full = core.concat(detail)
+  geo.setIndex(full)
   geo.computeVertexNormals()
+  geo.setIndex(far.concat(full))
   geo.computeBoundingSphere()
-  geo.userData.core = core.length
+  geo.userData.core = far.length + core.length
+  geo.userData.full = full.length
+  geo.userData.start = far.length
+  geo.setDrawRange(far.length, full.length)
   return { geo, shrubs, base }
 }
 
@@ -502,9 +519,11 @@ export function plantCottages(scene, homes) {
       float u=abs(blade.x), v=abs(blade.y);
       float veinFade=1.-smoothstep(.07,.38,fwidth(blade.x));
       if(blade.y>0.){
-        float rib=1.-smoothstep(.012,.065,u);
-        float ribs=pow(max(0.,cos(37.*v-7.*u)),8.);
-        diffuseColor.rgb+=vec3(.11,.105,.032)*(rib+.34*ribs)*(1.-v)*veinFade;
+        float y=2.*v-1.;
+        float rib=1.-smoothstep(.01,.062,u);
+        float fork=1.-smoothstep(.007,.045,min(abs(y-.34*u),abs(y+.54*u)));
+        float fade=1.-smoothstep(.06,1.04,length(vec2(u,y)));
+        diffuseColor.rgb+=vec3(.062,.078,.027)*max(rib,.72*fork)*fade*veinFade;
       } else if(blade.y<0.){
         float thread=cos(17.*u+3.*v);
         diffuseColor.rgb*=1.+.082*thread*veinFade;
@@ -529,14 +548,10 @@ export function plantCottages(scene, homes) {
     mesh.onBeforeRender = (_, world, camera) => {
       const d = mesh.position.distanceTo(camera.position)
       const q = world.userData.quality
-      geo.setDrawRange(
-        0,
-        d > 29
-          ? 0
-          : d > (q?.low ? 7 : q?.high ? 15 : 11)
-            ? geo.userData.core
-            : geo.index.count,
-      )
+      const { start, full, core } = geo.userData
+      if (d > 29) geo.setDrawRange(0, 0)
+      else if (d > (q?.low ? 7 : q?.high ? 15 : 11)) geo.setDrawRange(0, core)
+      else geo.setDrawRange(start, full)
     }
     scene.add(mesh)
     all.push(...shrubs)

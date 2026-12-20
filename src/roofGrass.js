@@ -56,7 +56,7 @@ material.onBeforeCompile = (shader) => {
   )
 }
 
-export function roofGrass(x, y, z, angle, w, h, fitTurf) {
+export function roofGrass(x, y, z, angle, w, h, fitTurf, pub = false) {
   const count = Math.ceil(Math.PI * w * w * 69 * (fitTurf ? 1.09 : 1))
   const geometry = blades.clone()
   const reach = new T.InstancedBufferAttribute(new Float32Array(count), 1)
@@ -69,8 +69,8 @@ export function roofGrass(x, y, z, angle, w, h, fitTurf) {
   const up = new T.Vector3(0, 1, 0),
     normal = new T.Vector3(),
     obj = new T.Object3D()
-  const deep = new T.Color(0x56752b),
-    light = new T.Color(0xa6b84a)
+  const deep = new T.Color(pub ? 0x56752b : 0x3d692f),
+    light = new T.Color(pub ? 0xa6b84a : 0x80a949)
   // A low-discrepancy sequence lets each quality level cover the whole dome.
   for (let i = 1; i <= count; i++) {
     // Later instances have shorter ranges. Retire a tuft only after it

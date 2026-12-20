@@ -11,7 +11,10 @@ test('У каждого дома озеленены обе стороны фас
     const { geo, shrubs, base } = cottageGarden(home)
     const p = geo.attributes.position
     assert.ok(geo.index.array.every((i) => i < p.count))
-    assert.ok(geo.index.count / 3 < 10000)
+    assert.ok(geo.userData.core / 3 < 10000)
+    assert.ok(geo.userData.full / 3 < 22000)
+    assert.equal(geo.userData.start + geo.userData.full, geo.index.count)
+    assert.ok(geo.userData.start > 0)
     for (const attr of Object.values(geo.attributes)) {
       assert.equal(attr.count, p.count)
       assert.ok(attr.array.every(Number.isFinite))
@@ -61,16 +64,20 @@ test('Детализация меняется без пересоздания р
     const g = m.geometry
     camera.position.copy(m.position)
     for (const [d, expected] of [
-      [0, g.index.count],
+      [0, g.userData.full],
       [17, g.userData.core],
       [34, 0],
-      [4, g.index.count],
+      [4, g.userData.full],
     ]) {
       camera.position.z = m.position.z + d
       m.onBeforeRender(null, scene, camera)
       assert.equal(g.drawRange.count, expected)
+      assert.equal(
+        g.drawRange.start,
+        expected === g.userData.full ? g.userData.start : 0,
+      )
       assert.equal(expected % 3, 0)
     }
-    assert.ok(g.userData.core > 0 && g.userData.core < g.index.count)
+    assert.ok(g.userData.core > 0 && g.userData.core < g.userData.full)
   }
 })

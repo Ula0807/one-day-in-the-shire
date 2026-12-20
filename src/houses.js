@@ -1,4 +1,3 @@
-import { porchSample } from './lanternSamples.js'
 import { gardenTurf } from './hillGarden.js'
 import { roofGrass } from './roofGrass.js'
 import { placeBarrel } from './cooperage.js'
@@ -50,8 +49,8 @@ export function house(
       true,
     )
   }
-  put('turf', 0x99db63, 0, -0.05, 0, w, h, w)
-  put('turf', 0x658732, 0, -0.03, 0, w, 1.25, w, Math.PI, Math.PI)
+  put('turf', pub ? 0x99db63 : 0x78bf74, 0, -0.05, 0, w, h, w)
+  put('turf', pub ? 0x658732 : 0x518344, 0, -0.03, 0, w, 1.25, w, Math.PI, Math.PI)
   put(
     'disc',
     pick([0xfff9e3, 0xffeee0, 0xfffde3]),
@@ -64,7 +63,7 @@ export function house(
   )
   put('arch', 0xaa602e, 0, -0.05, 0.06, w - 0.24, h - 0.21, 1)
   put('sod', 0x85411f, 0, 0, 0.03, w, h, 0.95)
-  scene.add(roofGrass(x, y, z, a, w, h, paint === 0x317a5c ? gardenTurf : null))
+  scene.add(roofGrass(x, y, z, a, w, h, paint === 0x317a5c ? gardenTurf : null, pub))
   // Retain the overhanging fringe and preserve the original landscape seed.
   for (let i = 0; i < 85; i++) {
     const t = rand() * Math.PI,
@@ -79,8 +78,9 @@ export function house(
       pz,
       0.52 + rand() * 0.57,
       0.21 + rand() * 0.28,
-      0xd1d68a,
+      pub ? 0xd1d68a : 0x88c379,
       a + rand() * 0.9,
+      0, false, !pub,
     )
   }
   // Skip the five random samples for each former dome tuft.
@@ -163,12 +163,7 @@ export function house(
     }
     const lx = s * (pub ? 1.86 : r + 0.3)
     put('iron', 0x59432b, lx, 1.93, 0.245, 0.051, 0.056, 0.4)
-    if (paint === 0x317a5c) {
-      const name = s > 0 ? 'wooden_lantern_01' : 'brass_diya_lantern'
-      const [px, pz] = local(lx, 0.38)
-      b.model(name + '-fallback', frameLamp, lx, 1.67, 0.38)
-      porchSample(scene, px, y + 1.67, pz, a, s > 0)
-    } else b.model('lamp-frame', frameLamp, lx, 1.67, 0.38)
+    b.model('porch-frame', frameLamp, lx, 1.67, 0.38)
     put('lantern', 0xffcc62, lx, 1.67, 0.38, 0.111, 0.134, 0.111)
   }
   if (!pub)

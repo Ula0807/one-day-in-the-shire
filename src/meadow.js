@@ -52,7 +52,7 @@ export function meadow(scene, roof = false) {
   function add(items) {
     const roots = []
     for (let i = 0; i < items.length; i++) {
-      const [m, , tile] = items[i]
+      const [m, , tile, , onRoof] = items[i]
       if (tile !== 1) continue
       const e = m.elements,
         x = e[12],
@@ -64,7 +64,9 @@ export function meadow(scene, roof = false) {
       matrix.scale(new T.Vector3(w, h, w)).setPosition(x, e[13], z)
       const sun =
         0.5 + 0.24 * Math.sin(x * 2.7 + z) + 0.26 * Math.sin(z * 4.3 - x)
-      const tint = new T.Color(0x6a822c).lerp(new T.Color(0xb6b651), sun)
+      const tint = onRoof
+        ? new T.Color(0x456d32).lerp(new T.Color(0x82a74b), sun)
+        : new T.Color(0x6a822c).lerp(new T.Color(0xb6b651), sun)
       roots.push({ x, z, matrix, tint, index: i })
     }
     if (roots.length) patches.push({ roots, total: items.length })
