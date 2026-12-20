@@ -76,9 +76,13 @@ function createMixer(base) {
   const master = ctx.createGain()
   master.connect(ctx.destination)
   const buses = { master }
+  // An independent multiplier keeps the player's ambience slider live
+  // during the song and both fades, including a setting of zero.
+  const world = ctx.createGain()
+  world.connect(master)
   for (const key of ['music', 'effects', 'ambience']) {
     buses[key] = ctx.createGain()
-    buses[key].connect(master)
+    buses[key].connect(key === 'ambience' ? world : master)
   }
   const music = soundtrack(ctx, buses.music, base)
   const buffers = new Map(),
@@ -195,7 +199,8 @@ function createMixer(base) {
   }
   return {
     ctx,
-    radio: (allowed) => receiverAudio(ctx, buses.music, music, base, allowed),
+    radio: (allowed) =>
+      receiverAudio(ctx, buses.music, music, base, allowed, world.gain),
     walk(surface) {
       if (!surface) {
         stride++

@@ -25,7 +25,7 @@ export function fullPlay(media) {
 
 // A single, lazy stream. The village decks are paused before the first
 // sample of the song and resume at their old position after the fade.
-export function receiverAudio(ctx, bus, music, base, allowed) {
+export function receiverAudio(ctx, bus, music, base, allowed, world) {
   const media = new Audio()
   const gain = ctx.createGain()
   gain.gain.value = 0
@@ -35,7 +35,20 @@ export function receiverAudio(ctx, bus, music, base, allowed) {
     tail = false,
     held = false
   const audible = () => !held && allowed() && ctx.state === 'running'
+  let softened = false
+  function soften(on) {
+    if (on === softened) return
+    softened = on
+    ramp(world, on ? 0.25 : 1, ctx.currentTime, on ? 0.45 : 0.8)
+  }
+  // Ignore the silent Safari priming clip. Wait for real playback, including
+  // after a buffering interruption, before lowering the village sounds.
+  media.onplaying = () => {
+    if (session?.started && !media.paused && audible()) soften(true)
+  }
+  media.onwaiting = media.onpause = () => soften(false)
   function pause() {
+    soften(false)
     clearTimeout(timer)
     media.pause()
     tail = false
@@ -48,6 +61,7 @@ export function receiverAudio(ctx, bus, music, base, allowed) {
   }
   function stop(fade = true) {
     if (!session && !tail) return
+    soften(false)
     session = null
     clearTimeout(timer)
     if (!fade || media.paused || !audible()) return finish()

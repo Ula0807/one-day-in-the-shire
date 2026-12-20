@@ -32,7 +32,7 @@ export function itemDetails(save, kind) {
   const detail = goods[kind] ? 'Сюжетный предмет' : save.bag[kind]
   return [name + ' · ' + detail, description]
 }
-const button = (text, handler) => {
+export const dialogueButton = (text, handler) => {
   const b = document.createElement('button')
   // Ignore the synthetic click from the tap that opened the sheet.
   let pressed = false
@@ -71,8 +71,10 @@ function storyTalk(script, name, done) {
     }
     controls.replaceChildren()
     if (script === 'sam' && !index) {
-      for (const answer of lines.answers) controls.append(button(answer, next))
-    } else controls.append(button(last ? 'Продолжить' : 'Дальше →', next))
+      for (const answer of lines.answers)
+        controls.append(dialogueButton(answer, next))
+    } else
+      controls.append(dialogueButton(last ? 'Продолжить' : 'Дальше →', next))
     dialog.scrollTop = 0
   }
   show()
