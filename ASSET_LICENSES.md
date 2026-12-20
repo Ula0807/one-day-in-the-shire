@@ -129,4 +129,24 @@
 
 Плед создан для игры в Blender 4.3.2. Команда `blender -b -t 2 -P tools/throw.py` из корня проекта собирает `src/throw.glb` с нормалями, UV, окраской, каймой и материалом Wool. GLTFLoader из Three.js читает модель при первом входе в кабинет. В движке к ней применяется уже поставляемая с игрой Poly Wool Herringbone. Для стенки сада и надгробия повторно используются Rock Wall, Leafy Grass и Lichen Rock из списка выше. Геометрия листьев, овощей и книжных переплётов создана в проекте.
 
-Сохранена [модель игрового фонаря](https://github.com/Ula0807/one-day-in-the-shire/blob/438ee11a75057bec9f72d9bf2ae1930a00da6df7/src/goods.js#L499). В [эксперименте с таверной](https://github.com/Ula0807/one-day-in-the-shire/blob/82be14347b1f474a2f16945621e3740a0c2c9581/experiments/sculta-tavern/render.py#L143-L162) лампы собраны для рендера из отдельных примитивов. Подтверждённый исходник ранее согласованной модели фонаря с UV, картами и материалами в доступных репозиториях найти не удалось. Вариант из эксперимента не использован.
+В версии до примерки сохранена [модель игрового фонаря](https://github.com/Ula0807/one-day-in-the-shire/blob/438ee11a75057bec9f72d9bf2ae1930a00da6df7/src/goods.js#L499). В [эксперименте с таверной](https://github.com/Ula0807/one-day-in-the-shire/blob/82be14347b1f474a2f16945621e3740a0c2c9581/experiments/sculta-tavern/render.py#L143-L162) лампы собраны для рендера из отдельных примитивов. Подтверждённый исходник ранее согласованной модели фонаря с UV, картами и материалами в доступных репозиториях найти не удалось. Вариант из эксперимента не использован.
+
+## Пять образцов светильников
+
+Модели в `public/samples` распространяются по [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+| Модель | Автор | Подгонка в игре |
+| --- | --- | --- |
+| [Lantern](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Lantern) | Microsoft, 2017, sbtron. В исходном наборе также указан Frank Galligan, 2018, за вариант Draco | GLB без Draco. Столб у сада, свечение карты следует действующему циклу фонарей |
+| [Wooden Lantern 01](https://polyhaven.com/a/wooden_lantern_01) | James Ray Cock, Poly Haven | Правый кронштейн у зелёной двери, прозрачность стекла |
+| [Brass Diya Lantern](https://polyhaven.com/a/brass_diya_lantern) | Bhargav Kubal, Poly Haven | Левый кронштейн, укорочен подвес, изменена прозрачность стекла |
+| [Vintage Oil Lamp](https://polyhaven.com/a/vintage_oil_lamp) | Monsta3D, Poly Haven | Стол в кабинете, отображение наружного слоя тонкой стеклянной трубы |
+| [Lantern Chandelier 01](https://polyhaven.com/a/lantern_chandelier_01) | Kirill Sannikov, Poly Haven | Подвес у стойки, прозрачное стекло без рефракции |
+
+GLB упакованы с помощью glTF Transform. Карты преобразованы в WebP до 768 пикселей по стороне с качеством 91. Сохранены меши, UV, нормали, доступные тангенты, разделение материалов и карты PBR. Изменения масштаба, ориентации, металличности и прозрачности применяются при загрузке в Three.js. Источники света не импортированы.
+
+## Грядки
+
+- [Cabbage](https://sketchfab.com/3d-models/cabbage-a2ce58a7c4a64a42bfb13af2350d18db) автора [Yu](https://sketchfab.com/FFT_kedar), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Скан получен через [Objaverse](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-017/a2ce58a7c4a64a42bfb13af2350d18db.glb). Ссылка, автор и лицензия сверены с метаданными GLB. В `cabbage.glb` сохранена исходная сетка, карты перепакованы в WebP до 1024 пикселей, качество 92. Изменены положение, масштаб, оттенок, сила карты нормалей и шероховатость. Для дальней дистанции из этой же модели в Blender 4.3.2 сделан `leaves.glb` с Decimate 0,105, UV и нормалями. Материал и текстуры общие с ближним вариантом. Обе версии распространяются по CC BY 4.0.
+- [Farm Furrows](https://polyhaven.com/a/farm_furrows) автора Amal Kumar, Poly Haven, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Цвет, нормали OpenGL и упакованная карта ARM преобразованы в WebP 1K, качество 90. На общем рельефе грядок используются цвет, шероховатость и ослабленные нормали, у края добавлен переход в траву.
+- Тыква, плети, клёпки кружек и геометрия зелени созданы в проекте. [Large Pumpkin 3D Scan](https://sketchfab.com/3d-models/large-pumpkin-3d-scan-468e8e1daf284a81a017d2333ef075a1) от Arkify 3D в сборку не входит. Доступ к файлу через Sketchfab требовал авторизации.

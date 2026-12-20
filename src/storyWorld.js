@@ -1,3 +1,5 @@
+import { tankard } from './cooperage.js'
+import { carved } from './finishes.js'
 import { haze } from './roomPatterns.js'
 import { finish, swatch, combine } from './craft.js'
 import {
@@ -8,7 +10,6 @@ import {
   lattice,
   oldKey,
   plate,
-  tankard,
   wedge,
 } from './goods.js'
 import { maps } from './materials.js'
@@ -36,13 +37,13 @@ function shadow(root, w, d, y = 0.009) {
   root.add(mesh)
 }
 const wood = 0x9b5430
-function prop(scene, x, y, z, draw) {
+function prop(scene, x, y, z, draw, material = finish) {
   const root = new T.Group()
   root.position.set(x, y, z)
   scene.add(root)
   const m = sculpt(root, 0, 0, 0, undefined, (g) => swatch(g))
   draw(m)
-  m.done().children[0].material = finish
+  m.done().children[0].material = material
   return root
 }
 function pie(m) {
@@ -156,7 +157,7 @@ export function clues(scene, obstacles) {
 }
 export function festival(room) {
   const scene = room.scene
-  const at = (name, draw) => {
+  const at = (name, draw, material) => {
     const p = scene.getObjectByName(name).position
     const root = prop(
       scene,
@@ -164,6 +165,7 @@ export function festival(room) {
       p.y + (name.endsWith('food') ? 0.022 : 0),
       p.z,
       draw,
+      material,
     )
     if (name.endsWith('food')) shadow(root, 0.63, 0.61, 0.006)
     return root
@@ -178,7 +180,7 @@ export function festival(room) {
     ),
   ]
   const cups = ['oak', 'ash', 'elm', 'bar'].map((id) =>
-    at(id + '-cup', (m) => m.geometry(tankard())),
+    at(id + '-cup', (m) => m.geometry(tankard(true)), carved),
   )
   const lamps = ['garlands', 'lanterns', 'decorations'].map((id) =>
     scene.getObjectByName(id),

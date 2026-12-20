@@ -1,3 +1,4 @@
+import { porchSample } from './lanternSamples.js'
 import { gardenTurf } from './hillGarden.js'
 import { roofGrass } from './roofGrass.js'
 import { placeBarrel } from './cooperage.js'
@@ -162,7 +163,12 @@ export function house(
     }
     const lx = s * (pub ? 1.86 : r + 0.3)
     put('iron', 0x59432b, lx, 1.93, 0.245, 0.051, 0.056, 0.4)
-    b.model('lamp-frame', frameLamp, lx, 1.67, 0.38)
+    if (paint === 0x317a5c) {
+      const name = s > 0 ? 'wooden_lantern_01' : 'brass_diya_lantern'
+      const [px, pz] = local(lx, 0.38)
+      b.model(name + '-fallback', frameLamp, lx, 1.67, 0.38)
+      porchSample(scene, px, y + 1.67, pz, a, s > 0)
+    } else b.model('lamp-frame', frameLamp, lx, 1.67, 0.38)
     put('lantern', 0xffcc62, lx, 1.67, 0.38, 0.111, 0.134, 0.111)
   }
   if (!pub)

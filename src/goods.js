@@ -275,36 +275,6 @@ export function basket() {
   }
   return combine(parts)
 }
-export function tankard() {
-  return combine(
-    form(
-      [
-        [0, 0],
-        [0, 0.108],
-        [0.133, 0.118],
-        [0.244, 0.104],
-        [0.242, 0],
-      ],
-      oak,
-      12,
-      1,
-    ),
-    rim(iron, 0.037, 0.109, 0.013),
-    rim(iron, 0.224, 0.106, 0.012),
-    arc(
-      [
-        [0.09, 0.21, 0],
-        [0.18, 0.2, 0],
-        [0.177, 0.09, 0],
-        [0.1, 0.053, 0],
-      ],
-      0.018,
-      bronze,
-    ),
-    bead(0xffefbf, 0, 0.243, 0, 0.11, 0.041, 0.11),
-    bead(0xfff1cc, -0.045, 0.23, 0.089, 0.03, 0.046, 0.026),
-  )
-}
 export function oldKey() {
   const pieces = [
     rim(gold, 0, 0.108, 0.023, 24)

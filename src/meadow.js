@@ -46,7 +46,7 @@ export function meadowTuft() {
 
 // Store clumps in the same shuffled order as the distant grass, including
 // the house roofs. Lower quality keeps the same subset at both distances.
-export function meadow(scene) {
+export function meadow(scene, roof = false) {
   const reach = { value: 9 }
   const patches = []
   function add(items) {
@@ -141,7 +141,7 @@ export function meadow(scene) {
       cx = x
       cz = z
       lastDensity = density
-      reach.value = low ? 6.5 : high ? 9 : 8
+      reach.value = low ? 6.5 : roof ? (high ? 19 : 16) : high ? 9 : 8
       // The grid centre moves by at most sqrt(0.5) from the camera.
       // Cells change only after all outgoing shoots have faded.
       const limit = (reach.value + 0.75) ** 2

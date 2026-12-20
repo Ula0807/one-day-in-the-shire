@@ -177,6 +177,7 @@ async function start() {
           obstacles.animateGarden(clock.value, p, quality, daylight.birds)
         drawn = time
         if (!game.room) {
+          obstacles.selectBeds(camera, quality)
           for (const mesh of grass) mesh.userData.selectGrass(camera, quality)
           for (const mesh of plants) {
             const { leaves, count, core, reach } = mesh.userData.plants

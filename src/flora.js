@@ -6,9 +6,9 @@ import { maps, wind, clock } from './materials.js'
 import { height } from './terrain.js'
 
 // Six cutouts share one atlas. Each patch is instanced, with coarse distance culling.
-export function flora(scene, b, atlas = maps.plants) {
+export function flora(scene, b, atlas = maps.plants, roof = false) {
   const { rand, pick, stick, put } = b
-  const blades = meadow(scene)
+  const blades = meadow(scene, roof)
   const patches = new Map(),
     dummy = new T.Object3D()
   const mat = new T.MeshLambertMaterial({

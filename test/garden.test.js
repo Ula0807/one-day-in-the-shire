@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Scene } from 'three'
-import { hillGarden, gardenPoint } from '../src/hillGarden.js'
+import { hillGarden, gardenPoint, hillRoot } from '../src/hillGarden.js'
 import { Obstacles } from '../src/collisions.js'
 import { cast } from '../src/actors.js'
 import { harvest } from '../src/play.js'
@@ -85,4 +85,10 @@ test('Птицы опираются на лапки, поворачивая го
     }
     assert.ok(blend > 0 && feet > 0)
   })
+})
+
+test('Ствол и его коллизия вынесены за пределы склона', () => {
+  assert.ok(Math.hypot(...hillRoot) > 4.3)
+  const [x, z] = gardenPoint(...hillRoot)
+  assert.ok(yard.circles.some(c => c.tall && c.x === x && c.z === z && c.r === 0.32))
 })

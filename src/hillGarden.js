@@ -296,12 +296,23 @@ function borders(parts, obstacles, shade, rand) {
     }
   }
 }
-function tree(group, plants, rand) {
+// Root the tree beyond the rear slope. The old trunk started *inside* the
+// dome, two metres above the ground. The foliage uses world coordinates.
+export const hillRoot = [-3.86, -4.34]
+function tree(group, plants, rand, obstacles) {
+  const [u, v] = hillRoot,
+    dx = u + 1.42,
+    dz = v + 1.28
+  const foot = ground(u, v)
+  const [wx, wz] = gardenPoint(u, v)
+  obstacles.add(wx, wz, 0.32, true)
   const parts = []
   parts.push(
     arc(
       [
-        [-1.42, 2, -1.28],
+        [-1.42, foot - 0.18, -1.28],
+        [-1.42, foot + 0.35, -1.28],
+        [-1.49, 2, -1.31],
         [-1.64, 3.54, -1.38],
         [-1.47, 4.24, -1.5],
         [-1.94, 5.2, -1.27],
@@ -336,8 +347,8 @@ function tree(group, plants, rand) {
     )
     for (let k = 0; k < 5; k++) {
       const [a, b] = gardenPoint(
-        x + 0.76 * cos(k * 2.4),
-        z + 0.68 * sin(k * 2.4),
+        x + dx + 0.76 * cos(k * 2.4),
+        z + dz + 0.68 * sin(k * 2.4),
       )
       plants.crown(
         a,
@@ -356,10 +367,15 @@ function tree(group, plants, rand) {
     for (let k = 0; k < uv.count; k++) {
       const v = Math.floor(k / n) / (uv.count / n - 1)
       uv.setXY(k, (k % n) / (n - 1), v * (i ? 1.54 : 3.26))
-      color.setXYZ(k, Math.max(0, 3.35 - position.getY(k)), i ? 0.94 : 1, 1)
+      color.setXYZ(
+        k,
+        Math.max(0, 1.2 + foot - position.getY(k)),
+        i ? 0.94 : 1,
+        1,
+      )
     }
   }
-  addWood(group, combine(parts), 'hill-tree')
+  addWood(group, combine(parts).translate(dx, 0, dz), 'hill-tree')
 }
 function steps(parts) {
   for (let j = 0; j < 4; j++) {
@@ -392,7 +408,7 @@ export function hillGarden(scene, obstacles, shade) {
   scene.add(group)
   const b = builder(scene),
     { rand } = b,
-    plants = flora(scene, b),
+    plants = flora(scene, b, maps.plants, true),
     parts = []
   mantle(group, plants, rand)
   steps(parts)
@@ -401,7 +417,7 @@ export function hillGarden(scene, obstacles, shade) {
   const border = new T.Mesh(projectStone(combine(wall), 1.26), dampStone())
   border.castShadow = border.receiveShadow = true
   group.add(border)
-  tree(group, plants, rand)
+  tree(group, plants, rand, obstacles)
   const nearParts = []
   woodwork(nearParts)
   flowers(nearParts, plants, rand)
@@ -470,26 +486,40 @@ function flowers(parts, plants, rand) {
       z = 0.45 + rand() * 0.42
     const y = ground(x, z),
       h = 0.89 + rand() * 1.08,
-      lean = rand() * 0.26 - 0.13
+      lean = rand() * 0.26 - 0.13 + (i < 4 ? side * 0.132 : 0)
     parts.push(
       arc(
         [
           [x, y, z],
-          [x + lean * 0.2, y + h * 0.54, z],
+          [x + lean * 0.28, y + h * 0.54, z],
           [x + lean, y + h, z],
         ],
-        0.016,
-        0x6a8439,
-        5,
-        4,
+        0.011,
+        0x607933,
+        9,
+        6,
         0.27,
       ),
     )
     for (let k = 0; k < 5; k++) {
       let t = 0.49 + k * 0.116,
         a = k * 2.39 + i
+      const base = x + lean * t * t
+      parts.push(
+        arc(
+          [
+            [base, y + h * t - 0.027, z],
+            [base + 0.052 * sin(a), y + h * t, z + 0.055 * cos(a)],
+          ],
+          0.0055,
+          0x64882d,
+          3,
+          4,
+          0.63,
+        ),
+      )
       blossom(
-        x + lean * t * t + 0.052 * sin(a),
+        base + 0.052 * sin(a),
         y + h * t,
         z + 0.055 * cos(a),
         1.14 - t * 0.61,
@@ -508,7 +538,9 @@ function flowers(parts, plants, rand) {
           0x456720,
           j % 2 ? 0x95ac41 : 0x799533,
           true,
-        ).translate(x, y + j * 0.15, z),
+        )
+          .rotateZ(0.46 * sin(2 * i + j))
+          .translate(x + lean * ((j * 0.15) / h) ** 2, y + j * 0.15, z),
       )
     }
   }

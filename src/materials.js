@@ -20,6 +20,9 @@ export async function loadMaterials() {
     ...detail,
     'grass-c',
     'earth-c',
+    'farm-diff',
+    'farm-arm',
+    'farm-nor_gl',
     'earth-n',
     'bark-c',
     'bark-n',
@@ -48,6 +51,7 @@ export async function loadMaterials() {
       if (
         detail.includes(key) ||
         key.endsWith('-c') ||
+        key === 'farm-diff' ||
         key === 'plants' ||
         key === 'ulyana' ||
         key === 'friends'

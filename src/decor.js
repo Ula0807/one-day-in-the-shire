@@ -34,15 +34,16 @@ export function flowers(red) {
     const a = i * 2.4
     parts.push(
       blade(
-        0.212 + 0.066 * cos(i * 4),
+        0.172 + 0.069 * cos(i * 4),
         0.065 + 0.011 * cos(i),
-        0.074 + 0.128 * sin(i * 1.7),
+        0.038 + 0.134 * sin(i * 1.7),
         a,
         0x28471b,
         i % 2 ? 0xa9bb41 : 0x679731,
-        false,
-        4,
-      ).translate(0, 0.288, 0),
+        true,
+      )
+        .rotateZ(0.28 * sin(3 * i))
+        .translate(0.038 * sin(a), 0.288, 0.038 * cos(a)),
     )
   }
   for (let i = 0; i < 5; i++) {
@@ -55,17 +56,17 @@ export function flowers(red) {
       arc(
         [
           [0.34 * x, 0.25, 0.34 * z],
-          [0.58 * x, 0.39, 0.58 * z],
+          [0.48 * x + 0.023 * cos(a), 0.39, 0.53 * z + 0.018 * sin(a)],
           [x, h, z],
         ],
-        0.008,
+        0.005,
         green,
-        3,
-        4,
+        8,
+        6,
       ),
-      bloom(red && i % 2 === 0 ? 'poppy' : 'daisy', true)
-        .scale(0.81, 0.8, 0.81)
-        .rotateX(i ? 0.94 : 0.14)
+      bloom(red && i % 2 === 0 ? 'poppy' : 'daisy')
+        .scale(0.79 + 0.12 * sin(a), 0.83, 0.82 + 0.13 * cos(a))
+        .rotateX(i ? 0.88 + 0.35 * sin(a) : 0.26)
         .rotateY(a)
         .translate(x, h, z),
     )
@@ -352,24 +353,61 @@ export function flame() {
 }
 
 export function vine() {
+  const sprig = (t) => [
+    0.083 * sin(5 * t) - 0.084 * t,
+    0.69 * t + 0.137,
+    0.068 * sin(t * 7),
+  ]
   const parts = [
-    arc(
+    form(
       [
-        [0, 0.035, 0],
-        [-0.045, 0.24, 0],
-        [0.04, 0.58, 0],
-        [0, 0.802, 0],
+        [0, 0],
+        [0, 0.071],
+        [0.092, 0.097],
+        [0.1, 0.105],
+        [0.127, 0.105],
+        [0.125, 0.091],
+        [0.107, 0.086],
+        [0.104, 0, 0, 0, 0x3b281c],
       ],
-      0.015,
-      green,
+      0xab5f36,
+      20,
+      2,
+    ),
+    arc(
+      [[0, 0.091, 0], ...Array.from({ length: 16 }, (_, i) => sprig(i / 15))],
+      0.009,
+      0x604527,
+      25,
+      5,
+      0.32,
     ),
   ]
   for (let i = 0; i < 13; i++) {
-    const y = 0.054 + i * 0.061
+    const t = (i + 0.44) / 13,
+      sign = i % 2 ? 1 : -1,
+      a = sign * (1.14 + 0.44 * cos(i * 4.2))
+    const root = sprig(t)
+    const tip = [
+      root[0] + 0.036 * sin(a),
+      root[1] + 0.026,
+      root[2] + 0.036 * cos(a),
+    ]
+    const length = (0.154 + 0.042 * cos(i * 5)) * (1 - 0.34 * t)
+    parts.push(arc([root, tip], 0.004, 0x6a8429, 3, 4, 0.6))
     parts.push(
-      blade(0.188, 0.076, -0.131, i % 2 ? 1.32 : -1.32, 0x33401a, i % 3 ? 0x91ac3d : 0x68852c)
-        .rotateX(0.48)
-        .translate(0.046 * sin(y * 9 + 2.56), y, 0),
+      blade(
+        length,
+        length * (0.36 + 0.08 * sin(i)),
+        length * (0.46 * sin(i * 3.5) - 0.27),
+        a,
+        0x2d4b22,
+        i % 3 ? 0x91a649 : 0x759945,
+        true,
+      )
+        .rotateX(0.29 * cos(i))
+        .rotateZ(0.36 * sin(i * 2))
+        .translate(...tip),
     )
   }
   return combine(parts)

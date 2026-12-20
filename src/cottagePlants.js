@@ -135,15 +135,15 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
     const breadth = range(0.204, 0.397)
     const curl = sin(angle * 6 + p.y * 7),
       skew = 0.109 * cos(4 * angle)
-    const shoulder = 0.36 + 0.128 * curl
+    const shoulder = 0.345 + 0.094 * curl
     const n = flex.length
     for (const [t, b, ridge, k] of [
       [0, 0, 0, 0.39],
       [shoulder, -0.96, 0.035 * curl, 0.79],
       [0.47, 0, 0.093, 1.13],
       [shoulder + skew, 1, -0.031 * curl, 0.86],
-      [0.7, -0.72 - 0.19 * curl, -0.052, 0.94],
-      [0.71, 0.68 + 0.23 * curl, 0.057 * curl, 0.97],
+      [0.66, -0.83 - 0.133 * curl, -0.052, 0.94],
+      [0.68, 0.81 + 0.139 * curl, 0.057 * curl, 0.97],
       [1, 0, -0.09 + 0.2 * curl, 1.18],
     ]) {
       const v = p
@@ -207,9 +207,9 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
           [0.54, -0.91, 0.63, 0.82],
           [0.55, 0, 0.24, 1],
           [0.59, 0.93, 0.64, 0.88],
-          [0.878, -0.68, 0.92, 1.16],
-          [1.03, 0, 0.72, 1.23],
-          [0.9, 0.64, 1, 1.18],
+          [0.835, -0.76, 0.92, 1.16],
+          [1.005, 0, 0.72, 1.23],
+          [0.868, 0.7, 1, 1.18],
         ]) {
           const v = center
             .clone()
@@ -220,7 +220,7 @@ export function cottageGarden([x, z, a, paint, pub = false]) {
               r *
                 (k * lift +
                   0.06 * layer +
-                  0.127 * b * d * cos(3 * t) +
+                  0.163 * b * d * cos(3 * t) +
                   0.08 * d * d * sin(5 * t)),
             )
           vertex(v, color, shade, d * 0.004, b, -d)

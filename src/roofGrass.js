@@ -40,12 +40,14 @@ const material = new T.MeshLambertMaterial({
 material.onBeforeCompile = (shader) => {
   Object.assign(shader.uniforms, { roofClock: clock, roofWind: wind })
   shader.vertexShader =
-    'uniform float roofClock,roofWind;\n' +
+    'attribute float reach; uniform float roofClock,roofWind;\n' +
     shader.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
  vec3 root=instanceMatrix[3].xyz;
- transformed.x+=.018*roofWind*position.y*sin(roofClock*1.6+root.x+root.z*1.9);`,
+ transformed.x+=.018*roofWind*position.y*sin(roofClock*1.6+root.x+root.z*1.9);
+ float d = distance(cameraPosition, (modelMatrix*vec4(root,1.)).xyz);
+ transformed *= 1.-roofWind*smoothstep(reach-5.,reach,d);`,
     )
   shader.fragmentShader = shader.fragmentShader.replace(
     '#include <normal_fragment_begin>',
@@ -56,7 +58,10 @@ material.onBeforeCompile = (shader) => {
 
 export function roofGrass(x, y, z, angle, w, h, fitTurf) {
   const count = Math.ceil(Math.PI * w * w * 69 * (fitTurf ? 1.09 : 1))
-  const mesh = new T.InstancedMesh(blades, material, count)
+  const geometry = blades.clone()
+  const reach = new T.InstancedBufferAttribute(new Float32Array(count), 1)
+  geometry.setAttribute('reach', reach)
+  const mesh = new T.InstancedMesh(geometry, material, count)
   mesh.name = 'roof-grass'
   mesh.position.set(x, y - 0.05, z)
   mesh.rotation.y = angle
@@ -68,6 +73,9 @@ export function roofGrass(x, y, z, angle, w, h, fitTurf) {
     light = new T.Color(0xa6b84a)
   // A low-discrepancy sequence lets each quality level cover the whole dome.
   for (let i = 1; i <= count; i++) {
+    // Later instances have shorter ranges. Retire a tuft only after it
+    // has shrunk into the permanent turf. No patch-wide visibility switch.
+    reach.setX(i - 1, 28 - (10 * (i - 1)) / count)
     const v = (i * 0.7548776662) % 1,
       a = Math.PI * ((i * 0.569840291) % 1)
     const radius = Math.sqrt(1 - v * v)
@@ -110,10 +118,14 @@ export function roofGrass(x, y, z, angle, w, h, fitTurf) {
     .clone()
     .applyAxisAngle(up, angle)
     .add(mesh.position)
-  mesh.userData.selectGrass = (camera, { density }) => {
+  mesh.userData.selectGrass = (camera, { density, low }) => {
     const distance = camera.position.distanceTo(center) - w
-    const fade = 1 - T.MathUtils.smoothstep(distance, 3, 14)
-    mesh.count = Math.ceil(count * density * fade)
+    const near = camera.position.distanceTo(center) - mesh.boundingSphere.radius
+    mesh.count = low
+      ? Math.ceil(
+          count * density * (1 - T.MathUtils.smoothstep(distance, 3, 14)),
+        )
+      : Math.ceil(count * Math.min(density, Math.max(0, (28 - near) / 10)))
     mesh.visible = mesh.count > 0
   }
   return mesh

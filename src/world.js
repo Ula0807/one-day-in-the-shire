@@ -1,3 +1,4 @@
+import { streetSample } from './lanternSamples.js'
 import { fences } from './fences.js'
 import { placeBarrel } from './cooperage.js'
 import { plantCottages } from './cottagePlants.js'
@@ -8,7 +9,8 @@ import { grovePlan } from './groves.js'
 import { hillGarden } from './hillGarden.js'
 import { corner, quietCorner } from './corner.js'
 import { caskSpot, memorial } from './relics.js'
-import { plot, vegetables, mushroom } from './botany.js'
+import { plantBeds } from './vegetablePatch.js'
+import { mushroom } from './botany.js'
 import { flora } from './flora.js'
 import { pondWater } from './atmosphere.js'
 import { builder } from './geometry.js'
@@ -80,23 +82,7 @@ export function world(scene) {
   const finishRails = fences(b, obstacles, shade)
   for (let i = 0; i < 3; i++)
     for (let j = 0; j < 2; j++) tree(-6 - i * 4, 7 + j * 4 + rand(), 0.94, true)
-  for (let i = 0; i < 4; i++)
-    for (let j = 0; j < 10; j++) {
-      const x = 12 + i * 0.78,
-        z = -2 - j * 0.52,
-        y = height(x, z)
-
-      b.model(
-        'bed-' + (i % 2),
-        () => vegetables(i % 2),
-        x,
-        y + 0.108,
-        z,
-        1,
-        j * 0.7,
-      )
-    }
-  b.model('furrow', () => plot(height), 0, 0, 0)
+  obstacles.selectBeds = plantBeds(scene, b)
   pondWater(scene, b, obstacles)
   for (const p of [
     [-9, 1, 1.6],
@@ -245,6 +231,7 @@ export function world(scene) {
   shade(memorial.x, memorial.z, 1.35)
   plants.finish()
   finish()
+  streetSample(scene, height)
   obstacles.animateGarden = hillGarden(scene, obstacles, shade)
   obstacles.onPath = onPath
   return obstacles

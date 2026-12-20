@@ -1,3 +1,4 @@
+import { pendantSample, deskSample } from './lanternSamples.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { fabric, pillow, armMaterials, curtains, runner } from './textiles.js'
 import { paper, volumes, quill, upright } from './scribe.js'
@@ -148,9 +149,9 @@ export function furnish(room) {
     const red = k > 1 || x > 0
     b.model(red ? 'poppies' : 'daisies', () => decor.flowers(red), x, y, z, k, angle)
   }
-  function candle(x, y, z) {
-    b.model('candlestick', decor.candlestick, x, y, z)
-    put('waxLight', 0xfff9cd, x, y + 0.287, z, 0.049, 0.097, 0.045)
+  function candle(x, y, z, front = z) {
+    b.model('candlestick', decor.candlestick, x, y, front)
+    put('waxLight', 0xfff9cd, x, y + 0.287, front, 0.049, 0.097, 0.045)
     halo(x, y + 0.34, z, 0.91)
     put('halo', 0xffb03d, x, y + 0.038, z, 1.18, 1.18, 1, -pi / 2)
   }
@@ -162,6 +163,7 @@ export function furnish(room) {
       put('light', 0xffdf7a, 0, 0, 0, 0.17, 0.207, 0.17)
       put('halo', 0xff922c, 0, 0, 0.14, 1.62, 1.62, 1)
     })
+    if (pub && x < 0 && z === .035) pendantSample(lamp)
     // A hanging lamp must never fill the frame when orbiting beside it.
     animations.push((t, dt, eye) => {
       lamp.visible = !eye || eye.y < y - 0.72 || Math.hypot(x - eye.x, z - eye.z) > 0.76
@@ -340,7 +342,9 @@ export function furnish(room) {
     ball(brass, x, 2.51, z + 0.406, 0.036)
     // Preserve the seven draws previously used by the mantel planter.
     for (let i = 0; i < 7; i++) rand()
-    for (const dx of [-1.17, -0.87, 0.65]) candle(x + dx, 2.14, z + 0.26)
+    // Front of the masonry is z + .285. Move only the visible candle and wick
+    // out of the wall, leaving the two existing halo sprites at their anchors.
+    for (const dx of [-1.17, -0.87, 0.65]) candle(x + dx, 2.14, z + .26, z + .445)
     for (let i = 0; i < 5; i++)
       stick(
         i % 2 ? 0x734329 : 0x49271a,
@@ -577,6 +581,7 @@ export function furnish(room) {
     b.model('bound-volumes', volumes, 0.866, 0, -0.09)
     b.model('quill', quill, 0.282, 0.937, 0.082)
     for (let i = 0; i < 20; i++) rand()
+    deskSample(scene)
     candle(-0.914, 0.941, -0.105)
     const map = new T.Mesh(new T.PlaneGeometry(1.957, 1.326), matte(chart()))
     map.position.set(3.21, 1.98, -d + 0.174)
