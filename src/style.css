@@ -415,6 +415,31 @@ dialog button {
   text-align: left;
   margin: 0;
 }
+#topics {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+#topics button {
+  line-height: 1.2;
+  text-align: left;
+  justify-content: start;
+}
+#topics button:first-child {
+  background: #ffe5a8;
+  color: #2d3727;
+}
+@media (max-height: 425px) and (min-width: 490px) {
+  #topics {
+    grid-template-columns: 1fr 1fr;
+  }
+  #topics button:first-child {
+    grid-column: 1 / -1;
+  }
+  #topics button {
+    font-size: 14px;
+  }
+}
 #quote {
   font: 17px/1.35 Georgia;
   margin: 8px auto 12px;
@@ -479,6 +504,14 @@ body:has(dialog[open])
   color: #ff7665;
   text-shadow: 0 2px 3px #70361e;
   animation: rise 0.36s ease-out;
+}
+@media (orientation: landscape) and (min-width: 461px) and (max-width: 600px) {
+  #actions #act {
+    max-width: calc(100vw - var(--l) - var(--r) - 180px);
+    font-size: 14px;
+    padding-inline: 10px;
+    line-height: 1.15;
+  }
 }
 @media (orientation: portrait) {
   #actions {

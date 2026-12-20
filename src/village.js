@@ -1,8 +1,9 @@
 import { joyUI } from './joyUI.js'
 import { scripts } from './joyText.js'
+import { findTopics } from './findTalk.js'
 import { reaction } from './joys.js'
 import { relics } from './relics.js'
-import { campaign, goods, itemDetails } from './campaign.js'
+import { campaign, dialogueButton, goods, itemDetails } from './campaign.js'
 import { lines } from './dialogues.js'
 import { recipe, signal } from './story.js'
 import { Room, entrances } from './rooms.js'
@@ -94,25 +95,85 @@ export function village(
     el('focus').hidden = true
   }
   const chat = el('chat')
-  let strawScript, strawLine
+  const topics = el('topics'),
+    quote = el('quote'),
+    next = el('next'),
+    leave = el('leave')
+  let strawScript, strawLine, exchange, answered, reply
+  function ordinary() {
+    topics.hidden = true
+    quote.hidden = false
+    leave.textContent = 'Попрощаться'
+    next.hidden = false
+    reply = strawScript ? null : reaction(save, speaker.id)
+    if (reply) {
+      el('speaker').textContent = speaker.name
+      quote.textContent = reply.text
+    } else talk()
+  }
+  function chooseTopic() {
+    exchange = null
+    answered = false
+    reply = null
+    const choices = strawScript ? [] : findTopics(save.joys.found, speaker.id)
+    if (!choices.length) return ordinary()
+    el('speaker').textContent = speaker.name
+    quote.hidden = next.hidden = true
+    topics.hidden = false
+    leave.textContent = 'Уйти'
+    topics.replaceChildren()
+    function option(label, handler) {
+      topics.append(
+        dialogueButton(label, () => {
+          if (!chat.open || topics.hidden) return
+          handler()
+          chat.scrollTop = 0
+          next.focus()
+        }),
+      )
+    }
+    option('Обычный разговор', ordinary)
+    for (const { label, lines } of choices) {
+      option(label, () => {
+        exchange = lines
+        topics.hidden = true
+        quote.hidden = next.hidden = false
+        el('speaker').textContent = 'Ульяна'
+        quote.textContent = lines[0]
+      })
+    }
+    if (chat.open) topics.firstChild.focus()
+  }
   function talk() {
     if (strawScript) {
       el('speaker').textContent = strawLine === 1 ? 'Пугало' : 'Ульяна'
-      el('quote').textContent = strawScript[strawLine]
-      el('next').hidden = strawLine === strawScript.length - 1
+      quote.textContent = strawScript[strawLine]
+      next.hidden = strawLine === strawScript.length - 1
       return
     }
     el('speaker').textContent = speaker.name
-    el('quote').textContent = line(speaker, save)
+    quote.textContent = line(speaker, save)
     write()
   }
-  let reply
   function confirmLine() {
     if (!chat.open) return
     joy.log.talk(speaker.id, reply)
     reply = null
   }
-  el('next').onclick = () => {
+  next.onclick = () => {
+    if (!chat.open || next.hidden) return
+    if (exchange) {
+      if (answered) {
+        next.textContent = 'Дальше →'
+        chooseTopic()
+      } else {
+        el('speaker').textContent = speaker.name
+        answered = true
+        quote.textContent = exchange[1]
+        next.textContent = 'К темам'
+      }
+      return
+    }
     if (strawScript) {
       if (chat.open && strawLine + 1 < strawScript.length) {
         strawLine++
@@ -123,7 +184,8 @@ export function village(
     confirmLine()
     talk()
   }
-  el('leave').onclick = () => {
+  leave.onclick = () => {
+    if (exchange || !topics.hidden) return chat.close()
     if (strawScript) {
       if (chat.open && strawLine === strawScript.length - 1)
         joy.log.finishScare(save.joys.scare)
@@ -275,7 +337,12 @@ export function village(
     return [
       ...quests,
       ...list.filter(
-        (e) => !e.obj.lines || !quests.some((q) => q.obj === e.obj),
+        // Quest actions stay first. A resident with unlocked topics also
+        // keeps their regular action in the existing cycle.
+        (e) =>
+          !e.obj.lines ||
+          !quests.some((q) => q.obj === e.obj) ||
+          findTopics(save.joys.found, e.obj.id).length > 0,
       ),
     ]
   }
@@ -318,13 +385,10 @@ export function village(
       speaker = obj
       strawScript = obj.id === 'scarecrow' ? scripts[save.joys.scare] : null
       strawLine = 0
-      el('next').hidden = false
-      reply = strawScript ? null : reaction(save, obj.id)
-      if (reply) {
-        el('speaker').textContent = obj.name
-        el('quote').textContent = reply.text
-      } else talk()
+      next.textContent = 'Дальше →'
+      chooseTopic()
       chat.showModal()
+      chat.scrollTop = 0
     } else if (obj.relic) {
       hero.root.rotation.y = bearing(player, obj)
       if (obj.remove) hero.reach()
@@ -392,6 +456,12 @@ export function village(
     if (e.code === 'KeyJ') el('book').click()
     if (e.code === 'KeyI') bag()
   })
+  // The separate quest pin is owned by the campaign. Regular conversations
+  // use the action button alone, even when we cycle past a quest.
+  function focusTarget() {
+    const obj = selected?.obj
+    return selected?.quest || obj?.lines || obj?.relic ? null : obj
+  }
   function project(node, obj, offset) {
     node.hidden = !obj
     if (!obj) return
@@ -425,7 +495,7 @@ export function village(
       el('toast').hidden = now > toastEnd
       project(
         el('focus'),
-        selected?.quest || selected?.obj?.relic ? null : selected?.obj,
+        focusTarget(),
         selected?.obj?.marker ?? 1.32,
       )
       return
@@ -456,11 +526,11 @@ export function village(
     drawFinds(save, player, now)
     update()
     el('toast').hidden = now > toastEnd
-    const obj = selected?.quest || selected?.obj?.relic ? null : selected?.obj
+    const obj = focusTarget()
     project(
       el('focus'),
       obj === subject && !aside.hidden ? null : obj,
-      obj?.lines || obj?.kind === 'pony' ? 1.93 : obj?.actions ? 1.18 : 0.82,
+      obj?.kind === 'pony' ? 1.93 : obj?.actions ? 1.18 : 0.82,
     )
   }
   function canMove(x, z) {

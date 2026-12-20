@@ -1,4 +1,5 @@
 export function isHeroLine(script, index) {
+  if (script === 'party') return index === lines.party.length - 1
   if (script === 'teaEnd') return index === 2
   return index === 1 && (script === 'pippin' || script === 'plyusha')
 }
@@ -90,6 +91,7 @@ export const lines = {
     'Сегодня вечером мы празднуем всё хорошее, что произошло за день.',
     'А завтра будем коллективно сожалеть о количестве выпитого эля.',
     'Осталось совсем немного подготовить.',
+    'Мерри, мы устраиваем праздник в „Зелёном драконе“. Ты с нами?',
   ],
   tihon: [
     'Праздник? Прекрасно. Я отвечаю за культурную программу.',
